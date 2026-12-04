@@ -17,6 +17,7 @@ import { friendlyError } from '../lib/format';
 const RING_SECONDS = 45;    // the caller gives up after this long
 const GATHER_MS = 2500;     // wait this long at most for network candidates before sending the offer / answer
 const LOST_MS = 8000;       // a dropped connection that does not come back within this time ends the call
+const CONNECT_MS = 25000;   // once answered, the two browsers must be connected within this time
 const NOTE_MS = 1800;       // how long "Call ended" stays on screen
 const POLL_MS = 4000;       // safety net in case a realtime message is missed
 
@@ -209,9 +210,17 @@ export function CallProvider({ children }) {
       finish(s, null); // declined or busy from another tab
     }
 
+    /** After the call is answered, do not sit on "Connecting…" forever when the two browsers can not reach each other. */
+    function giveUpIfNotLive(s) {
+      later(s, () => {
+        if (!s.live) drop(s, 'Could not connect. Your networks may be blocking calls.');
+      }, CONNECT_MS);
+    }
+
     async function answered(s, row) {
       if (s.answered) return;
       s.answered = true;
+      giveUpIfNotLive(s);
       if (s.ringStop) { s.ringStop(); s.ringStop = null; }
       patch(s, { phase: 'connecting', note: 'Connecting…' });
       try { await s.pc.setRemoteDescription(row.answer); } catch (e) { fail(s, e); }
@@ -301,6 +310,7 @@ export function CallProvider({ children }) {
         if (s.closed) return;
         const done = await setCallStatus(s.row.id, 'accepted', descOf(pc));
         if (!done && !s.closed) finish(s, 'This call has already ended');
+        else giveUpIfNotLive(s);
       } catch (e) {
         if (s.row && !s.closed) setCallStatus(s.row.id, 'declined').catch(() => {});
         fail(s, e);

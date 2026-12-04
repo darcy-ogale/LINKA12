@@ -1673,7 +1673,10 @@ svg {
             15px
             17px;
 
-        display: block;
+        /* flow-root keeps the avatar's negative top margin inside this box.
+           With plain "block" the margin collapsed upward, so this whole box
+           slid 58px over the cover photo and swallowed taps on "Edit cover". */
+        display: flow-root;
     }
 
     .profile-avatar-wrapper {
