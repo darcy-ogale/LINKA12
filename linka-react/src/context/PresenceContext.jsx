@@ -1,0 +1,23 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from './AuthContext';
+
+const PresenceContext = createContext(new Set());
+export const useOnline = () => useContext(PresenceContext);
+
+/** Who is online right now (Supabase Realtime presence — nothing is stored in the database). */
+export function PresenceProvider({ children }) {
+  const { user } = useAuth();
+  const [online, setOnline] = useState(new Set());
+  const id = user?.id;
+
+  useEffect(() => {
+    if (!id) { setOnline(new Set()); return undefined; }
+    const ch = supabase.channel('linka-presence', { config: { presence: { key: id } } });
+    ch.on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(ch.presenceState()))))
+      .subscribe(async (status) => { if (status === 'SUBSCRIBED') await ch.track({ at: Date.now() }); });
+    return () => { supabase.removeChannel(ch); };
+  }, [id]);
+
+  return <PresenceContext.Provider value={online}>{children}</PresenceContext.Provider>;
+}

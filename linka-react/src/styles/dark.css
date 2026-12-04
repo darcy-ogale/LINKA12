@@ -1,0 +1,339 @@
+/* =====================================================================
+   LINKA dark theme — the ONE place that decides what dark mode looks like.
+   Loaded last by every layout (Home, Messages/Profile, section pages), and
+   switched on by `body.dark` (Settings -> Dark mode, stored on the profile).
+
+   Palette (matches the original Facebook-style dark used by the section pages):
+     page      #18191a      card      #242526      raised/input  #3a3b3c
+     line      #3e4042      text      #e4e6eb      soft text     #b0b3b8
+     muted     #a8abb0      accent    #6aa9ff      accent bg     #263951
+   Brand blue (#1264e8) is kept for buttons; for blue TEXT on dark we use #6aa9ff.
+   ===================================================================== */
+
+body.dark{
+  color-scheme:dark;
+  --dk-page:#18191a;--dk-card:#242526;--dk-raise:#3a3b3c;--dk-raise2:#4e4f50;--dk-line:#3e4042;
+  --dk-text:#e4e6eb;--dk-soft:#b0b3b8;--dk-muted:#a8abb0;--dk-accent:#6aa9ff;--dk-accentbg:#263951;
+  --dk-danger:#ff7b72;--dk-dangerbg:#3b2326;--dk-ok:#4ade80;--dk-okbg:#1d3a2b;
+  /* every stylesheet's own variables */
+  --text:#e4e6eb;--text-soft:#b0b3b8;--muted:#b0b3b8;
+  --background:#18191a;--bg:#18191a;--card:#242526;--white:#242526;--border:#3e4042;
+  --blue-light:#263951;--glass:rgba(36,37,38,.88);
+  --shadow:0 8px 26px rgba(0,0,0,.38);--lift:0 14px 38px rgba(0,0,0,.5);
+  background:#18191a!important;color:#e4e6eb;
+}
+html:has(body.dark){background:#18191a;color-scheme:dark}
+body.dark ::selection{background:#35557f;color:#fff}
+body.dark ::placeholder{color:#a0a3a8;opacity:1}
+body.dark{scrollbar-color:#4e4f50 #18191a}
+body.dark ::-webkit-scrollbar-track{background:#18191a}
+body.dark ::-webkit-scrollbar-thumb{background:#4e4f50;border:2px solid #18191a}
+body.dark ::-webkit-scrollbar-thumb:hover{background:#6a6b6d}
+body.dark .conversation-list::-webkit-scrollbar-thumb{background:#4e4f50}
+body.dark a{color:inherit}
+body.dark hr{border-color:#3e4042}
+
+/* ---------- brand ---------- */
+body.dark .brand-wordmark{filter:brightness(1.55) saturate(1.05)}
+
+/* ---------- top bar (every page) ---------- */
+body.dark header.lk-top,body.dark .topbar,body.dark .section-top{background:#242526!important;border-bottom:1px solid #3e4042!important;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+body.dark header.lk-top .search-box,body.dark header.lk-top .top-search,body.dark .search-box,body.dark .top-search,body.dark .section-search{background:#3a3b3c!important;border-color:transparent}
+body.dark header.lk-top .search-box:focus-within,body.dark header.lk-top .top-search:focus-within,body.dark .search-box:focus-within,body.dark .top-search:focus-within{background:#3a3b3c!important;box-shadow:0 0 0 3px rgba(106,169,255,.28)}
+body.dark header.lk-top .search-box svg,body.dark header.lk-top .top-search svg,body.dark .section-search svg{stroke:#b0b3b8}
+body.dark header.lk-top input,body.dark .search-box input,body.dark .top-search input{color:#e4e6eb!important}
+body.dark header.lk-top .icon-btn:not(.lk-bell):hover,body.dark header.lk-top .icon-button:not(.lk-bell):hover{background:#4e4f50!important}
+body.dark header.lk-top .profile-mini>svg,body.dark header.lk-top .profile-button>svg{stroke:#b0b3b8}
+body.dark .notification-dot{border-color:#3a3b3c}
+body.dark .mobile-nav,body.dark .mobile-bottom{background:rgba(36,37,38,.97)!important;border-top:1px solid #3e4042;box-shadow:none}
+body.dark .mobile-nav-item,body.dark .mobile-bottom a{color:#b0b3b8}
+body.dark .mobile-nav-item.active,body.dark .mobile-bottom .active{color:#6aa9ff}
+
+/* ---------- left sidebar ---------- */
+body.dark .sidebar-left .nav-item,body.dark .nav-item{color:#b0b3b8}
+body.dark .sidebar-left .nav-item:hover,body.dark .nav-item:hover{background:#3a3b3c;color:#e4e6eb}
+body.dark .nav-item.active,body.dark .sidebar-left .nav-item.active,body.dark .sidebar-left .sidebar-link.active{background:#263951!important;color:#6aa9ff;box-shadow:none}
+body.dark .sidebar-left .sidebar-link:hover{background:#3a3b3c}
+body.dark .sidebar-section-title,body.dark .sidebar-footer,body.dark .sidebar-left .sidebar-footer{color:#a8abb0}
+body.dark .sidebar-profile small,body.dark .sidebar-left .sidebar-profile small{color:#b0b3b8}
+body.dark .sidebar-divider,body.dark .sidebar-left .sidebar-divider{background:#3e4042}
+body.dark .nav-badge{box-shadow:none}
+
+/* ---------- cards / panels (Home, Profile, sections) ---------- */
+body.dark .card,body.dark .stories-card,body.dark .right-card,
+body.dark .section-hero,body.dark .section-card,body.dark .section-list,body.dark .section-form,body.dark .panel,
+body.dark .profile-card,body.dark .create-post,body.dark .post-card,body.dark .profile-hero,
+body.dark .lk-config{background:#242526;border-color:#3e4042;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+body.dark .section-hero.soft{background:linear-gradient(135deg,#263951,#242526);border-color:#3e4042}
+body.dark .lk-config code,body.dark .lk-config pre{background:#18191a;color:#e4e6eb}
+
+/* headings + body text */
+body.dark h1,body.dark h2,body.dark h3,body.dark h4,
+body.dark .section-hero h1,body.dark .section-hero h2,body.dark .page-head h1,
+body.dark .modal-header strong,body.dark .modal-user strong,body.dark .pc-head b,
+body.dark .lk-empty h3,body.dark .card-title-row h2,body.dark .card-title-row h3{color:#e4e6eb}
+body.dark .section-hero p,body.dark .section-card p,body.dark .page-head p,body.dark .eyebrow+*{color:#b0b3b8}
+body.dark .post-content,body.dark .post-content p,body.dark .post-text,body.dark .quote-card p{color:#e4e6eb}
+body.dark .post-meta,body.dark .post-time,body.dark .post-stats,body.dark .post-stats button,
+body.dark .lk-post-feeling,body.dark .more-button,body.dark .post-more{color:#a8abb0}
+body.dark .more-button:hover,body.dark .post-more:hover{background:#3a3b3c;color:#e4e6eb}
+body.dark .post-actions,body.dark .fb-post .post-actions{border-color:#3e4042}
+body.dark .post-actions button,body.dark .post-action,body.dark .fb-post .post-actions button{color:#b0b3b8}
+body.dark .post-actions button:hover,body.dark .post-action:hover,body.dark .fb-post .post-actions button:hover{background:#3a3b3c;color:#6aa9ff}
+body.dark .post-actions button.liked,body.dark .post-actions button.liked span,body.dark .post-actions button.liked:hover,
+body.dark .fb-post .post-actions button.liked,body.dark .fb-post .post-actions button.liked:hover{color:#6aa9ff}
+body.dark .post-action:not(.photo-action) .pa-ico{color:#6aa9ff}
+body.dark .fb-post .post-stats{color:#a8abb0}
+
+/* feed header bits */
+body.dark .stories-card .story span,body.dark .story span{color:#e4e6eb}
+body.dark .view-all,body.dark .stories-header a{color:#6aa9ff}
+body.dark .create-story .story-image{background:#3a3b3c}
+body.dark .story.viewed:not(.create-story) .story-ring{border-color:#6a6b6d}
+body.dark .story:not(.create-story) .story-ring{background:#242526!important}
+body.dark .post-input,body.dark .create-post .post-input{background:#3a3b3c;color:#b0b3b8;border-color:transparent}
+body.dark .post-input:hover,body.dark .create-post .post-input:hover{background:#4e4f50!important;color:#e4e6eb}
+body.dark .create-post-actions,body.dark .create-actions{border-color:#3e4042}
+body.dark .create-actions button,body.dark .create-post-actions button{color:#b0b3b8}
+body.dark .create-actions button:hover,body.dark .create-post-actions button:hover{background:#3a3b3c}
+
+/* right sidebar */
+body.dark .right-card h3,body.dark .right-card strong,body.dark .trend strong{color:#e4e6eb}
+body.dark .right-card a,body.dark .right-card .see-all{color:inherit}
+body.dark .right-card .view-all,body.dark .right-card .show-more,body.dark .right-card h3+a,body.dark .card-title-row a{color:#6aa9ff}
+body.dark .trend,body.dark .profile-numbers,body.dark .profile-numbers>div,body.dark .right-card .profile-numbers div{border-color:#3e4042}
+body.dark .trend small,body.dark .trend-category,body.dark .suggestion-info span,body.dark .right-profile-info span,
+body.dark .profile-numbers span,body.dark .right-footer,body.dark .right-footer a,body.dark .lk-link-reset.muted{color:#a8abb0}
+body.dark .right-footer a.lk-link-reset{color:#a8abb0}
+body.dark .view-profile{background:#263951;color:#6aa9ff}
+body.dark .view-profile:hover{background:#2f4a6b}
+body.dark .right-profile-avatar{border-color:#242526;background:#242526}
+body.dark .suggestion:hover,body.dark .lk-person-row:hover{background:#3a3b3c}
+
+/* generic soft-blue / secondary buttons */
+body.dark .fb-btn.sec,body.dark .fb-btn.pri,body.dark .lk-more-btn,body.dark .section-card button,body.dark .section-row button.secondary,
+body.dark .aud-pick,body.dark .edit-row button,body.dark .pc-editrow button,body.dark .pc-head select,body.dark .lk-addmore{background:#263951;color:#6aa9ff}
+body.dark .fb-btn.sec:hover,body.dark .fb-btn.pri:hover,body.dark .lk-more-btn:hover,body.dark .section-card button:hover,
+body.dark .aud-pick:hover,body.dark .fb-pbody .fb-btn:hover{background:#2f4a6b}
+body.dark .fb-btn.pri.lk-done{background:#1d3a2b;color:#4ade80}
+body.dark .lk-tag,body.dark .post a.lk-tag,body.dark .lk-comment-form button{color:#6aa9ff}
+body.dark .lk-comment-form input,body.dark .comment-area input{background:#3a3b3c;color:#e4e6eb;border-color:transparent}
+body.dark .comment-area input:focus,body.dark .lk-comment-form input:focus{background:#3a3b3c;border-color:#35557f}
+body.dark .lk-comment div,body.dark .lk-comment-body{background:#3a3b3c;color:#e4e6eb}
+body.dark .lk-comment small,body.dark .lk-comment time{color:#a8abb0}
+body.dark .lk-comment-x:hover{color:#ff7b72}
+body.dark .lk-gallery{background:#2d2e2f}
+body.dark .lk-gallery .lk-cell,body.dark .lk-cell{background:#3a3b3c}
+body.dark .lk-row{border-color:#3e4042}
+body.dark .lk-empty,body.dark .lk-loading,body.dark .lk-empty p{color:#b0b3b8}
+body.dark .lk-empty-ic{background:#263951;color:#6aa9ff}
+body.dark .lk-spin{border-color:#3e4042;border-top-color:#6aa9ff}
+body.dark .lk-error{background:#3b2326;color:#ff9b94}
+body.dark .lk-error button{background:#242526;color:#ff9b94}
+body.dark .lk-field-err,body.dark .lk-ferr,body.dark .msg-error{color:#ff7b72}
+body.dark .lk-field-ok{color:#4ade80}
+body.dark .lk-splash{background:radial-gradient(circle at 50% 42%,#242526 0%,#18191a 62%,#121314 100%)}
+body.dark .lk-splash img{filter:brightness(1.55) saturate(1.05)}
+body.dark .lk-pcard small,body.dark .lk-person-row small{color:#a8abb0}
+body.dark .lk-blk-av{background:#263951;color:#6aa9ff}
+body.dark .big-icon,body.dark .section-card .big-icon{background:#263951;color:#6aa9ff}
+
+/* avatars (placeholder tint behind photos) */
+body.dark .avatar:has(> img),body.dark .profile-avatar,body.dark .user-avatar,body.dark .ui-avatar,body.dark .notif-avatar{background-color:#3a3b3c}
+body.dark .notif-avatar.pink{background:#4a2b36;color:#ff8fb1}
+body.dark .notif-avatar.purple{background:#35294f;color:#b79cff}
+body.dark .notif-avatar.system{background:#1d3a2b;color:#4ade80}
+body.dark .notif-avatar.blue{background:#263951;color:#6aa9ff}
+
+/* ---------- notifications / filters / tabs ---------- */
+body.dark .filter,body.dark .md-tabs button{background:#3a3b3c;color:#b0b3b8;border-color:#4e4f50}
+body.dark .filter.active,body.dark .filter-bar button.active,body.dark .fb-tabs button.on,body.dark .fb-tabs button.active,body.dark .md-tabs button.on{background:#263951;color:#6aa9ff;border-color:#35557f}
+body.dark .notification{border-color:#3e4042}
+body.dark .notification.unread{background:#263951}
+body.dark .notification time,body.dark .notif-copy time{color:#6aa9ff}
+body.dark .notification.unread time{color:#9cc4ff}
+body.dark .filter-bar,body.dark .fb-tabs{border-color:#3e4042}
+
+/* ---------- settings / section rows ---------- */
+body.dark .section-row,body.dark .setting-row{border-color:#3e4042}
+body.dark .section-row small,body.dark .setting-copy small,body.dark .grow small{color:#b0b3b8}
+body.dark .setting-icon,body.dark .fb-ic{background:#3a3b3c;color:#e4e6eb}
+body.dark .fb-ic.bl{background:#263951;color:#6aa9ff}
+body.dark .fb-ic.red,body.dark span.fb-ic.red{background:#3b2326;color:#ff7b72}
+body.dark .danger .setting-copy strong,body.dark .setting-row.danger .setting-copy strong,body.dark.fb .setting-row.danger .setting-copy strong{color:#ff7b72}
+body.dark .switch i,body.dark.fb .switch i,body.dark .ui-slider{background:#5a5c5f}
+body.dark .fb-date small{color:#ff7b8f}
+body.dark .fb-sec-note,body.dark .md-hint{color:#a8abb0}
+body.dark .section-form input,body.dark .section-form textarea,body.dark .section-form select{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark .section-form label{color:#e4e6eb}
+
+/* ---------- Messages ---------- */
+body.dark .messages-layout,body.dark main.messages-layout{background:#242526}
+body.dark .conversation-panel,body.dark .info-panel{background:#242526;border-color:#3e4042}
+body.dark .chat-panel,body.dark .chat-panel.no-chat{background:#18191a}
+body.dark .chat-header,body.dark .chat-footer,body.dark .message-composer,body.dark .chat-top{background:#242526;border-color:#3e4042}
+body.dark .messages-heading h1,body.dark .messages-heading h2,body.dark .conversation-top strong,body.dark .chat-title strong,body.dark .info-name,body.dark .chat-empty h3,body.dark .chat-empty strong{color:#e4e6eb}
+body.dark .messages-heading p,body.dark .chat-empty p,body.dark .conversation-bottom p,body.dark .conversation-top span{color:#b0b3b8}
+body.dark .message-search{background:#3a3b3c}
+body.dark .message-search input{color:#e4e6eb;background:transparent}
+body.dark .tab,body.dark .message-tabs .tab{color:#b0b3b8}
+body.dark .tab.active,body.dark .message-tabs .tab.active{background:#263951;color:#6aa9ff}
+body.dark .conversation:hover{background:#3a3b3c}
+body.dark .conversation.active,body.dark .conversation:active{background:#263951}
+body.dark .chat-empty-icon{background:#263951;color:#6aa9ff}
+body.dark .chat-action,body.dark .mobile-back{color:#b0b3b8}
+body.dark .chat-action:hover,body.dark .mobile-back:active{background:#3a3b3c}
+body.dark .date-divider span{background:#3a3b3c;color:#b0b3b8}
+body.dark .received .bubble,body.dark .typing-bubble{background:#3a3b3c;color:#e4e6eb;border-color:#3a3b3c}
+body.dark .typing-bubble span{background:#b0b3b8}
+body.dark .message-time,body.dark .msg-meta,body.dark .msg-time{color:#a8abb0}
+body.dark .msg-delete:hover{background:#3b2326;color:#ff7b72;border-color:#5a2f33}
+body.dark .composer-icon{background:#3a3b3c;color:#b0b3b8}
+body.dark .composer-icon:hover{background:#4e4f50;color:#e4e6eb}
+body.dark .message-input-wrapper{background:#3a3b3c}
+body.dark .message-input-wrapper input,body.dark .message-input-wrapper textarea{color:#e4e6eb;background:transparent}
+body.dark .active-status.offline i{background:#6a6b6d}
+body.dark .info-option{color:#e4e6eb}
+body.dark .info-option:hover{background:#3a3b3c}
+body.dark .option-icon{background:#3a3b3c;color:#b0b3b8}
+body.dark .toggle{background:#5a5c5f}
+body.dark .danger-option{background:#3b2326;color:#ff7b72}
+body.dark .confirm-preview{background:#18191a;color:#b0b3b8}
+body.dark .confirm-cancel{background:#3a3b3c;color:#e4e6eb}
+body.dark .contact:hover{background:#3a3b3c}
+body.dark .modal-header button,body.dark .close-modal,body.dark .ui-close,body.dark .mdf-x,body.dark .sv-sh-x{background:#3a3b3c;color:#e4e6eb}
+body.dark .modal-header button:hover,body.dark .ui-close:hover{background:#4e4f50}
+
+/* ---------- Profile ---------- */
+body.dark .profile-hero{border-color:#3e4042}
+body.dark .profile-avatar{border-color:#242526}
+body.dark .profile-tabs{border-color:#3e4042}
+body.dark .profile-tab{color:#b0b3b8}
+body.dark .profile-tab:hover{color:#e4e6eb}
+body.dark .profile-tab.active{color:#6aa9ff}
+body.dark .profile-name-row h1,body.dark .profile-name,body.dark .friend strong{color:#e4e6eb}
+body.dark .username,body.dark .profile-meta span,body.dark .intro-text,body.dark .about-item,body.dark .bio{color:#b0b3b8}
+body.dark .avatar-edit{background:#3a3b3c;border-color:#242526;color:#e4e6eb}
+body.dark .edit-cover{background:rgba(36,37,38,.92);color:#e4e6eb}
+body.dark .more-btn{background:#3a3b3c;color:#e4e6eb;border-color:#3a3b3c}
+body.dark .about-icon{background:#3a3b3c;color:#b0b3b8}
+body.dark .quote-card{background:linear-gradient(135deg,#263951,#2f2a4a)}
+body.dark .edit-form label{color:#b0b3b8}
+body.dark .edit-form input,body.dark .edit-form textarea{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark .create-actions .action-icon{filter:none}
+
+/* ---------- modals / overlays (ui.css, injected.css, polish.css) ---------- */
+body.dark .ui-modal,body.dark .post-modal,body.dark .lk-composer{background:#242526;border:1px solid #3e4042;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+body.dark .ui-head,body.dark .modal-header,body.dark .lk-composer .ui-head{border-color:#3e4042}
+body.dark .ui-head h2,body.dark .lk-composer .ui-head h2,body.dark .ui-list-item strong{color:#e4e6eb}
+body.dark .ui-field label,body.dark .ui-small,body.dark .ui-list-item small,body.dark .md-hint{color:#b0b3b8}
+body.dark .ui-field input,body.dark .ui-field textarea,body.dark .ui-field select,body.dark .ui-tab{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark .ui-field input:focus,body.dark .ui-field textarea:focus,body.dark .ui-field select:focus{border-color:#6aa9ff;box-shadow:0 0 0 3px rgba(106,169,255,.2)}
+body.dark .ui-btn.soft{background:#263951;color:#6aa9ff}
+body.dark .ui-btn.danger{background:#3b2326;color:#ff7b72}
+body.dark .ui-list-item{border-color:#3e4042}
+body.dark .ui-list-item .ui-icon{background:#263951;color:#6aa9ff}
+body.dark .ui-choice{border-color:#3e4042}
+body.dark .ui-tab.active{background:#263951;color:#6aa9ff;border-color:#35557f}
+body.dark .ui-empty{color:#b0b3b8}
+body.dark .ui-menu button{background:transparent;color:#e4e6eb}
+body.dark .ui-menu button:hover{background:#3a3b3c}
+body.dark .ui-menu .danger{color:#ff7b72}
+body.dark .ui-toast{background:#3a3b3c;color:#e4e6eb;border:1px solid #4e4f50}
+body.dark .ui-cover{background:linear-gradient(135deg,#263951,#2f2a4a)}
+body.dark .modal-options button,body.dark .pc-tools button{background:#3a3b3c;color:#e4e6eb}
+body.dark .modal-options button:hover,body.dark .pc-tools button:hover{background:#4e4f50}
+body.dark .modal-options button svg{color:#6aa9ff}
+body.dark .post-modal textarea,body.dark #pcText{color:#e4e6eb;background:transparent}
+body.dark .post-modal textarea::placeholder,body.dark #pcText::placeholder{color:#a0a3a8}
+body.dark .pc-chips button{background:#3a3b3c;border-color:#4e4f50;color:#e4e6eb}
+body.dark .pc-chips button:hover{background:#4e4f50}
+body.dark .lk-pop,body.dark .aud-pop{background:#242526;border-color:#3e4042;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+body.dark .lk-pop button,body.dark .aud-pop button{color:#e4e6eb}
+body.dark .lk-pop button:hover,body.dark .aud-pop button:hover{background:#3a3b3c}
+body.dark .aud-pop .ico{background:#263951}
+body.dark .aud-pop small{color:#a8abb0}
+body.dark .aud-pop button.on::after{color:#6aa9ff}
+body.dark .aud-pop hr{border-color:#3e4042}
+body.dark .aud-pop .danger{color:#ff7b72}
+body.dark .md-bgs i{border-color:#242526}
+
+/* media editor (#md-fb) + story-viewer bottom sheet */
+body.dark #md-fb{background:#18191a;color:#e4e6eb}
+body.dark .mdf-side,body.dark .mdf-top,body.dark .mdf-sh,body.dark .mdf-me,body.dark .mdf-tools,body.dark .mdf-foot,body.dark .mdf-prevwrap,body.dark .sv-sheet{background:#242526;color:#e4e6eb}
+body.dark .mdf-top,body.dark .mdf-me,body.dark .mdf-foot,body.dark .mdf-ai,body.dark .sv-sh-head{border-color:#3e4042}
+body.dark .mdf-x,body.dark .mdf-gear,body.dark .mdf-discard,body.dark .mdf-tool>i,body.dark .mdf-soon,body.dark .mdf-share:disabled{background:#3a3b3c;color:#e4e6eb}
+body.dark .mdf-tool.on{background:#263951}
+body.dark .mdf-tool.on>i{background:#2d88ff;color:#fff}
+body.dark .mdf-x:hover,body.dark .mdf-gear:hover,body.dark .mdf-discard:hover{background:#4e4f50}
+body.dark .mdf-tool:hover:not(:disabled):not(.on){background:#3a3b3c}
+body.dark .mdf-share:disabled{color:#7b7e83}
+body.dark .mdf-box textarea,body.dark .mdf-box input,body.dark .mdf-sub textarea,body.dark .mdf-sub input{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark .mdf-box textarea:focus,body.dark .mdf-box input:focus,body.dark .mdf-sub textarea:focus,body.dark .mdf-sub input:focus{background:#3a3b3c;border-color:#6aa9ff}
+body.dark .mdf-bgs i{border-color:#242526}
+body.dark .mdf-sw{background:#5b5d60}
+body.dark .mdf-sw.on{background:#2d88ff}
+body.dark .mdf-ai>i,body.dark .mdf-ai small{color:#e4e6eb}
+body.dark .mdf-ai small a{color:#6aa9ff}
+body.dark .mdf-ph b{color:#e4e6eb}
+body.dark .mdf-chev{color:#b0b3b8}
+body.dark .mdf-note,body.dark .sv-row small,body.dark .sv-none{color:#b0b3b8}
+body.dark .mdf-msg,body.dark .sv-sh-tab{color:#6aa9ff}
+body.dark .mdf-msg.err{color:#ff7b72}
+body.dark .mdf-phone{background:#0f1011}
+body.dark .mdf-phone.vid{background:#1c1d1e}
+body.dark .mdf-rot{background:#3a3b3c;color:#e4e6eb}
+body.dark .mdf-rot:hover{background:#4e4f50}
+body.dark .sv-av .sv-badge{background:#242526;border-color:#242526}
+
+/* ---------- round 2 (from the audit) ---------- */
+body.dark .chat-composer{background:#242526;border-top:1px solid #3e4042}
+body.dark .stories-header button,body.dark .stories-header a,body.dark .right-card-header button,body.dark .right-card-header a,
+body.dark .see-all,body.dark .small-edit,body.dark .card-title-row button,body.dark .card-title-row a{color:#6aa9ff}
+body.dark .lk-composer{border-color:#3e4042!important}
+body.dark .lk-composer .ui-head{border-bottom-color:#3e4042}
+body.dark .profile-card p,body.dark .about-list p{color:#a8abb0}
+body.dark .story .add-story,body.dark .add-story{border-color:#242526}
+body.dark .fb-phead .more-button:hover{background:#3a3b3c;color:#e4e6eb}
+body.dark .lk-muted{color:#a8abb0!important}
+body.dark .lk-dialog-msg{color:#b0b3b8}
+
+/* ---------- round 3 ---------- */
+body.dark .ui-overlay,body.dark .modal-overlay{background:rgba(0,0,0,.62)}
+body.dark .new-message-btn{background:#3a3b3c;color:#e4e6eb}
+body.dark .new-message-btn:hover{background:#4e4f50}
+body.dark .new-message-modal{background:#242526;border:1px solid #3e4042;box-shadow:0 25px 70px rgba(0,0,0,.6)}
+body.dark .recipient-input{border-color:#3e4042}
+body.dark .recipient-input label,body.dark .contact span{color:#a8abb0}
+body.dark .recipient-input input{background:transparent;color:#e4e6eb}
+body.dark .contact strong{color:#e4e6eb}
+
+/* ---------- forms (Account, Privacy, change-password) ---------- */
+body.dark .fb-form input:focus,body.dark .fb-form textarea:focus{border-color:#6aa9ff;box-shadow:0 0 0 3px rgba(106,169,255,.22)}
+body.dark .lk-modal-form .input-wrapper input{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark .lk-modal-form .input-wrapper input::placeholder{color:#a0a3a8}
+body.dark .lk-modal-form .input-wrapper input:focus{border-color:#6aa9ff;box-shadow:0 0 0 3px rgba(106,169,255,.2)}
+body.dark .lk-modal-form .input-icon,body.dark .lk-modal-form .password-toggle{color:#a8abb0}
+body.dark .lk-modal-form .input-wrapper:focus-within .input-icon,body.dark .lk-modal-form .password-toggle:hover{color:#6aa9ff}
+body.dark .lk-modal-form .password-toggle:hover{background:#4e4f50}
+body.dark .lk-modal-form .input-group label{color:#e4e6eb}
+body.dark .lk-modal-form p.lk-ferr{color:#ff7b72}
+body.dark .ui-btn:not(.primary):not(.soft):not(.danger){background:#3a3b3c;color:#e4e6eb}
+body.dark .ui-btn:not(.primary):not(.soft):not(.danger):hover{background:#4e4f50}
+body.dark .lk-config,body.dark .lk-config h1{color:#e4e6eb}
+body.dark .lk-404 p{color:#b0b3b8}
+
+/* account menu */
+body.dark .profile-caret{color:#b0b3b8}
+body.dark .profile-caret:hover,body.dark .profile-caret[aria-expanded="true"]{background:#3a3b3c;color:#e4e6eb}
+body.dark .profile-menu{background:#242526;border-color:#3e4042;box-shadow:0 12px 36px rgba(0,0,0,.55)}
+body.dark .pm-profile{border-color:#3e4042;color:#e4e6eb}
+body.dark .pm-profile:hover,body.dark .pm-profile:focus-visible,body.dark .pm-item:hover,body.dark .pm-item:focus-visible{background:#3a3b3c}
+body.dark .pm-who small{color:#b0b3b8}
+body.dark .pm-sep{background:#3e4042}
+body.dark .pm-item{color:#e4e6eb}
+body.dark .pm-ic{background:#3a3b3c}
+body.dark .pm-switch{background:#6b6e73}
+body.dark .pm-item[aria-checked="true"] .pm-switch{background:#2d88ff}
+body.dark .lk-hint{color:#a8abb0}
+body.dark .emoji-btn{color:#2d88ff}

@@ -1,0 +1,264 @@
+/* =========================================================
+   LINKA - shared left sidebar
+   Same design as the Home page sidebar (home.css + polish.css),
+   used on every other page so all sidebars look identical.
+   All rules are scoped to .sidebar-left so nothing else is touched.
+========================================================= */
+
+.sidebar-left {
+    --blue: #1264e8;
+    --text: #111827;
+    --text-soft: #667085;
+    --border: #e6eaf0;
+    --grad: linear-gradient(135deg, #1264e8, #2585ff 55%, #6aa9ff);
+
+    position: sticky;
+    top: 78px;
+    align-self: start;
+    min-width: 0;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    letter-spacing: -.005em;
+    -webkit-font-smoothing: antialiased;
+}
+
+.sidebar-left::-webkit-scrollbar { display: none; }
+
+.sidebar-left a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* same start position as the Home page sidebar (Home header is taller) */
+.fb-shell > .sidebar-left { margin-top: 28px; }
+
+
+/* ---------- profile ---------- */
+
+.sidebar-left .sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 22px;
+    cursor: pointer;
+}
+
+.sidebar-left .large-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0b3478, #1681ff);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sidebar-left .large-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.sidebar-left .sidebar-profile strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.sidebar-left .sidebar-profile small {
+    display: block;
+    color: var(--text-soft);
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+
+/* ---------- main navigation ---------- */
+
+.sidebar-left .main-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-left .nav-item {
+    position: relative;
+    min-height: 48px;
+    padding: 0 13px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    color: #667085;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform .2s, background .2s, color .2s;
+}
+
+.sidebar-left .nav-item svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sidebar-left .nav-item:hover {
+    background: #fff;
+    color: var(--blue);
+    transform: translateX(4px);
+}
+
+.sidebar-left .nav-item.active {
+    background: linear-gradient(100deg, #e9f2ff, #f3f8ff);
+    color: var(--blue);
+    box-shadow: inset 0 0 0 1px rgba(18, 100, 232, .12);
+}
+
+.sidebar-left .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 20%;
+    height: 60%;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--grad);
+}
+
+.sidebar-left .nav-badge {
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 8px;
+    background: var(--blue);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+}
+
+
+/* ---------- your space ---------- */
+
+.sidebar-left .sidebar-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 25px 10px;
+}
+
+.sidebar-left .sidebar-section-title {
+    padding: 0 12px 12px;
+    color: #98a2b3;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.sidebar-left .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    color: #1c1e21;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 12px;
+    transition: background .25s, box-shadow .25s, color .25s;
+}
+
+.sidebar-left .sidebar-link:hover {
+    background: #fff;
+    color: #1c1e21;
+    box-shadow: 0 4px 14px rgba(18, 67, 130, .07);
+}
+
+.sidebar-left .space-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e4e6eb;
+    color: #050505;
+    transition: background .2s, transform .2s;
+}
+
+.sidebar-left .space-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sidebar-left .sidebar-link:hover .space-icon {
+    background: #d8dadf;
+    transform: scale(1.06);
+}
+
+/* current page inside "Your space" (Creative Hub / Gaming / Music) */
+.sidebar-left .sidebar-link.active {
+    background: linear-gradient(100deg, #e9f2ff, #f3f8ff);
+    color: var(--blue);
+    box-shadow: inset 0 0 0 1px rgba(18, 100, 232, .12);
+}
+
+.sidebar-left .sidebar-link.active .space-icon {
+    background: #d6e6ff;
+    color: var(--blue);
+}
+
+.sidebar-left .sidebar-footer {
+    margin-top: 40px;
+    padding: 0 12px;
+    color: #a2a9b4;
+    font-size: 10px;
+}
+
+
+/* ---------- dark mode ---------- */
+
+body.dark .sidebar-left { color: #e4e6eb; }
+body.dark .sidebar-left .sidebar-profile strong { color: #e4e6eb; }
+body.dark .sidebar-left .sidebar-profile small { color: #b0b3b8; }
+body.dark .sidebar-left .nav-item { color: #b0b3b8; }
+body.dark .sidebar-left .nav-item:hover { background: #242526; color: #6aa9ff; }
+body.dark .sidebar-left .nav-item.active,
+body.dark .sidebar-left .sidebar-link.active { background: #263951; color: #6aa9ff; box-shadow: none; }
+body.dark .sidebar-left .sidebar-divider { background: #3e4042; }
+body.dark .sidebar-left .sidebar-section-title,
+body.dark .sidebar-left .sidebar-footer { color: #8a8d91; }
+body.dark .sidebar-left .sidebar-link { color: #e4e6eb; }
+body.dark .sidebar-left .sidebar-link:hover { background: #242526; box-shadow: none; }
+body.dark .sidebar-left .space-icon { background: #3a3b3c; color: #e4e6eb; }
+body.dark .sidebar-left .sidebar-link:hover .space-icon { background: #4a4b4c; }
+body.dark .sidebar-left .sidebar-link.active .space-icon { background: #35557f; color: #9cc4ff; }
+
+
+/* ---------- small screens: hidden, like Home (bottom nav takes over) ---------- */
+
+@media (max-width: 900px) {
+    .sidebar-left { display: none; }
+}

@@ -1,0 +1,77 @@
+/* Time + text helpers (display only). */
+
+export function timeAgo(ts) {
+  const t = new Date(ts).getTime();
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'Yesterday';
+  if (d < 7) return `${d} days ago`;
+  return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined });
+}
+
+/** Notification-style: "8 min ago", "1 hr ago", "Yesterday" */
+export function timeAgoLong(ts) {
+  const t = new Date(ts).getTime();
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} hr ago`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'Yesterday';
+  if (d < 7) return `${d} days ago`;
+  return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+const startOfDay = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dayDiff = (ts) => Math.round((startOfDay(Date.now()) - startOfDay(ts)) / 86400000);
+
+export const formatClock = (ts) =>
+  new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** Conversation list: 10:42 AM / Yesterday / Monday / Sep 3 */
+export function formatListTime(ts) {
+  const diff = dayDiff(ts);
+  if (diff <= 0) return formatClock(ts);
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return new Date(ts).toLocaleDateString([], { weekday: 'long' });
+  return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+/** Divider inside a chat: Today / Yesterday / Monday, Sep 3 */
+export function formatDayLabel(ts) {
+  const diff = dayDiff(ts);
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return new Date(ts).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+}
+
+export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+export const firstName = (p) => (p?.full_name || p?.username || '').split(' ')[0];
+
+/** Split text into [{t:'text'|'tag'|'mention', v}] so React can render links safely. */
+export function tokenize(text = '') {
+  const out = [];
+  const re = /(#[A-Za-z0-9_]{2,50})|(@[a-z0-9_]{3,30})/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push({ t: 'text', v: text.slice(last, m.index) });
+    out.push({ t: m[1] ? 'tag' : 'mention', v: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ t: 'text', v: text.slice(last) });
+  return out;
+}
+
+export function friendlyError(err) {
+  const msg = (err && (err.message || err.error_description)) || String(err || '');
+  if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Network problem. Check your connection and try again.';
+  if (/row-level security|permission denied/i.test(msg)) return 'You are not allowed to do that.';
+  if (/duplicate key|already exists/i.test(msg)) return 'That already exists.';
+  return msg || 'Something went wrong. Please try again.';
+}

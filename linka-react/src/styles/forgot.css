@@ -1,0 +1,40 @@
+.fp-points{list-style:none;margin-top:26px;display:grid;gap:12px}
+.fp-points li{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;opacity:.95}
+.fp-points span{width:22px;height:22px;border-radius:50%;background:#dce9ff;color:#075cff;display:grid;place-items:center;font-size:12px;flex:none}
+.fp-card{max-width:460px}
+.fp-steps{list-style:none;display:flex;justify-content:space-between;gap:6px;margin-bottom:26px;position:relative}
+.fp-steps::before{content:"";position:absolute;top:14px;left:12%;right:12%;height:2px;background:#e4e7ec}
+.fp-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#98a2b3;position:relative;z-index:1}
+.fp-steps i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #e4e7ec;font-size:13px;transition:.3s}
+.fp-steps li.active{color:#075cff}.fp-steps li.active i{border-color:#075cff;color:#075cff;box-shadow:0 0 0 4px rgba(7,92,255,.12)}
+.fp-steps li.done{color:#12a15f}.fp-steps li.done i{background:#12a15f;border-color:#12a15f;color:#fff}
+.fp-step{display:none;animation:fpIn .35s ease both}.fp-step.show{display:block}
+@keyframes fpIn{from{opacity:0;transform:translateY(10px)}}
+.fp-icon{width:56px;height:56px;border-radius:16px;background:#eef4ff;display:grid;place-items:center;font-size:26px;margin-bottom:14px}
+.fp-step h2{font-size:24px;font-weight:800;color:#101828;margin-bottom:6px}
+.fp-sub{color:#667085;font-size:14px;line-height:1.6;margin-bottom:22px}.fp-sub b{color:#101828}
+.fp-error{color:#d92d20;font-size:12.5px;font-weight:600;min-height:0;margin-top:6px}.fp-error:empty{display:none}.fp-error.center{text-align:center;margin:10px 0}
+.fp-btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:linear-gradient(135deg,#092a9e,#075cff 55%,#08a9ff);color:#fff;font-weight:700;font-size:15px;cursor:pointer;text-align:center;line-height:50px;text-decoration:none;margin-top:18px;transition:transform .2s,box-shadow .2s}
+.fp-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(7,92,255,.32)}.fp-btn:active{transform:scale(.98)}
+.fp-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.fp-back{display:block;text-align:center;margin-top:18px;color:#667085;font-size:14px;font-weight:600;text-decoration:none}.fp-back:hover{color:#075cff}
+.fp-back.as-btn{background:none;border:0;width:100%;cursor:pointer;font-family:inherit}
+.fp-code{display:flex;gap:10px;justify-content:center}
+.fp-code input{width:100%;max-width:54px;height:60px;text-align:center;font-size:24px;font-weight:700;border:1.5px solid #d0d5dd;border-radius:14px;outline:none;transition:.2s;background:#fff;color:#101828}
+.fp-code input:focus{border-color:#075cff;box-shadow:0 0 0 4px rgba(7,92,255,.14)}
+.fp-code input.bad{border-color:#d92d20;animation:fpShake .35s}
+@keyframes fpShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.fp-resend{text-align:center;font-size:13.5px;color:#667085;margin-top:16px}
+.fp-resend button{border:0;background:none;color:#075cff;font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit}.fp-resend button:disabled{color:#98a2b3;cursor:default}
+.fp-demo{text-align:center;font-size:12px;color:#98a2b3;margin-top:8px}
+.fp-meter{height:6px;border-radius:6px;background:#eaecf0;margin-top:10px;overflow:hidden}
+.fp-meter i{display:block;height:100%;width:0;border-radius:6px;transition:width .3s,background .3s}
+.fp-strength{font-size:12px;font-weight:700;margin-top:6px;color:#667085}
+.fp-rules{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px}
+.fp-rules li{font-size:12.5px;color:#98a2b3;display:flex;gap:6px}.fp-rules li::before{content:"○"}
+.fp-rules li.ok{color:#12a15f}.fp-rules li.ok::before{content:"✓"}
+.fp-check{width:78px;height:78px;border-radius:50%;background:#12a15f;color:#fff;font-size:40px;display:grid;place-items:center;margin:0 auto 18px;animation:fpPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fpPop{from{transform:scale(.2);opacity:0}}
+#done{text-align:center}
+@media(max-width:560px){.fp-code input{height:52px;font-size:20px}.fp-steps span{font-size:11px}}
+.input-wrapper:has(.fp-eye) input{padding-right:50px}

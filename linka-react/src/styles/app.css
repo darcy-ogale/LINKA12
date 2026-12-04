@@ -1,0 +1,341 @@
+/* Additions for the React build only: empty states, loading, initials fallback.
+   Colours come from the original LINKA palette. */
+.lk-initial{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#1264e8,#6aa9ff);color:#fff!important;font-weight:800;border-radius:50%;font-size:1em;line-height:1;text-transform:uppercase}
+.lk-empty{text-align:center;padding:34px 20px;color:#667085}
+.lk-empty-ic{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#eaf3ff;color:#1264e8;display:grid;place-items:center}
+.lk-empty-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lk-empty h3{margin:0 0 4px;font-size:17px;color:#111827}
+.lk-empty p{margin:0;font-size:14px;line-height:1.5}
+body.dark .lk-empty h3{color:#e4e6eb}
+body.dark .lk-empty-ic{background:#263951}
+.lk-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:26px;color:#667085;font-size:14px}
+.lk-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #cfe0ff;border-top-color:#1264e8;animation:lkspin .7s linear infinite;display:inline-block}
+@keyframes lkspin{to{transform:rotate(360deg)}}
+.lk-error{margin:14px 0;padding:12px 14px;border-radius:12px;background:#fff0f0;color:#b42318;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lk-error button{border:0;background:#fff;color:#b42318;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer}
+.lk-more-btn{display:block;margin:12px auto;border:0;background:#eaf3ff;color:#1264e8;font-weight:700;padding:10px 20px;border-radius:12px;cursor:pointer;font:inherit;font-weight:700}
+.lk-more-btn:disabled{opacity:.6;cursor:default}
+.lk-tag{color:#1264e8;font-weight:600;text-decoration:none}.lk-tag:hover{text-decoration:underline}
+.lk-link-reset{color:inherit;text-decoration:none}
+.lk-hidden-input{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.lk-badge-count{display:none}
+.lk-field-err{color:#b42318;font-size:13px;margin:4px 0 0}
+.lk-field-ok{color:#16804a;font-size:13px;margin:4px 0 0}
+.lk-btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.lk-comments{padding:4px 18px 12px}
+.lk-comments .lk-comment{padding:8px 0 4px;position:relative}
+.lk-comments .lk-comment div{position:relative;flex:1;min-width:0;word-break:break-word}
+.lk-comments .lk-comment img,.lk-comments .lk-comment .lk-cav{width:32px;height:32px;min-width:32px;border-radius:50%;object-fit:cover;overflow:hidden;display:block}
+.lk-comment-x{border:0;background:transparent;color:#98a2b3;cursor:pointer;font-size:12px;margin-left:8px;padding:0}
+.lk-comment-x:hover{color:#b42318}
+.lk-comment small{color:#98a2b3;font-weight:500;margin-left:6px;font-size:12px}
+.lk-comment-form{display:flex;gap:10px;align-items:center;padding:8px 18px 14px}
+.lk-comment-form .avatar,.lk-comment-form .lk-cav{width:34px;height:34px;min-width:34px;border-radius:50%;overflow:hidden;display:block}
+.lk-comment-form input{flex:1;min-width:0;border:0;outline:0;background:#f0f2f5;border-radius:20px;padding:10px 14px;font:inherit;font-size:14px}
+.lk-comment-form button{border:0;background:transparent;color:#1264e8;font-weight:700;cursor:pointer;font:inherit;font-weight:700;font-size:14px}
+.lk-comment-form button:disabled{opacity:.4;cursor:default}
+.lk-post-feeling{color:#667085;font-weight:500}
+.lk-pop-wrap{position:relative}
+.lk-people-list{display:grid;gap:10px;max-height:60vh;overflow:auto}
+.lk-person-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;text-decoration:none;color:inherit}
+.lk-person-row:hover{background:#f5f7fa}
+.lk-person-row .pa{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:0 0 44px}
+.lk-person-row .pa img{width:100%;height:100%;object-fit:cover}
+.lk-person-row b{display:block;font-size:15px}.lk-person-row small{color:#667085}
+.lk-person-row .g{flex:1;min-width:0}
+.lk-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lk-config{max-width:640px;margin:8vh auto;padding:28px;border-radius:20px;background:#fff;box-shadow:0 20px 60px rgba(18,67,130,.12);font-family:Inter,system-ui,sans-serif;color:#111827}
+.lk-config h1{margin:0 0 8px;font-size:26px}.lk-config code,.lk-config pre{background:#f1f5fb;border-radius:8px;padding:2px 6px;font-size:13px}.lk-config pre{padding:12px;overflow:auto}
+.lk-config ol{line-height:1.7;padding-left:20px}
+/* Search results in Explore */
+.lk-pcard{display:flex;align-items:center;gap:12px;padding:10px 4px}
+.lk-pcard img,.lk-pcard .lk-pav{width:48px;height:48px;border-radius:50%;object-fit:cover;overflow:hidden;flex:0 0 48px}
+.lk-pcard .g{flex:1;min-width:0}.lk-pcard b{display:block}.lk-pcard small{color:#667085}
+/* Messages image bubbles */
+.bubble img.lk-chat-img{display:block;max-width:240px;max-height:260px;border-radius:12px;cursor:zoom-in}
+.bubble.has-img{padding:4px}
+.bubble .lk-cap{padding:6px 10px 4px}
+.msg-error{font-size:12px;color:#b42318;margin-top:2px}
+/* Story text card */
+.story-text-card{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:#fff;font-weight:800;font-size:14px;line-height:1.25;word-break:break-word;overflow:hidden}
+.sv-textslide{position:absolute;inset:0;display:grid;place-items:center;padding:34px;text-align:center;color:#fff;font-weight:800;font-size:30px;line-height:1.25;word-break:break-word}
+.sv-textslide span{display:block}
+.sv-stats{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:13px;z-index:4;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.sv-empty{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+/* Initial-letter fallbacks inside the original section-page avatar slots */
+.fb-req>.lk-initial{width:80px;height:80px;flex:0 0 80px;font-size:32px}
+.fb-person>.lk-initial{width:100%;aspect-ratio:1/1;border-radius:0;font-size:72px}
+.fb-crow>.lk-initial,.fb-phead .lk-initial,.fb-phead>a{width:40px;height:40px;flex:0 0 40px;font-size:17px}
+.fb-phead>a{display:block}
+.fb-phead a .lk-initial{width:40px;height:40px}
+.fb-sprof>.lk-initial{width:60px;height:60px;flex:0 0 60px;font-size:24px}
+.pc-head>.lk-initial{width:43px;height:43px;flex:0 0 43px;font-size:18px}
+.fb-saved>.lk-initial{width:120px;height:90px;border-radius:8px;font-size:30px}
+.notif-avatar .lk-initial{font-size:22px}
+.fb-req .g a,.fb-person a{color:inherit;text-decoration:none}
+.fb-person>a{display:block}
+.fb-line b,.fb-row b{display:block}
+@media(max-width:500px){.fb-req>.lk-initial{width:64px;height:64px;flex-basis:64px}}
+.fb-btn[disabled]{opacity:.6;cursor:default}
+.fb-btn.pri.lk-done{background:#e7f7ef;color:#16804a}
+.fb-sec-note{font-size:14px;color:var(--fbsoft,#667085);margin:6px 0 0}
+.lk-ferr{display:block;color:#d92d20;font-size:13px;margin-top:4px}
+.lk-blk-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:0 0 44px;display:grid;place-items:center;background:#eaf3ff}
+.lk-blk-av img{width:100%;height:100%;object-fit:cover}.lk-blk-av .lk-initial{width:100%;height:100%;font-size:18px}
+.lk-guide{margin:0 0 14px;padding-left:20px;line-height:1.7;color:inherit}
+.lk-btn-link{text-decoration:none}
+.lk-modal-form{display:grid;gap:12px}
+.lk-modal-form .input-group label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+/* Loading screen: fills the whole window (no page-margin frame), logo + spinner clearly sized and centred */
+.lk-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef4ff 55%,#e3eeff 100%)}
+.lk-splash img{height:100px;width:auto;display:block;animation:lk-breathe 2s ease-in-out infinite}
+.lk-splash .lk-spin{width:38px;height:38px;border-width:3px;flex:none}
+@keyframes lk-breathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.05);opacity:1}}
+@media(max-width:500px){.lk-splash img{height:84px}.lk-splash{gap:18px}.lk-splash .lk-spin{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.lk-splash img{animation:none}.lk-spin{animation-duration:1.4s}}
+header.lk-top .profile-button .profile-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:0 0 36px;display:grid;place-items:center;justify-content:stretch}
+header.lk-top .profile-button .profile-avatar img{width:100%!important;height:100%!important;object-fit:cover}
+/* Messages/Profile have no global link reset (Home does): keep the name + chevron out of browser link blue/purple + underline */
+header.lk-top .profile-mini{color:inherit;text-decoration:none}
+header.lk-top .profile-mini>svg{width:15px;height:15px;fill:none;stroke:#667085;stroke-width:2;stroke-linecap:round}
+header.lk-top .profile-button .profile-avatar .lk-initial{width:100%;height:100%;font-size:15px}
+body.fb .top-actions .profile-button .profile-avatar span.lk-initial{display:grid!important;place-items:center}
+body.fb .top-actions .profile-button .profile-name{display:none!important}
+body.fb .top-actions .profile-button{width:auto!important;height:auto!important;border-radius:0!important;gap:6px;overflow:visible!important}
+body.fb header.lk-top .profile-button .profile-avatar{min-width:36px;width:36px!important;height:36px!important}
+body.fb header.lk-top .profile-button .profile-avatar{display:block!important}
+body.fb header.lk-top .profile-button .profile-avatar span.lk-initial{width:36px!important;height:36px!important;border-radius:50%!important}
+
+/* =====================================================================
+   AVATARS — one set of rules so no letter or photo can stretch its circle
+   ===================================================================== */
+/* Same blue for a person with no photo on every page (Avatar + AvatarImg used to disagree) */
+.avatar.avatar-blue{background:linear-gradient(135deg,#1264e8,#6aa9ff)}
+/* Avatar boxes are grids. Without a fixed cell, `height:100%` on the photo/letter can't resolve:
+   a tall photo stretched the row and a letter collapsed to the width of its glyph. */
+.avatar,.profile-avatar,.large-avatar,.notif-avatar,.friend-avatar{grid-template:100% / 100%}
+/* On Connections / Explore the avatar sits inside a link, so the direct-child (>) rules above never matched it */
+.fb-req>a>.lk-initial{width:80px;height:80px;flex:0 0 80px;font-size:32px}
+.fb-req>a>img{width:80px;height:80px;border-radius:50%;object-fit:cover;object-position:center 25%;flex:0 0 80px;display:block}
+.fb-person>a>.lk-initial{width:100%;aspect-ratio:1/1;border-radius:0;font-size:72px}
+.fb-person>a>img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 25%;display:block}
+@media(max-width:500px){.fb-req>a>.lk-initial,.fb-req>a>img{width:64px;height:64px;flex-basis:64px}}
+/* your own photo next to the comment box */
+.lk-comment-form .lk-cav img,.lk-comment-form .avatar img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+
+/* =====================================================================
+   ONE TOP BAR ON EVERY PAGE — the Home design.
+   Home, Messages/Profile and the section pages each had their own sizes,
+   colours and phone layout; this block is the single source of truth.
+   ===================================================================== */
+header.lk-top .top-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+header.lk-top .top-actions>a{text-decoration:none}
+/* Messages + Profile call their buttons .icon-btn; Home + the section pages call them .icon-button */
+body header.lk-top .icon-btn:not(.lk-bell){width:42px!important;height:42px!important;border-radius:12px!important;background:#f4f6f9!important;color:#344054!important;display:flex;align-items:center;justify-content:center;position:relative;transition:.25s}
+body header.lk-top .icon-btn:not(.lk-bell):hover{background:#eaf3ff!important;transform:translateY(-2px)!important}
+header.lk-top .icon-btn:not(.lk-bell) svg{width:19px;height:19px;fill:none;stroke:#344054;stroke-width:1.8;stroke-linecap:round}
+body.dark header.lk-top .icon-btn:not(.lk-bell){background:#3a3b3c!important}
+body.dark header.lk-top .icon-btn:not(.lk-bell) svg{stroke:#e4e6eb}
+/* avatar + name + chevron */
+header.lk-top{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body header.lk-top .top-actions .profile-button,body header.lk-top .top-actions .profile-mini{display:flex;align-items:center;gap:9px;margin-left:5px;font-weight:600;color:#111827;text-decoration:none}
+body.dark header.lk-top .top-actions .profile-button,body.dark header.lk-top .top-actions .profile-mini{color:#e4e6eb}
+body header.lk-top .top-actions .profile-name,body header.lk-top .profile-mini>span,body.fb header.lk-top .top-actions .profile-button .profile-name{display:inline!important;font-size:14px;font-weight:600;line-height:normal;letter-spacing:-.08px;color:inherit}
+/* search box (Home/sections call it .search-box, Messages/Profile .top-search) */
+body header.lk-top .top-search,body header.lk-top .search-box{display:flex;align-items:center;gap:0;padding:0 14px;background:#f1f4f8;border:1px solid transparent}
+header.lk-top .top-search svg,header.lk-top .search-box svg{width:19px;height:19px;flex:none;stroke:#7d8796}
+header.lk-top .top-search input,header.lk-top .search-box input{flex:1 1 0;min-width:0;width:100%;margin:0 0 0 10px;padding:0;font-size:14px}
+@media(max-width:800px){
+  body header.lk-top .top-actions .profile-name,body.fb header.lk-top .top-actions .profile-button .profile-name,body header.lk-top .profile-mini>span,body header.lk-top .profile-button>svg,body header.lk-top .profile-mini>svg{display:none!important}
+  body header.lk-top .top-search,body header.lk-top .search-box{display:flex!important;flex:1 1 0;min-width:0;width:auto!important;max-width:430px}
+}
+/* phones: logo + search + bell + avatar (Chat lives in the bottom bar) */
+@media(max-width:600px){
+  header.lk-top{padding:0 15px!important;gap:12px!important}
+  header.lk-top .brand{min-width:0!important}
+  body header.lk-top .brand-icon{width:44px!important;max-height:36px!important}
+  body header.lk-top .brand-wordmark{width:90px!important;max-height:28px!important;top:3px}
+  @media(max-width:360px){body header.lk-top .brand-wordmark{width:84px!important}}
+  header.lk-top .top-actions{gap:8px}
+  header.lk-top .top-actions>a[href="/messages"]{display:none!important}
+  body header.lk-top .top-actions .profile-button,body header.lk-top .top-actions .profile-mini{margin-left:0}
+}
+
+/* Home side columns: the cards keep their natural height and the column scrolls.
+   (They are flex columns with a viewport-capped height, so the cards used to shrink and clip,
+   e.g. the "View Profile" button disappeared when the suggestions list was long.) */
+.sidebar-right>*,.sidebar-left>*{flex-shrink:0}
+
+/* Likes / comments counts under a post on the section pages (Post, Community, Explore): same as Home.
+   Without this the two counts sat side by side and read as one number ("♥ 3" + "2 comments" -> "♥ 32 comments"). */
+.fb-post .post-stats{display:flex;align-items:center;justify-content:space-between;padding:13px 2px 10px;color:#98a2b3;font-size:10px}
+.fb-post .reaction-icons{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#1264e8;color:#fff;margin-right:5px;font-size:10px}
+
+/* "•••" post menu on the section-page post cards — same look as Home's .more-button (was an unstyled browser button) */
+.fb-phead .more-button{background:transparent;color:#98a2b3;letter-spacing:2px;padding:8px;border:0;border-radius:8px;cursor:pointer;font:inherit;line-height:1}
+.fb-phead .more-button:hover{background:#f4f6f8}
+
+/* muted helper text (was an inline colour, which dark mode could not override) */
+.lk-muted{color:#667085!important}
+.lk-dialog-msg{color:#475467}
+
+/* =====================================================================
+   FORMS, FONTS & SMALL DETAILS
+   ===================================================================== */
+
+/* one font everywhere: controls never fall back to the browser's own font, and the section pages use the same family as Home */
+button,input,select,textarea{font-family:inherit}
+body.fb{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+
+/* Account form (the label/input pairs were collapsing onto one line) */
+.fb-card.fb-form{padding:20px}
+.fb-form label{display:grid;gap:7px;margin:0 0 16px;font-weight:600;font-size:14px;color:var(--fbtext)}
+.fb-form input,.fb-form textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;font-weight:400;line-height:1.4;padding:11px 13px;border:1px solid var(--fbline);border-radius:10px;background:var(--fbbg);color:var(--fbtext);transition:border-color .15s,box-shadow .15s,background .15s}
+.fb-form textarea{min-height:112px;resize:vertical}
+.fb-form input:focus,.fb-form textarea:focus{outline:0;border-color:#1264e8;background:var(--fbcard);box-shadow:0 0 0 3px rgba(18,100,232,.16)}
+.fb-form label:has(.lk-ferr) input,.fb-form label:has(.lk-ferr) textarea{border-color:#d92d20}
+.fb-form small.lk-ferr{margin:0;font-size:12.5px;font-weight:500;line-height:1.35}
+.fb-form .ui-btn.primary{margin-top:2px}
+.ui-btn:disabled{opacity:.6;cursor:not-allowed}
+
+/* Privacy: the drop-down matches the buttons on the same card */
+.fb-list select{min-height:36px;padding:0 10px;font:inherit;font-size:15px;font-weight:600;border:0;border-radius:6px;background-color:var(--fbbtn);color:var(--fbtext);cursor:pointer}
+.fb-list select:focus-visible{outline:2px solid #1264e8;outline-offset:2px}
+
+/* Change-password dialog: the field is the same component as the login page, whose styles only load there */
+.lk-modal-form .input-wrapper{position:relative;display:flex;align-items:center}
+.lk-modal-form .input-icon{position:absolute;left:14px;z-index:2;width:18px;height:18px;color:#98a2b3;pointer-events:none}
+.lk-modal-form .input-wrapper input{width:100%;box-sizing:border-box;height:46px;padding:0 46px 0 44px;border:1px solid #d8dee8;border-radius:12px;background:#fff;color:#111827;font:inherit;font-size:14px;outline:0;transition:border-color .15s,box-shadow .15s}
+.lk-modal-form .input-wrapper input::placeholder{color:#98a2b3}
+.lk-modal-form .input-wrapper input:focus{border-color:#377dff;box-shadow:0 0 0 3px rgba(55,125,255,.12)}
+.lk-modal-form .input-wrapper:focus-within .input-icon{color:#1264e8}
+.lk-modal-form .password-toggle{position:absolute;right:6px;z-index:2;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#98a2b3;cursor:pointer}
+.lk-modal-form .password-toggle:hover{color:#1264e8;background:#f3f5f8}
+.lk-modal-form .password-toggle svg{width:19px;height:19px}
+.lk-modal-form p.lk-ferr{margin:0;font-size:13px;line-height:1.4}
+
+/* search field in Messages: same size as the other search fields */
+.message-search input{font-size:14px}
+
+/* nothing smaller than 10px */
+body .mobile-nav-item,body .mobile-nav-item span,body .right-footer,body .right-footer a,body .suggestion-info span,body .trend-category,
+body .trend small,body .profile-numbers span,body .post-time,body .post-stats,body .post-stats button,body .profile-meta span,
+body .modal-user span,body .pc-tools button{font-size:10px}
+
+/* phones: every tappable thing is at least ~36px (padding grows the hit area, negative margin keeps the layout where it was) */
+@media(max-width:600px){
+  .stories-header button,.card-title-row button{padding:10px 0 10px 14px;margin:-10px 0 -10px -14px}
+  .post-stats button.lk-link-reset{padding:10px 0 10px 14px!important;margin:-10px 0 -10px -14px}
+  .post-more,.more-button,.fb-phead .more-button{min-width:36px;min-height:36px}
+  .lk-comment-form button{min-height:36px;padding:0 8px}
+  .create-actions button{min-height:40px}
+  .mdf-x,.mdf-gear{min-width:36px;min-height:36px}
+  .about-item a.lk-link-reset{padding:9px 0;margin:-9px 0}
+}
+
+/* plain "Cancel"-style dialog button: neutral, not the browser's default grey */
+.ui-btn:not(.primary):not(.soft):not(.danger){background:#f0f2f5;color:#344054}
+.ui-btn:not(.primary):not(.soft):not(.danger):hover{background:#e4e6eb}
+
+/* like-button hearts float up on every page (was only defined on Home, so elsewhere they sat at the bottom of the page) */
+.lk-heart{position:fixed;pointer-events:none;z-index:9998;color:#1264e8;font-size:26px;animation:lk-float 1s ease-out forwards}
+@keyframes lk-float{to{transform:translate(var(--dx),-90px) scale(1.4);opacity:0}}
+
+/* Help cards: icons are real SVGs now; keep the buttons clear of the text above them */
+.fb-cards .section-card .big-icon svg{width:22px;height:22px}
+body.fb .section-card button{margin-top:12px}
+body.fb .section-card button:disabled,.fb-btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Create: three actions side by side on a phone — icon above label so "Communities" fits */
+@media(max-width:500px){
+  .fb-cacts button{flex-direction:column;gap:4px;padding:8px 2px;font-size:13px;min-width:0}
+}
+
+/* the message box may shrink: on a 320px phone the row (input + emoji + send) was wider than the screen */
+.message-input-wrapper{min-width:0}
+.message-input-wrapper input{min-width:0}
+
+/* very small phones: connection-card buttons wrap instead of spilling out of the card */
+@media(max-width:360px){
+  .fb-acts{flex-wrap:wrap}
+  .fb-acts .fb-btn{min-width:0;padding:8px 12px}
+}
+
+/* 404 page */
+body:has(.lk-config){background:#f4f7fb}
+.lk-404{text-align:center;margin-top:12vh}
+.lk-404 img{display:block;margin:0 auto 18px}
+.lk-404 p{margin:0 0 22px;color:#667085;font-size:15px;line-height:1.5}
+.lk-404-btn{display:inline-block;padding:12px 22px;border-radius:12px;background:#1264e8;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+.lk-404-btn:hover{background:#0f56c7}
+
+/* sign-in pages: small text links get a proper tap area on phones */
+@media(max-width:600px){
+  .signup{align-items:center}
+  .signup a{padding:9px 4px;margin:-9px 0}
+  .forgot-password{display:inline-block;padding:9px 0;margin:-9px 0}
+  .fp-back{padding:11px 0;margin-top:7px}
+}
+
+/* ===== Account menu (chevron next to the profile button in the top bar) ===== */
+.profile-wrap{position:relative;display:flex;align-items:center;margin-left:5px}
+body header.lk-top .top-actions .profile-wrap .profile-button,body header.lk-top .top-actions .profile-wrap .profile-mini{margin-left:0}
+.profile-caret{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-left:4px;padding:0;border:0;border-radius:50%;background:transparent;color:#667085;cursor:pointer;transition:background .15s,color .15s}
+.profile-caret:hover,.profile-caret[aria-expanded="true"]{background:#eef1f5;color:#1c1e21}
+.profile-caret:focus-visible{outline:2px solid #1264e8;outline-offset:1px}
+.profile-caret svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+.profile-caret[aria-expanded="true"] svg{transform:rotate(180deg)}
+.profile-menu{position:absolute;top:calc(100% + 12px);right:0;z-index:1300;width:320px;max-width:calc(100vw - 24px);padding:8px;background:#fff;border:1px solid #e4e6eb;border-radius:14px;box-shadow:0 12px 36px rgba(16,24,40,.18);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;animation:pm-in .14s ease-out}
+@keyframes pm-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pm-profile{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #e4e6eb;border-radius:12px;color:#1c1e21;text-decoration:none}
+.pm-profile:hover,.pm-profile:focus-visible{background:#f0f2f5;outline:0}
+.pm-av{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#dceaff}
+.pm-av img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-av .lk-initial{width:100%;height:100%;font-size:18px}
+.pm-who{display:grid;min-width:0}
+.pm-who b{font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-who small{font-size:13px;color:#667085;line-height:1.3}
+.pm-sep{height:1px;margin:8px 4px;background:#e4e6eb}
+.pm-item{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#1c1e21;font:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.pm-item:hover,.pm-item:focus-visible{background:#f0f2f5;outline:0}
+.pm-ic{flex:none;width:36px;height:36px;border-radius:50%;background:#eef1f5;display:grid;place-items:center}
+.pm-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pm-switch{margin-left:auto;flex:none;width:40px;height:24px;border-radius:12px;background:#ccd0d5;position:relative;transition:background .15s}
+.pm-switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.pm-item[aria-checked="true"] .pm-switch{background:#1264e8}
+.pm-item[aria-checked="true"] .pm-switch::after{transform:translateX(16px)}
+@media(max-width:800px){.profile-caret{display:none}.profile-wrap{margin-left:0}}
+
+/* tab rows (Explore, Notifications…): never wrap or spill past the card on narrow phones — they scroll sideways instead */
+.fb-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fb-tabs::-webkit-scrollbar{display:none}
+.fb-tabs button{flex:1 0 auto;white-space:nowrap}
+@media(max-width:430px){.fb-tabs button{padding:10px 7px;font-size:14px}}
+
+/* phones: the bottom tab bar is fixed over the page, so leave room under the last card on the profile page */
+@media(max-width:600px){.profile-page{padding-bottom:calc(68px + 20px + env(safe-area-inset-bottom,0px))}}
+
+/* ===== Bottom tab bar: ONE design for every page (the Home one), so nothing shifts or changes when you go
+   Home -> Explore -> Chat -> Profile. Each page still decides *when* the bar shows (display / breakpoint). ===== */
+body nav.mobile-nav,body nav.mobile-bottom{position:fixed;left:0;right:0;bottom:0;width:auto;height:68px;box-sizing:border-box;padding:5px 12px;align-items:center;justify-content:space-around;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid #e6eaf0;box-shadow:none}
+body nav.mobile-nav .mobile-nav-item,body nav.mobile-bottom .mobile-nav-item{flex:1 1 0%;min-width:0;height:55px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;padding:0;color:#98a2b3;font-size:10px;font-weight:700;letter-spacing:-.08px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+body nav.mobile-nav .mobile-nav-item span,body nav.mobile-bottom .mobile-nav-item span{font-size:10px;font-weight:700;line-height:normal}
+body nav.mobile-nav .mobile-nav-item svg,body nav.mobile-bottom .mobile-nav-item svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+body nav.mobile-nav .mobile-nav-item.active,body nav.mobile-bottom .mobile-nav-item.active{color:#1264e8}
+body nav.mobile-nav .mobile-create,body nav.mobile-bottom .mobile-create{flex:0 0 46px;width:46px;height:46px;margin:0;padding:0;border-radius:15px;background:linear-gradient(135deg,#082b67,#2585ff);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 7px 18px rgba(18,100,232,.25);transform:translateY(-9px);text-decoration:none;-webkit-tap-highlight-color:transparent}
+body nav.mobile-nav .mobile-create span,body nav.mobile-bottom .mobile-create span{font-size:26px;font-weight:300;line-height:1;color:#fff}
+body nav.mobile-nav .mobile-avatar,body nav.mobile-bottom .mobile-avatar{flex:none;width:20px;height:20px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b3478,#1681ff);color:#fff;font-size:9px;font-weight:700;line-height:1}
+body nav.mobile-nav .mobile-avatar img,body nav.mobile-bottom .mobile-avatar img{width:100%;height:100%;display:block;object-fit:cover}
+body nav.mobile-nav .mobile-avatar .lk-initial,body nav.mobile-bottom .mobile-avatar .lk-initial{width:100%;height:100%;font-size:9px;color:#fff}
+
+/* unread messages: a red count on the Chat tab */
+body nav.mobile-nav .mobile-ico,body nav.mobile-bottom .mobile-ico{position:relative;display:flex;align-items:center;justify-content:center;width:19px;height:19px;flex:none}
+body nav.mobile-nav .mobile-nav-item .mobile-badge,body nav.mobile-bottom .mobile-nav-item .mobile-badge{position:absolute;top:-7px;left:9px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:2px solid #fff;border-radius:9px;background:#f02849;color:#fff;font-size:10px;font-weight:700;line-height:14px;letter-spacing:0;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+body.dark nav.mobile-nav .mobile-nav-item .mobile-badge,body.dark nav.mobile-bottom .mobile-nav-item .mobile-badge{border-color:#242526}
+
+/* sign-up form: first name and last name side by side (stacked on very narrow screens) */
+.ui-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.ui-row-2 .ui-field{min-width:0}
+@media(max-width:360px){.ui-row-2{grid-template-columns:1fr}}
+
+.lk-hint{margin:4px 0 0;font-size:13px;line-height:1.4;color:#667085}

@@ -1,0 +1,103 @@
+/* ===== Notification icon: same design as the Home page (all pages) ===== */
+.lk-bell{
+  width:42px!important;height:42px!important;border-radius:12px!important;
+  background:#f4f6f9!important;color:#344054!important;border:0!important;padding:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  position:relative!important;cursor:pointer;flex:0 0 auto;
+  transition:background .25s,transform .2s cubic-bezier(.2,.8,.2,1)!important;
+}
+.lk-bell:hover{background:#e7f0ff!important;transform:translateY(-2px)!important}
+.lk-bell:active{transform:scale(.92)!important}
+.lk-bell svg{width:19px!important;height:19px!important;fill:none!important;stroke:#344054!important;stroke-width:1.8!important;stroke-linecap:round!important}
+.lk-bell .notification-dot{
+  position:absolute!important;width:7px!important;height:7px!important;top:8px!important;right:8px!important;
+  background:#ff4267!important;border:2px solid #fff!important;border-radius:50%!important;box-sizing:content-box!important;
+}
+.lk-bell.active-icon{background:#e7f0ff!important}
+.lk-bell.active-icon svg{stroke:#1264e8!important}
+body.dark .lk-bell{background:#3a3b3c!important}
+body.dark .lk-bell:hover{background:#4e4f50!important}
+body.dark .lk-bell svg{stroke:#e4e6eb!important}
+body.dark .lk-bell .notification-dot{border-color:#3a3b3c!important}
+@media(max-width:380px){.lk-bell{display:none!important}}
+
+/* ===== My Day: scroll arrows (Facebook-style) ===== */
+.stories-wrap{position:relative}
+.myday-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:5;
+  width:40px;height:40px;border-radius:50%;border:0;padding:0;background:#fff;color:#1c1e21;cursor:pointer;
+  display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.28);
+  transition:opacity .2s,transform .15s,background .15s;
+}
+.myday-arrow:hover{background:#f2f2f2}
+.myday-arrow:active{transform:translateY(-50%) scale(.92)}
+.myday-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.myday-next{right:-10px}
+.myday-prev{left:-10px}
+.myday-arrow[hidden]{display:none}
+body.dark .myday-arrow{background:#3a3b3c;color:#e4e6eb}
+@media(max-width:700px){.myday-arrow{width:34px;height:34px}.myday-next{right:-6px}.myday-prev{left:-6px}}
+
+/* ===== Header: same size/layout as the Home page on every page ===== */
+header.lk-top{height:72px!important;min-height:72px;padding:0 32px!important;gap:40px!important;display:flex!important;align-items:center!important;
+  background:rgba(255,255,255,.94)!important;backdrop-filter:saturate(180%) blur(16px)!important;-webkit-backdrop-filter:saturate(180%) blur(16px)!important;
+  border-bottom:1px solid rgba(18,100,232,.08)!important;box-shadow:none!important;position:sticky!important;top:0;z-index:100}
+body.dark header.lk-top{background:rgba(24,25,26,.94)!important;border-bottom-color:#3e4042!important}
+header.lk-top .topbar-left{min-width:230px}
+header.lk-top .brand{display:flex;align-items:center;gap:2px;font-weight:800;min-width:0!important}
+header.lk-top .brand-icon{width:52px!important;height:auto;max-height:42px!important;object-fit:contain;display:block;flex:0 0 auto}
+header.lk-top .brand-wordmark{width:116px!important;height:auto;max-height:40px!important;object-fit:contain;display:block;flex:0 0 auto;position:relative;top:3px}
+header.lk-top .search-box{width:min(430px,100%)!important;height:44px!important;background:#f1f4f8!important;border:1px solid transparent!important;border-radius:13px!important;display:flex;align-items:center;padding:0 14px!important;transition:.25s}
+header.lk-top .search-box:focus-within{background:#fff!important;border-color:rgba(18,100,232,.35)!important;box-shadow:0 0 0 4px rgba(18,100,232,.07)}
+header.lk-top .search-box svg{width:19px;height:19px;fill:none;stroke:#7d8796;stroke-width:2;stroke-linecap:round}
+header.lk-top .search-box input{border:0;outline:none;background:transparent!important;width:100%;margin-left:10px;font-size:14px;font-family:inherit;color:inherit}
+body.dark header.lk-top .search-box{background:#3a3b3c!important}
+header.lk-top .top-actions{margin-left:auto!important;display:flex;align-items:center;gap:10px}
+header.lk-top .icon-button:not(.lk-bell){width:42px;height:42px;background:#f4f6f9;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;transition:.25s}
+header.lk-top .icon-button:not(.lk-bell):hover{background:#eaf3ff;transform:translateY(-2px)}
+header.lk-top .icon-button:not(.lk-bell) svg{width:19px;height:19px;fill:none;stroke:#344054;stroke-width:1.8;stroke-linecap:round}
+body.dark header.lk-top .icon-button:not(.lk-bell){background:#3a3b3c}
+body.dark header.lk-top .icon-button:not(.lk-bell) svg{stroke:#e4e6eb}
+header.lk-top .profile-button{display:flex;align-items:center;gap:9px;margin-left:5px;background:transparent!important;font-weight:600;border:0;padding:0!important;width:auto!important;height:auto!important;border-radius:0!important;cursor:pointer;color:inherit}
+header.lk-top .profile-button svg{width:15px;height:15px;fill:none;stroke:#667085;stroke-width:2;stroke-linecap:round}
+header.lk-top .profile-avatar{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#0b3478,#1681ff);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:visible}
+header.lk-top .profile-avatar img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover;display:block}
+body.fb header.lk-top .profile-name,header.lk-top .profile-name{display:inline!important;font-size:14px}
+@media(max-width:1100px){header.lk-top .topbar-left{min-width:0}}
+@media(max-width:800px){header.lk-top{padding:0 15px!important;gap:12px!important}header.lk-top .search-box{flex:1}body.fb header.lk-top .profile-name,header.lk-top .profile-button>svg{display:none!important}}
+body header.lk-top .icon-button:not(.lk-bell){width:42px!important;height:42px!important;border-radius:12px!important;background:#f4f6f9!important;color:#344054!important}
+body header.lk-top .icon-button:not(.lk-bell):hover{background:#eaf3ff!important;transform:translateY(-2px)!important}
+body.dark header.lk-top .icon-button:not(.lk-bell){background:#3a3b3c!important}
+header.lk-top>.brand{min-width:230px!important}
+header.lk-top .top-search{width:min(430px,100%)!important;height:44px!important;border-radius:13px!important}
+@media(max-width:1100px){header.lk-top>.brand{min-width:0!important}}
+header.lk-top .profile-avatar{background:transparent!important;border-radius:50%!important}
+header.lk-top .topbar-avatar,header.lk-top .profile-mini .avatar{width:36px!important;height:36px!important;border-radius:50%!important}
+
+/* arrows centered on the story picture (not on picture + name label) */
+.myday-arrow{top:86px!important}
+@media(max-width:1200px){.myday-arrow{top:77px!important}}
+@media(max-width:700px){.myday-arrow{top:68px!important}}
+
+/* ===== Same page color + same sidebar position as Home ===== */
+body.fb:not(.dark){background:radial-gradient(circle at 50% -20%,rgba(37,133,255,.08),transparent 35%),#f4f7fb!important}
+body.fb:not(.dark){--fbbg:#f4f7fb}
+.fb-shell{padding-top:28px!important}
+.fb-shell>.sidebar-left{margin-top:0!important;top:98px!important}
+
+/* ===== Search font: same as Home on every page ===== */
+header.lk-top input{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:14px!important;font-weight:400!important;letter-spacing:normal!important;color:#111827!important}
+body.dark header.lk-top input{color:#e4e6eb!important}
+
+/* ===== My Day reactions: custom reaction images (Reaction MD folder) ===== */
+.sv-react{gap:4px!important;flex-wrap:nowrap}
+.sv-react button{width:44px!important;height:44px!important;padding:3px!important;background:transparent!important;border-radius:50%;display:grid;place-items:center;font-size:0}
+.sv-react button img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.sv-react button:hover{background:rgba(255,255,255,.18)!important;transform:scale(1.28) translateY(-6px)!important}
+.sv-react button.on{background:rgba(255,255,255,.28)!important;box-shadow:0 0 0 2px #fff;transform:scale(1.12)!important}
+img.sv-fly{width:72px;height:72px;object-fit:contain;font-size:0}
+@media(max-width:380px){.sv-react button{width:38px!important;height:38px!important}}
+
+/* ===== Notification dot pulse: same effect as Home, on every page ===== */
+@keyframes lk-pulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}70%{box-shadow:0 0 0 7px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.lk-bell .notification-dot{animation:lk-pulse 2s infinite!important}

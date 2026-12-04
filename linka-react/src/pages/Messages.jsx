@@ -1,0 +1,480 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { useCounts } from '../context/CountsContext';
+import { useOnline } from '../context/PresenceContext';
+import { useCall } from '../context/CallContext';
+import AppLayout from '../layouts/AppLayout';
+import Avatar from '../components/Avatar';
+import { Lightbox } from '../components/Gallery';
+import UiModal from '../components/UiModal';
+import { IconSearch, IconBack, IconBlock, IconChat, IconCompose, IconSend, IconCamera, IconMessengerSmile, IconPhone, IconVideo } from '../components/Icons';
+import {
+  fetchConversations, fetchMessages, sendMessage, deleteMessage, markRead, openConversation, searchMessages, subscribeMessages, joinTyping,
+} from '../services/messages';
+import { fetchMyConnections, blockUser } from '../services/connections';
+import { searchPeople } from '../services/profiles';
+import { validateImage } from '../services/storage';
+import { formatClock, formatListTime, formatDayLabel, friendlyError } from '../lib/format';
+
+const EMOJIS = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😢', '😡', '👍', '🙏', '🎉', '🔥', '💙', '👋', '✨', '😊'];
+const TRASH = (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+);
+
+/** Group consecutive messages (same sender, < 5 min apart) and add day dividers. */
+function buildItems(messages, meId) {
+  const items = [];
+  let lastDay = null;
+  let group = null;
+  for (const m of messages) {
+    const day = new Date(m.created_at).toDateString();
+    if (day !== lastDay) { items.push({ type: 'divider', ts: m.created_at }); lastDay = day; group = null; }
+    const mine = m.sender_id === meId;
+    if (!group || group.mine !== mine || new Date(m.created_at) - new Date(group.lastTs) > 5 * 60000) {
+      group = { type: 'group', mine, messages: [], lastTs: m.created_at };
+      items.push(group);
+    }
+    group.messages.push(m);
+    group.lastTs = m.created_at;
+  }
+  return items;
+}
+
+export default function MessagesPage() {
+  const { user, profile } = useAuth();
+  const { toast } = useToast();
+  const { refresh: refreshCounts } = useCounts();
+  const online = useOnline();
+  const { startCall, inCall } = useCall();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [convs, setConvs] = useState(null);
+  const [activeId, setActiveId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [hitIds, setHitIds] = useState(null);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [emoji, setEmoji] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+  const [showNew, setShowNew] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [infoModal, setInfoModal] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [theirTyping, setTheirTyping] = useState(false);
+  const scroller = useRef(null);
+  const fileRef = useRef(null);
+  const activeRef = useRef(null);
+  activeRef.current = activeId;
+
+
+  const active = convs?.find((c) => c.id === activeId) || null;
+  const otherId = active?.other.id;
+
+  // "typing…": tell the other person when I type, and show a bubble when they do
+  const typingChan = useRef(null);
+  const hideTheirs = useRef(0);
+  const mine = useRef({ on: false, last: 0, timer: 0 });
+  const stopTyping = useCallback(() => {
+    const me = mine.current;
+    clearTimeout(me.timer);
+    if (me.on) { typingChan.current?.send(false); me.on = false; }
+  }, []);
+  useEffect(() => {
+    setTheirTyping(false);
+    if (!activeId || !otherId) return undefined;
+    const chan = joinTyping(activeId, user.id, otherId, (on) => {
+      clearTimeout(hideTheirs.current);
+      setTheirTyping(on);
+      // if their "stopped typing" signal is lost, don't leave the bubble up forever
+      if (on) hideTheirs.current = setTimeout(() => setTheirTyping(false), 5000);
+    });
+    typingChan.current = chan;
+    return () => {
+      clearTimeout(hideTheirs.current);
+      stopTyping();
+      chan.leave();
+      typingChan.current = null;
+    };
+  }, [activeId, otherId, user.id, stopTyping]);
+  const onType = (value) => {
+    setText(value);
+    const me = mine.current;
+    clearTimeout(me.timer);
+    if (!value.trim()) { stopTyping(); return; }
+    const now = Date.now();
+    if (!me.on || now - me.last > 2500) { typingChan.current?.send(true); me.on = true; me.last = now; }
+    me.timer = setTimeout(stopTyping, 3500);
+  };
+
+  const loadConvs = useCallback(async () => {
+    try { setConvs(await fetchConversations(user.id)); setLoadError(null); } catch (e) { setLoadError(e); setConvs((c) => c || []); }
+  }, [user.id]);
+
+  const loadMessages = useCallback(async (id, markSeen = true) => {
+    try {
+      const rows = await fetchMessages(id);
+      if (activeRef.current === id) setMessages(rows);
+      if (markSeen && rows.some((m) => !m.read_at && m.sender_id !== user.id)) {
+        await markRead(id, user.id);
+        loadConvs(); refreshCounts();
+      }
+    } catch (e) { toast(friendlyError(e), 'error'); }
+  }, [user.id, loadConvs, refreshCounts, toast]);
+
+  useEffect(() => { loadConvs(); }, [loadConvs]);
+
+  // live updates
+  useEffect(() => subscribeMessages(user.id, () => {
+    loadConvs();
+    if (activeRef.current) loadMessages(activeRef.current);
+  }), [user.id, loadConvs, loadMessages]);
+
+  // open the conversation requested via ?with=<user id>
+  useEffect(() => {
+    const other = params.get('with');
+    if (!other || !convs) return;
+    (async () => {
+      try {
+        const id = await openConversation(user.id, other);
+        if (!convs.some((c) => c.id === id)) await loadConvs();
+        open(id);
+      } catch (e) { toast(friendlyError(e), 'error'); }
+      setParams({}, { replace: true });
+    })();
+  }, [params, convs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = (id) => {
+    setActiveId(id); setMessages([]); setSelected(null); setEmoji(false);
+    document.body.classList.add('chat-open');
+    loadMessages(id);
+  };
+  const closeChat = () => { setActiveId(null); document.body.classList.remove('chat-open'); };
+  useEffect(() => () => document.body.classList.remove('chat-open'), []);
+
+  // search inside message text
+  useEffect(() => {
+    if (!query.trim()) { setHitIds(null); return undefined; }
+    const t = setTimeout(() => searchMessages(user.id, query).then(setHitIds).catch(() => setHitIds(new Set())), 250);
+    return () => clearTimeout(t);
+  }, [query, user.id]);
+
+  useEffect(() => { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [messages.length, activeId]);
+
+  const lastMessage = messages[messages.length - 1];
+  useEffect(() => { if (lastMessage && lastMessage.sender_id !== user.id) setTheirTyping(false); }, [lastMessage?.id, lastMessage?.sender_id, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // keep the bubble in view when you're at the bottom of the chat
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && theirTyping && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+  }, [theirTyping]);
+
+  const list = useMemo(() => (convs || []).filter((c) => {
+    if (filter === 'unread' && !c.unread) return false;
+    if (filter === 'groups') return false;
+    const q = query.toLowerCase().trim();
+    if (!q) return true;
+    return c.other.full_name.toLowerCase().includes(q) || c.other.username.includes(q) || hitIds?.has(c.id);
+  }), [convs, filter, query, hitIds]);
+
+  const send = async (file) => {
+    const body = text.trim();
+    if ((!body && !file) || !activeId || sending) return;
+    stopTyping();
+    setSending(true);
+    try {
+      const m = await sendMessage(user.id, activeId, { body, file });
+      setMessages((l) => [...l, m]);
+      setText('');
+      loadConvs();
+    } catch (e) { toast(friendlyError(e), 'error'); }
+    setSending(false);
+  };
+
+  const pickImage = (file) => {
+    if (!file) return;
+    try { validateImage(file); } catch (e) { toast(e.message, 'error'); return; }
+    send(file);
+  };
+
+  const confirmDelete = async () => {
+    const m = toDelete; setToDelete(null);
+    try { await deleteMessage(m.id); setMessages((l) => l.filter((x) => x.id !== m.id)); loadConvs(); } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  const startWith = async (person) => {
+    setShowNew(false);
+    try {
+      const id = await openConversation(user.id, person.id);
+      await loadConvs();
+      open(id);
+    } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  const block = async () => {
+    if (!active) return;
+    try { await blockUser(user.id, active.other.id); toast(`${active.other.full_name} was blocked`); closeChat(); loadConvs(); } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  const other = active?.other;
+  const isOnline = other && online.has(other.id);
+  const items = buildItems(messages, user.id);
+  const lastSeen = [...messages].reverse().find((m) => m.sender_id === user.id && m.read_at);
+  const sharedImages = messages.filter((m) => m.image_url).map((m) => m.image_url);
+  const sharedLinks = messages.flatMap((m) => (m.body?.match(/https?:\/\/[^\s]+/g) || []));
+
+  const preview = (c) => {
+    if (!c.last) return 'No messages yet';
+    const t = c.last.body || '📷 Photo';
+    return (c.last.sender_id === user.id ? 'You: ' : '') + t;
+  };
+
+  return (
+    <AppLayout base="messages">
+      <main className={`messages-layout${activeId ? ' chat-open' : ''}`} id="messagesLayout">
+        <aside className="conversation-panel">
+          <div className="messages-heading">
+            <div>
+              <h1>Messages</h1>
+            </div>
+            <button type="button" className="new-message-btn" id="newMessageBtn" aria-label="New message" title="New message" onClick={() => setShowNew(true)}><IconCompose /></button>
+          </div>
+
+          <div className="message-search">
+            <IconSearch />
+            <input type="text" id="messageSearch" placeholder="Search messages" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search messages" />
+          </div>
+
+          <div className="message-tabs">
+            {[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups']].map(([k, label]) => (
+              <button key={k} type="button" className={`tab${filter === k ? ' active' : ''}`} data-filter={k} onClick={() => setFilter(k)}>{label}</button>
+            ))}
+          </div>
+
+          <div className="conversation-list" id="conversationList">
+            {convs === null && <div className="list-empty">Loading…</div>}
+            {loadError && <div className="list-empty">Could not load conversations. {friendlyError(loadError)}</div>}
+            {convs && list.map((c) => (
+              <div key={c.id} className={`conversation${c.id === activeId ? ' active' : ''}`} role="button" tabIndex={0}
+                onClick={() => open(c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(c.id); } }}>
+                <div className="conversation-avatar">
+                  <Avatar profile={c.other} />
+                  {online.has(c.other.id) && <span className="online" />}
+                </div>
+                <div className="conversation-info">
+                  <div className="conversation-top">
+                    <strong>{c.other.full_name}</strong>
+                    <span>{c.last ? formatListTime(c.last.created_at) : ''}</span>
+                  </div>
+                  <div className="conversation-bottom">
+                    <p>{preview(c)}</p>
+                    {c.unread > 0 && <span className="unread-count">{c.unread}</span>}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {convs && !list.length && !loadError && (
+              <div className="list-empty">
+                {filter === 'groups' ? 'Group chats are not available yet.' : !convs.length ? 'No conversations yet. Tap the new message icon to start one.' : 'No conversations found.'}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <section className={`chat-panel${active ? '' : ' no-chat'}`} id="chatPanel">
+          <div className="chat-header">
+            <div className="chat-person">
+              <button type="button" className="mobile-back" id="mobileBack" aria-label="Back to conversations" onClick={closeChat}><IconBack /></button>
+              {other && (
+                <>
+                  <div className="chat-avatar">
+                    <Avatar profile={other} />
+                    {isOnline && <span className="online" />}
+                  </div>
+                  <div className="chat-person-info">
+                    <h2>{other.full_name}</h2>
+                    <span className={isOnline ? '' : 'offline'}>{isOnline ? 'Active now' : 'Offline'}</span>
+                  </div>
+                </>
+              )}
+            </div>
+            {other && (
+              <div className="chat-actions">
+                <button type="button" className="chat-action" aria-label={`Voice call ${other.full_name}`} title="Start a voice call" disabled={inCall} onClick={() => startCall(other, activeId, 'voice')}><IconPhone /></button>
+                <button type="button" className="chat-action" aria-label={`Video call ${other.full_name}`} title="Start a video call" disabled={inCall} onClick={() => startCall(other, activeId, 'video')}><IconVideo /></button>
+              </div>
+            )}
+          </div>
+
+          <div className="chat-empty" id="chatEmpty">
+            <div className="chat-empty-icon"><IconChat /></div>
+            <h3>No conversation selected</h3>
+            <p>Pick a conversation or start a new message.</p>
+          </div>
+
+          <div className="chat-messages" id="chatMessages" ref={scroller} onClick={(e) => { if (!e.target.closest('.bubble-wrap')) setSelected(null); }}>
+            {active && !messages.length && (
+              <div className="chat-hello">
+                <Avatar profile={other} className="large-avatar" />
+                <strong>{other.full_name}</strong>
+                <span>@{other.username}</span>
+                <p>This is the start of your conversation. Say hi 👋</p>
+              </div>
+            )}
+            {items.map((it, idx) => {
+              if (it.type === 'divider') return <div className="date-divider" key={`d${idx}`}><span>{formatDayLabel(it.ts)}</span></div>;
+              const lastIdx = it.messages.length - 1;
+              const seenIdx = it.messages.findIndex((m) => m.id === lastSeen?.id);
+              const seenAvatar = <Avatar profile={other} className="seen-avatar" />;
+              return (
+                <div className={`message-row ${it.mine ? 'sent' : 'received'}`} key={it.messages[0].id}>
+                  {!it.mine && <Avatar profile={other} className="small-avatar" />}
+                  <div className="message-content">
+                    {it.messages.map((m, pos) => (
+                      <div key={m.id}>
+                        <div className={`bubble-wrap${selected === m.id ? ' selected' : ''}`} data-id={m.id}
+                          onClick={(e) => { if (e.target.closest('.msg-delete')) return; setSelected(selected === m.id ? null : m.id); }}>
+                          <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
+                            {m.image_url && <img className="lk-chat-img" src={m.image_url} alt="Shared" loading="lazy" onClick={(e) => { e.stopPropagation(); setLightbox([m.image_url]); }} />}
+                            {m.body && (m.image_url ? <div className="lk-cap">{m.body}</div> : m.body)}
+                          </div>
+                          {m.sender_id === user.id && (
+                            <button type="button" className="msg-delete" title="Delete message" aria-label="Delete message" onClick={() => setToDelete(m)}>{TRASH}</button>
+                          )}
+                        </div>
+                        {pos === seenIdx && pos !== lastIdx && <div className="seen-row" title="Seen">{seenAvatar}</div>}
+                      </div>
+                    ))}
+                    {seenIdx === lastIdx && seenIdx !== -1 ? (
+                      <div className="message-meta"><span className="message-time">{formatClock(it.lastTs)}</span>{seenAvatar}</div>
+                    ) : (
+                      <span className="message-time">{formatClock(it.lastTs)}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {active && theirTyping && (
+              <div className="message-row received typing-row" role="status">
+                <Avatar profile={other} className="small-avatar" />
+                <div className="message-content">
+                  <div className="typing-bubble" aria-hidden="true"><span /><span /><span /></div>
+                  <span className="typing-sr">{other.full_name} is typing…</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="chat-composer">
+            <button type="button" className="composer-icon" aria-label="Add photo" disabled={sending} onClick={() => fileRef.current?.click()}><IconCamera /></button>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { pickImage(e.target.files[0]); e.target.value = ''; }} />
+            <div className="message-input-wrapper" style={{ position: 'relative' }}>
+              <input type="text" id="messageInput" placeholder="Write a message..." autoComplete="off" enterKeyHint="send" value={text} maxLength={4000}
+                onChange={(e) => onType(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} aria-label="Message" />
+              <button type="button" className="emoji-btn" aria-label="Choose an emoji" aria-haspopup="true" aria-expanded={emoji} onClick={() => setEmoji((s) => !s)}><IconMessengerSmile /></button>
+              {emoji && (
+                <div className="lk-pop" style={{ position: 'absolute', right: 0, bottom: 52, minWidth: 0, width: 232, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)' }}>
+                  {EMOJIS.map((em) => <button key={em} type="button" style={{ justifyContent: 'center', fontSize: 22 }} onClick={() => { onType(text + em); setEmoji(false); }}>{em}</button>)}
+                </div>
+              )}
+            </div>
+            <button type="button" className="send-btn" id="sendBtn" aria-label="Send message" disabled={sending || !text.trim()} onClick={() => send()}><IconSend /></button>
+          </div>
+        </section>
+
+        <aside className="info-panel" id="infoPanel">
+          {other && (
+            <>
+              <div className="info-profile">
+                <Avatar profile={other} className="large-avatar" />
+                <h3>{other.full_name}</h3>
+                <p>@{other.username}</p>
+                <span className={`active-status${isOnline ? '' : ' offline'}`}><i /> <span>{isOnline ? 'Active now' : 'Offline'}</span></span>
+              </div>
+              <div className="info-section">
+                <button type="button" className="info-option" onClick={() => (sharedImages.length ? setLightbox(sharedImages) : toast('No shared media in this conversation yet'))}>
+                  <span className="option-icon"><IconCamera /></span>Shared media<span>{sharedImages.length || '›'}</span>
+                </button>
+                <button type="button" className="info-option" onClick={() => setInfoModal('links')}>
+                  <span className="option-icon">🔗</span>Shared links<span>{sharedLinks.length || '›'}</span>
+                </button>
+                <button type="button" className="info-option" onClick={() => navigate(`/u/${other.username}`)}>
+                  <span className="option-icon"><IconChat /></span>View profile<span>›</span>
+                </button>
+              </div>
+              <button type="button" className="danger-option" onClick={block}><IconBlock /> &nbsp; Block user</button>
+            </>
+          )}
+        </aside>
+      </main>
+
+      {showNew && <NewMessageModal meId={user.id} onClose={() => setShowNew(false)} onPick={startWith} />}
+
+      {toDelete && (
+        <div className="modal-overlay show" onClick={(e) => { if (e.target === e.currentTarget) setToDelete(null); }}>
+          <div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+            <h2 id="deleteTitle">Delete message?</h2>
+            <p>This message will be removed from your conversation.</p>
+            <div className="confirm-preview">{toDelete.body || '📷 Photo'}</div>
+            <div className="confirm-actions">
+              <button type="button" className="confirm-cancel" autoFocus onClick={() => setToDelete(null)}>Cancel</button>
+              <button type="button" className="confirm-delete" onClick={confirmDelete}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lightbox && <Lightbox images={lightbox} onClose={() => setLightbox(null)} />}
+      {infoModal === 'links' && (
+        <UiModal title="Shared links" onClose={() => setInfoModal(null)}>
+          {!sharedLinks.length && <div className="ui-empty">No links have been shared in this conversation.</div>}
+          <div className="ui-list">{sharedLinks.map((l, i) => <a key={i} className="ui-list-item" href={l} target="_blank" rel="noopener noreferrer nofollow" style={{ textDecoration: 'none', wordBreak: 'break-all' }}>{l}</a>)}</div>
+        </UiModal>
+      )}
+    </AppLayout>
+  );
+}
+
+function NewMessageModal({ meId, onClose, onPick }) {
+  const [q, setQ] = useState('');
+  const [people, setPeople] = useState(null);
+  const [connections, setConnections] = useState([]);
+
+  useEffect(() => { fetchMyConnections(meId).then((c) => setConnections(c.accepted.map((r) => r.other))).catch(() => {}); }, [meId]);
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      if (!q.trim()) { setPeople(null); return; }
+      try { setPeople(await searchPeople(q, meId)); } catch { setPeople([]); }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q, meId]);
+
+  const shown = people ?? connections;
+  return (
+    <div className="modal-overlay show" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="new-message-modal">
+        <div className="modal-header">
+          <h2>New message</h2>
+          <button type="button" id="closeModal" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="recipient-input">
+          <label htmlFor="recipientInput">To</label>
+          <input type="text" id="recipientInput" placeholder="Search people..." autoComplete="off" autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="contact-list" id="contactList">
+          {shown.map((p) => (
+            <div className="contact" role="button" tabIndex={0} key={p.id} onClick={() => onPick(p)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onPick(p); } }}>
+              <Avatar profile={p} />
+              <div><strong>{p.full_name}</strong><span>@{p.username}</span></div>
+            </div>
+          ))}
+          {!shown.length && <div className="list-empty">{q.trim() ? 'No people found.' : 'Search for a person by name or @username to start a chat.'}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
