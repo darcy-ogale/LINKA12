@@ -1,0 +1,305 @@
+/* =========================================================
+   SHARED POSTS  (components/SharedEmbed.jsx, SharePostModal.jsx)
+========================================================= */
+
+/* "Darcy shared Marcus's post" next to the name */
+.sh-line {
+    font-weight: 400;
+    color: var(--muted, #7d8798);
+    font-size: .92em;
+}
+
+.sh-line a { color: inherit; font-weight: 600; text-decoration: none; }
+.sh-line a:hover { text-decoration: underline; }
+
+/* ---------- the original post, boxed under the sharer's caption ---------- */
+
+.sh-embed {
+    margin: 10px 0 6px;
+
+    border: 1px solid var(--border, #e7ebf2);
+    border-radius: 14px;
+    overflow: hidden;
+
+    color: inherit;
+    text-align: left;
+}
+
+.sh-embed-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px 14px 6px;
+}
+
+.sh-av {
+    flex: none;
+
+    width: 40px;
+    height: 40px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+    overflow: hidden;
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    color: #fff;
+
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.sh-av img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+
+    display: block;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.sh-embed-who { min-width: 0; }
+
+.sh-embed-who b {
+    display: block;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sh-embed-who small {
+    display: block;
+    margin-top: 1px;
+
+    color: var(--muted, #7d8798);
+    font-size: 12px;
+}
+
+.sh-when:hover { text-decoration: underline; }
+
+.sh-embed-body {
+    padding: 4px 14px 12px;
+
+    font-size: 15px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sh-embed .lk-gallery {
+    margin: 0;
+    border-radius: 0;
+}
+
+.sh-embed.gone {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    padding: 16px;
+    background: #f4f7fb;
+}
+
+.sh-embed.gone b { font-size: 14px; }
+
+.sh-embed.gone small {
+    color: var(--muted, #7d8798);
+    font-size: 13px;
+}
+
+/* ---------- the share sheet ---------- */
+
+.sh-sheet .sh-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 10px;
+}
+
+.sh-sheet .sh-top b {
+    display: block;
+    font-size: 15px;
+}
+
+.sh-sheet .sh-top select {
+    margin-top: 3px;
+    padding: 3px 8px;
+
+    border: 0;
+    border-radius: 8px;
+    background: #eef2f8;
+    color: #3b4a63;
+
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sh-sheet .sh-text {
+    display: block;
+    width: 100%;
+    min-height: 92px;
+    margin: 0 0 4px;
+    padding: 12px 14px;
+
+    border: 1px solid var(--border, #e7ebf2);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.sh-sheet .sh-text:focus-visible {
+    outline: 2px solid #4f8cff;
+    outline-offset: 1px;
+}
+
+.sh-sheet .sh-embed {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.sh-sheet .sh-go {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.sh-sheet .sh-note {
+    margin: 0 0 4px;
+    padding: 12px 14px;
+
+    border-radius: 12px;
+    background: #fff7e6;
+    color: #7a5200;
+
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.sh-sheet .sh-more {
+    margin-top: 16px;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--border, #e7ebf2);
+}
+
+.sh-sheet .sh-more h3 {
+    margin: 0 0 10px;
+
+    color: var(--muted, #7d8798);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sh-sheet .sh-opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+.sh-sheet .sh-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+
+    padding: 12px 8px;
+
+    border: 0;
+    border-radius: 12px;
+    background: #f1f4f8;
+    color: inherit;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.sh-sheet .sh-opt span { font-size: 20px; line-height: 1; }
+.sh-sheet .sh-opt:hover { background: #e6ecf5; }
+
+.sh-sheet .sh-opt:focus-visible,
+.sh-sheet .sh-back:focus-visible {
+    outline: 2px solid #4f8cff;
+    outline-offset: 2px;
+}
+
+.sh-sheet .sh-back {
+    margin: 0 0 10px;
+    padding: 6px 12px 6px 8px;
+
+    border: 0;
+    border-radius: 999px;
+    background: #eef2f8;
+    color: inherit;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.sh-sheet .sh-people {
+    max-height: 340px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+
+    list-style: none;
+}
+
+.sh-sheet .sh-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 8px 4px;
+}
+
+.sh-sheet .sh-ptxt {
+    flex: 1;
+    min-width: 0;
+}
+
+.sh-sheet .sh-ptxt b,
+.sh-sheet .sh-ptxt small {
+    display: block;
+    overflow: hidden;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.sh-sheet .sh-ptxt small {
+    color: var(--muted, #7d8798);
+    font-size: 12px;
+}
+
+/* ---------- dark mode ---------- */
+
+body.dark .sh-embed { border-color: #3e4042; }
+body.dark .sh-embed.gone { background: #18191a; }
+body.dark .sh-sheet .sh-top select,
+body.dark .sh-sheet .sh-back { background: #3a3b3c; color: #e4e6eb; }
+body.dark .sh-sheet .sh-text { border-color: #3e4042; color: #e4e6eb; }
+body.dark .sh-sheet .sh-opt { background: #3a3b3c; color: #e4e6eb; }
+body.dark .sh-sheet .sh-opt:hover { background: #4a4b4d; }
+body.dark .sh-sheet .sh-more { border-color: #3e4042; }
+body.dark .sh-sheet .sh-note { background: #3b3320; color: #f0cf8a; }
+
+@media (max-width: 600px) {
+    .sh-embed-body { font-size: 14px; }
+    .sh-sheet .sh-opts { grid-template-columns: repeat(3, 1fr); }
+}

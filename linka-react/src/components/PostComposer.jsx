@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { createPost } from '../services/posts';
 import { validateImage } from '../services/storage';
 import UiModal from './UiModal';
+import AudiencePicker from './AudiencePicker';
 import { AvatarImg } from './Avatar';
 import { IconCamera, IconSmile, IconPin } from './Icons';
 import { friendlyError } from '../lib/format';
@@ -72,11 +73,7 @@ export default function PostComposer({ onClose, onPosted, community = null, auto
           {community ? (
             <span className="lk-muted" style={{ fontSize: 11 }}>Posting to the community</span>
           ) : (
-            <select value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Audience">
-              <option value="public">🌎 Public</option>
-              <option value="connections">👥 Connections</option>
-              <option value="me">🔒 Only me</option>
-            </select>
+            <AudiencePicker value={audience} onChange={setAudience} />
           )}
         </div>
       </div>

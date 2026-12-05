@@ -1,7 +1,16 @@
 /* Story creator + story-viewer extras. Split out of polish.css so the Create page (section layout) gets them too. */
 /* My Day: own stories + creator */
 .sv-cap{position:absolute;left:14px;right:14px;bottom:140px;z-index:4;color:#fff;font-size:16px;font-weight:600;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none;word-break:break-word}
-.sv-head .sv-del{margin-left:auto;font-size:15px}.sv-head .sv-del:not([hidden])+.sv-x{margin-left:8px}.sv-head .sv-del[hidden]+.sv-x{margin-left:auto}
+/* the picture fills its ring (older rules gave the <img> its own border and size, which pushed it off centre) */
+.sv-head .sv-avatar-wrap img{width:100%;height:100%;display:block;border:0;border-radius:50%;object-fit:cover}
+.sv-head .sv-avatar-wrap .lk-initial{font-size:15px}
+/* the name stays on one line, a long one is cut with "…" and the time stays visible */
+.sv-head .sv-who{display:flex;align-items:baseline;min-width:0}
+.sv-head .sv-who b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-head .sv-who small{flex:none;white-space:nowrap}
+.sv-head .sv-del,.sv-head .sv-x{flex:none}
+.sv-head .sv-del{margin-left:auto;font-size:15px;padding:0;display:grid;place-items:center}
+.sv-head .sv-del svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.sv-head .sv-del:not([hidden])+.sv-x{margin-left:8px}.sv-head .sv-del[hidden]+.sv-x{margin-left:auto}
 .md-modal{display:grid;gap:14px}
 .md-tabs{display:flex;gap:8px}.md-tabs button{flex:1;border:1px solid #d8dee8;background:#fff;border-radius:12px;padding:10px;font-weight:700;cursor:pointer;color:#667085}.md-tabs button.on{background:#eaf3ff;color:#1264e8;border-color:#b9d4ff}
 .md-prev{position:relative;aspect-ratio:9/14;max-height:380px;margin:0 auto;width:100%;max-width:240px;border-radius:16px;overflow:hidden;background:#0a367c;display:grid;place-items:center}

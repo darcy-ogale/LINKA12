@@ -8,17 +8,20 @@ import { AvatarImg } from '../components/Avatar';
 import Feed from '../components/Feed';
 import PostCard from '../components/PostCard';
 import PostComposer from '../components/PostComposer';
+import ProfilePhotos from '../components/ProfilePhotos';
+import PhotoViewer from '../components/PhotoViewer';
 import EditProfileModal from '../components/EditProfileModal';
 import PeopleModal from '../components/PeopleModal';
 import UiModal from '../components/UiModal';
 import { EmptyState, Loading, ErrorBox } from '../components/EmptyState';
 import { IconPencil, IconCamera, IconPin, IconBlock } from '../components/Icons';
-import { getProfileByUsername, getProfile, updateProfile, uploadCover, uploadAvatar, connectionCount, postCount } from '../services/profiles';
+import { getProfileByUsername, getProfile, connectionCount, postCount } from '../services/profiles';
 import { fetchMyConnections, relationWith, sendRequest, acceptRequest, removeConnection, blockUser } from '../services/connections';
-import { fetchPosts, fetchLikedPosts, fetchSavedPosts } from '../services/posts';
+import { fetchLikedPosts, fetchSavedPosts } from '../services/posts';
 import { openConversation } from '../services/messages';
-import { removeByUrls } from '../services/storage';
+import { changeProfilePhoto, setCurrentPhoto, deleteProfilePhoto, fetchProfilePhotos, currentPhotos } from '../services/photos';
 import { friendlyError, plural } from '../lib/format';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import verifiedImg from '../assets/badge/Verified.png';
 import founderImg from '../assets/badge/Fbadge.png';
 import alphaImg from '../assets/badge/badge.png';
@@ -42,7 +45,8 @@ export default function ProfilePage() {
   const [tab, setTab] = useState('posts');
   const [counts, setCounts] = useState({ connections: 0, posts: 0 });
   const [friends, setFriends] = useState([]);
-  const [photos, setPhotos] = useState([]);
+  const [photoData, setPhotoData] = useState({ items: [], historyOk: true });
+  const [viewer, setViewer] = useState(null); // { scope: 'all' | 'avatar' | 'cover' | 'post', start }
   const [rel, setRel] = useState({ state: 'none' });
   const [editing, setEditing] = useState(false);
   const [composer, setComposer] = useState(null);
@@ -52,20 +56,23 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const coverRef = useRef(null);
   const avatarRef = useRef(null);
+  const phone = useMediaQuery('(max-width: 600px)'); // phones get Facebook's layout: About / Friends / Photos are tabs
 
   const isMe = !username || (me && username.toLowerCase() === me.username);
 
   const load = useCallback(async () => {
-    setState('loading'); setError(null); setTab('posts');
+    setState('loading'); setError(null); setTab('posts'); setViewer(null);
     try {
       const p = isMe ? await getProfile(user.id) : await getProfileByUsername(username);
       if (!p) { setState('missing'); return; }
       setProfile(p);
-      const [c, n, imgPosts] = await Promise.all([
-        connectionCount(p.id), postCount(p.id), fetchPosts(user.id, { authorId: p.id, withImages: true }),
+      const [c, n, ph] = await Promise.all([
+        connectionCount(p.id), postCount(p.id),
+        // the Photos tab is optional: if it can not load, the rest of the profile still works
+        fetchProfilePhotos(p).catch(() => ({ items: currentPhotos(p), historyOk: true })),
       ]);
       setCounts({ connections: c, posts: n });
-      setPhotos(imgPosts.flatMap((x) => x.images).slice(0, 6));
+      setPhotoData(ph);
       if (p.id === user.id) {
         const mine = await fetchMyConnections(user.id);
         setFriends(mine.accepted.map((r) => r.other));
@@ -78,6 +85,7 @@ export default function ProfilePage() {
   }, [user.id, username, isMe]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (!phone && (tab === 'about' || tab === 'friends')) setTab('posts'); }, [phone, tab]); // those two tabs exist on phones only
 
   if (state === 'loading') return <AppLayout base="profile" showBack={!isMe}><main className="profile-page"><Loading label="Loading profile…" /></main></AppLayout>;
   if (state === 'error') return <AppLayout base="profile" showBack={!isMe}><main className="profile-page"><ErrorBox error={error} onRetry={load} /></main></AppLayout>;
@@ -92,27 +100,51 @@ export default function ProfilePage() {
   const mine = profile.id === user.id;
   const joined = new Date(profile.created_at).getFullYear();
 
-  const changeCover = async (file) => {
+  // --- photos -----------------------------------------------------------------------------------
+  const reloadPhotos = async (p = profile) => {
+    try { setPhotoData(await fetchProfilePhotos(p)); } catch { /* keep what is on screen */ }
+  };
+  const photosOf = (scope) => (scope === 'all' ? photoData.items : photoData.items.filter((x) => x.kind === scope));
+
+  /** Upload a new profile picture / cover. The previous one stays in your Photos. */
+  const changePhoto = async (kind, file) => {
     if (!file) return;
     setBusy(true);
     try {
-      const url = await uploadCover(user.id, file);
-      const old = profile.cover_url;
-      const p = await updateProfile(user.id, { cover_url: url });
-      if (old) removeByUrls([old]);
-      setProfile(p); setMe(p); toast('Cover updated');
+      const p = await changeProfilePhoto(profile, kind, file);
+      setProfile(p); setMe(p);
+      toast(kind === 'cover' ? 'Cover updated' : 'Profile photo updated');
+      await reloadPhotos(p);
     } catch (e) { toast(friendlyError(e), 'error'); }
     setBusy(false);
   };
-  const changeAvatar = async (file) => {
-    if (!file) return;
+  const changeCover = (file) => changePhoto('cover', file);
+  const changeAvatar = (file) => changePhoto('avatar', file);
+
+  /** Open the viewer on the current profile picture / cover. */
+  const openCurrent = (kind) => {
+    const list = photosOf(kind);
+    const at = list.findIndex((x) => x.current);
+    if (at >= 0) setViewer({ scope: kind, start: at });
+  };
+  const makeCurrent = async (it) => {
     setBusy(true);
     try {
-      const url = await uploadAvatar(user.id, file);
-      const old = profile.avatar_url;
-      const p = await updateProfile(user.id, { avatar_url: url });
-      if (old) removeByUrls([old]);
-      setProfile(p); setMe(p); toast('Profile photo updated');
+      const p = await setCurrentPhoto(profile, it.kind, it.url);
+      setProfile(p); setMe(p);
+      toast(it.kind === 'cover' ? 'Cover photo updated' : 'Profile picture updated');
+      await reloadPhotos(p);
+    } catch (e) { toast(friendlyError(e), 'error'); }
+    setBusy(false);
+  };
+  const removePhoto = async (it) => {
+    const what = it.kind === 'cover' ? 'cover photo' : 'profile picture';
+    if (!(await confirm({ title: 'Delete this photo?', message: `This ${what} will be deleted for good. It will not change your current profile.`, confirmLabel: 'Delete', danger: true }))) return;
+    setBusy(true);
+    try {
+      await deleteProfilePhoto(it);
+      toast('Photo deleted');
+      await reloadPhotos(profile);
     } catch (e) { toast(friendlyError(e), 'error'); }
     setBusy(false);
   };
@@ -124,7 +156,7 @@ export default function ProfilePage() {
     try { await acceptRequest(rel.id); setRel({ state: 'connected', id: rel.id }); toast(`You and ${profile.full_name} are now connected`); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   const cancel = async () => {
-    try { await removeConnection(rel.id); setRel({ state: 'none' }); toast(rel.state === 'connected' ? 'Connection removed' : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
+    try { await removeConnection(rel.id); setRel({ state: 'none' }); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   const message = async () => {
     try { await openConversation(user.id, profile.id); navigate(`/messages?with=${profile.id}`); } catch (e) { toast(friendlyError(e), 'error'); }
@@ -135,12 +167,77 @@ export default function ProfilePage() {
     try { await blockUser(user.id, profile.id); toast('User blocked'); navigate('/'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
-  const tabs = mine ? ['posts', 'media', 'likes', 'saved'] : ['posts', 'media'];
+  const tabs = phone
+    ? (mine ? ['posts', 'about', 'friends', 'photos', 'likes', 'saved'] : ['posts', 'about', 'friends', 'photos'])
+    : (mine ? ['posts', 'photos', 'likes', 'saved'] : ['posts', 'photos']);
   const aboutItems = [
     profile.occupation && { icon: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', text: profile.occupation },
     profile.website && { icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', text: profile.website, href: /^https?:/.test(profile.website) ? profile.website : `https://${profile.website}` },
     profile.location && { icon: 'M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', text: profile.location },
   ].filter(Boolean);
+
+  const firstName = profile.full_name.split(' ')[0];
+  const aboutCard = (title, items) => (
+    <div className="profile-card">
+      <div className="card-title-row">
+        <h2>{title}</h2>
+        {mine && <button type="button" className="small-edit" onClick={() => setEditing(true)}>Edit</button>}
+      </div>
+      <div className="about-list">
+        {items.map((it) => (
+          <div className="about-item" key={it.text}>
+            <div className="about-icon">{ico(it.icon)}</div>
+            {it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer nofollow" className="lk-link-reset">{it.text}</a> : <span>{it.text}</span>}
+          </div>
+        ))}
+        {!items.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{mine ? 'Add your occupation, website and location to tell people about yourself.' : 'No details added yet.'}</p>}
+      </div>
+    </div>
+  );
+  const friendLink = (f) => (
+    <Link className="friend lk-link-reset" key={f.id} to={`/u/${f.username}`}>
+      <div className="friend-avatar"><AvatarImg profile={f} /></div>
+      <strong>{f.full_name.split(' ')[0]}</strong>
+    </Link>
+  );
+  const friendsCard = (onSeeAll) => (
+    <div className="profile-card">
+      <div className="card-title-row">
+        <div><h2>Friends</h2><span>{plural(counts.connections, 'friend')}</span></div>
+        {mine && friends.length > 0 && <button type="button" className="see-all" onClick={onSeeAll}>See all</button>}
+      </div>
+      {mine && friends.length > 0 && <div className="friends-grid">{friends.slice(0, 6).map(friendLink)}</div>}
+      {mine && !friends.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>You have no connections yet. <Link to="/connections" className="lk-tag">Find people</Link></p>}
+    </div>
+  );
+  const photosCard = (
+    <div className="profile-card">
+      <div className="card-title-row">
+        <h2>Photos</h2>
+        {photoData.items.length > 0 && <button type="button" className="see-all" onClick={() => setTab('photos')}>See all</button>}
+      </div>
+      {photoData.items.length > 0 ? (
+        <div className="photo-grid">
+          {photoData.items.slice(0, 6).map((it, i) => (
+            <button type="button" className="photo" key={it.id} aria-label={`Open photo ${i + 1}`} onClick={() => setViewer({ scope: 'all', start: i })}>
+              <img src={it.url} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      ) : <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>No photos yet.</p>}
+    </div>
+  );
+  // phone "About" tab: the details plus when they joined
+  const aboutTabItems = [...aboutItems, { icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', text: `Joined ${joined}` }];
+  // phone "Friends" tab: everyone you are connected with (other people's lists are private)
+  const friendsTab = (
+    <div className="profile-card">
+      <div className="card-title-row"><div><h2>Friends</h2><span>{plural(counts.connections, 'friend')}</span></div></div>
+      {mine && friends.length > 0 && <div className="friends-grid">{friends.map(friendLink)}</div>}
+      {mine && !friends.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>You have no connections yet. <Link to="/connections" className="lk-tag">Find people</Link></p>}
+      {!mine && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{firstName}'s full friends list is private.</p>}
+    </div>
+  );
 
   return (
     <AppLayout base="profile" showBack={!mine}>
@@ -148,6 +245,9 @@ export default function ProfilePage() {
         <section className="profile-hero">
           <div className="cover-photo" style={profile.cover_url ? { backgroundImage: `url("${profile.cover_url}")` } : undefined}>
             <div className="cover-pattern" />
+            {profile.cover_url && (
+              <button type="button" className="cover-open" aria-label="View cover photo" onClick={() => openCurrent('cover')} />
+            )}
             {mine && (
               <>
                 <button type="button" className="edit-cover" id="editCoverBtn" disabled={busy} onClick={() => coverRef.current?.click()}>
@@ -160,7 +260,15 @@ export default function ProfilePage() {
 
           <div className="profile-main">
             <div className="profile-avatar-wrapper">
-              <div className="profile-avatar" id="heroAvatar"><AvatarImg profile={profile} /></div>
+              {profile.avatar_url ? (
+                <div
+                  className="profile-avatar viewable" id="heroAvatar" role="button" tabIndex={0} aria-label="View profile picture"
+                  onClick={() => openCurrent('avatar')}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCurrent('avatar'); } }}
+                ><AvatarImg profile={profile} /></div>
+              ) : (
+                <div className="profile-avatar" id="heroAvatar"><AvatarImg profile={profile} /></div>
+              )}
               {mine && (
                 <>
                   <button type="button" className="avatar-edit" id="avatarEditBtn" aria-label="Change profile photo" disabled={busy} onClick={() => avatarRef.current?.click()}><IconCamera /></button>
@@ -212,56 +320,24 @@ export default function ProfilePage() {
         </section>
 
         <section className="profile-content">
-          <aside className="profile-sidebar">
-            <div className="profile-card">
-              <div className="card-title-row">
-                <h2>About me</h2>
-                {mine && <button type="button" className="small-edit" onClick={() => setEditing(true)}>Edit</button>}
-              </div>
-              <div className="about-list">
-                {aboutItems.map((it) => (
-                  <div className="about-item" key={it.text}>
-                    <div className="about-icon">{ico(it.icon)}</div>
-                    {it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer nofollow" className="lk-link-reset">{it.text}</a> : <span>{it.text}</span>}
-                  </div>
-                ))}
-                {!aboutItems.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{mine ? 'Add your occupation, website and location to tell people about yourself.' : 'No details added yet.'}</p>}
-              </div>
-            </div>
-
-            <div className="profile-card">
-              <div className="card-title-row">
-                <div><h2>Friends</h2><span>{plural(counts.connections, 'friend')}</span></div>
-                {mine && friends.length > 0 && <button type="button" className="see-all" onClick={() => setFriendsModal(true)}>See all</button>}
-              </div>
-              {mine && friends.length > 0 && (
-                <div className="friends-grid">
-                  {friends.slice(0, 6).map((f) => (
-                    <Link className="friend lk-link-reset" key={f.id} to={`/u/${f.username}`}>
-                      <div className="friend-avatar"><AvatarImg profile={f} /></div>
-                      <strong>{f.full_name.split(' ')[0]}</strong>
-                    </Link>
-                  ))}
-                </div>
-              )}
-              {mine && !friends.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>You have no connections yet. <Link to="/connections" className="lk-tag">Find people</Link></p>}
-            </div>
-
-            <div className="profile-card">
-              <div className="card-title-row">
-                <h2>Photos</h2>
-                {photos.length > 0 && <button type="button" className="see-all" onClick={() => setTab('media')}>See all</button>}
-              </div>
-              {photos.length > 0 ? (
-                <div className="photo-grid">
-                  {photos.map((src, i) => <div className="photo" key={src + i}><img src={src} alt="" loading="lazy" /></div>)}
-                </div>
-              ) : <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>No photos yet.</p>}
-            </div>
-          </aside>
+          {!phone && (
+            <aside className="profile-sidebar">
+              {aboutCard('About me', aboutItems)}
+              {friendsCard(() => setFriendsModal(true))}
+              {photosCard}
+            </aside>
+          )}
 
           <div className="profile-feed">
-            {mine && (
+            {phone && tab === 'posts' && (
+              <>
+                {aboutCard('Details', aboutItems)}
+                {friendsCard(() => setTab('friends'))}
+              </>
+            )}
+            {phone && tab === 'about' && aboutCard('About', aboutTabItems)}
+            {phone && tab === 'friends' && friendsTab}
+            {mine && !['photos', 'about', 'friends'].includes(tab) && (
               <div className="create-post">
                 <div className="create-top">
                   <Avatar profile={profile} />
@@ -284,9 +360,15 @@ export default function ProfilePage() {
                 empty={<div className="post-card"><EmptyState title="No posts yet">{mine ? 'Share your first post with the world.' : `${profile.full_name.split(' ')[0]} has not posted anything you can see yet.`}</EmptyState></div>}
               />
             )}
-            {tab === 'media' && (
-              <Feed key={`m${profile.id}`} options={{ authorId: profile.id, withImages: true }} variant="profile"
-                empty={<div className="post-card"><EmptyState title="No photos yet">Posts with photos will appear here.</EmptyState></div>} />
+            {tab === 'photos' && (
+              <ProfilePhotos
+                items={photoData.items}
+                historyOk={photoData.historyOk}
+                mine={mine}
+                firstName={profile.full_name.split(' ')[0]}
+                onOpen={(scope, start) => setViewer({ scope, start })}
+                onAdd={() => setComposer({ autoPhoto: true })}
+              />
             )}
             {tab === 'likes' && mine && <StaticList load={() => fetchLikedPosts(user.id)} empty="Posts you like will appear here." />}
             {tab === 'saved' && mine && <StaticList load={() => fetchSavedPosts(user.id)} empty="Posts you save will appear here." />}
@@ -294,8 +376,21 @@ export default function ProfilePage() {
         </section>
       </main>
 
-      {editing && <EditProfileModal onClose={() => setEditing(false)} onSaved={(p) => setProfile(p)} />}
-      {composer && <PostComposer autoPhoto={composer.autoPhoto} initialPanel={composer.panel} onClose={() => setComposer(null)} onPosted={(p) => { setNewPost(p); setCounts((c) => ({ ...c, posts: c.posts + 1 })); }} />}
+      {editing && <EditProfileModal onClose={() => setEditing(false)} onSaved={(p) => { const newPicture = p.avatar_url !== profile.avatar_url; setProfile(p); if (newPicture) reloadPhotos(p); }} />}
+      {composer && <PostComposer autoPhoto={composer.autoPhoto} initialPanel={composer.panel} onClose={() => setComposer(null)} onPosted={(p) => { setNewPost(p); setCounts((c) => ({ ...c, posts: c.posts + 1 })); if (p?.images?.length) reloadPhotos(); }} />}
+      {viewer && (
+        <PhotoViewer
+          items={photosOf(viewer.scope)}
+          start={viewer.start}
+          owner={profile}
+          isMe={mine}
+          busy={busy}
+          onClose={() => setViewer(null)}
+          onMakeCurrent={makeCurrent}
+          onDelete={removePhoto}
+          onOpenPost={(it) => navigate(`/post/${it.postId}`)}
+        />
+      )}
       {friendsModal && <PeopleModal title="Friends" people={friends} onClose={() => setFriendsModal(false)} />}
       {menu && (
         <UiModal title="More" onClose={() => setMenu(false)} width={420}>
@@ -307,7 +402,7 @@ export default function ProfilePage() {
               </>
             ) : (
               <>
-                {rel.state === 'connected' && <button type="button" onClick={() => { setMenu(false); cancel(); }}>Remove connection</button>}
+                {rel.state === 'connected' && <button type="button" onClick={() => { setMenu(false); cancel(); }}>Disconnect</button>}
                 <button type="button" className="danger" onClick={block}><IconBlock style={{ width: 16, height: 16, verticalAlign: -3, stroke: 'currentColor', fill: 'none' }} /> Block user</button>
               </>
             )}

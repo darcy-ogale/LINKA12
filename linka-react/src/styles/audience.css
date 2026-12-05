@@ -1,0 +1,210 @@
+/* =========================================================
+   AUDIENCE PICKER  (components/AudiencePicker.jsx)
+   A button with the current audience's icon, and a list with an icon, a name and a line of text per choice.
+========================================================= */
+
+/* ---------- the button ---------- */
+
+.audp {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    margin-top: 2px;
+    padding: 4px 8px 4px 9px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: #eaf3ff;
+    color: #1264e8;
+
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+
+    cursor: pointer;
+}
+
+.audp:hover { background: #dcebff; }
+
+.audp:focus-visible {
+    outline: 2px solid #1264e8;
+    outline-offset: 2px;
+}
+
+.audp .audp-chev {
+    margin-right: -2px;
+
+    transition: transform .15s ease;
+}
+
+.audp.open .audp-chev { transform: rotate(180deg); }
+
+/* in a form: a full-width field */
+.audp.block {
+    width: 100%;
+
+    margin: 0;
+    padding: 10px 12px;
+
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+
+    background: #fff;
+    color: #172033;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+
+.audp.block:hover { background: #f6f8fb; }
+
+.audp.block .audp-chev {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+
+/* ---------- the list ---------- */
+
+.audp-menu {
+    position: fixed;
+
+    z-index: 10080;
+    box-sizing: border-box;
+
+    padding: 8px;
+
+    border-radius: 12px;
+
+    background: #fff;
+    color: #050505;
+
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, .22),
+        0 0 0 1px rgba(0, 0, 0, .06);
+
+    animation: audp-in .14s ease both;
+}
+
+@keyframes audp-in {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+.audp-opt {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 8px 10px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: transparent;
+    color: inherit;
+
+    font: inherit;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.audp-opt:hover,
+.audp-opt:focus-visible {
+    background: #f2f4f7;
+
+    outline: 0;
+}
+
+.audp-opt > .aud-ico {
+    width: 26px;
+    height: 26px;
+
+    margin: 0 2px;
+}
+
+.audp-txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.audp-txt b {
+    display: block;
+
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.audp-txt small {
+    display: block;
+
+    font-size: 13px;
+    line-height: 17px;
+
+    color: #65676b;
+}
+
+/* the round tick at the right, filled for the chosen one */
+.audp-radio {
+    flex: none;
+
+    width: 20px;
+    height: 20px;
+
+    box-sizing: border-box;
+
+    border: 2px solid #b0b3b8;
+    border-radius: 50%;
+}
+
+.audp-opt.on .audp-radio {
+    border: 6px solid #1264e8;
+}
+
+
+/* ---------- dark ---------- */
+
+body.dark .audp {
+    background: #263951;
+    color: #6aa9ff;
+}
+
+body.dark .audp:hover { background: #2d4565; }
+
+body.dark .audp.block {
+    background: #242526;
+    border-color: #3e4042;
+    color: #e4e6eb;
+}
+
+body.dark .audp.block:hover { background: #2d2e30; }
+
+body.dark .audp-menu {
+    background: #242526;
+    color: #e4e6eb;
+
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, .6),
+        0 0 0 1px #3e4042;
+}
+
+body.dark .audp-opt:hover,
+body.dark .audp-opt:focus-visible { background: #3a3b3c; }
+
+body.dark .audp-txt small { color: #b0b3b8; }
+
+body.dark .audp-radio { border-color: #6b6e72; }
+
+body.dark .audp-opt.on .audp-radio { border-color: #6aa9ff; }
+
+@media (prefers-reduced-motion: reduce) {
+    .audp-menu { animation: none; }
+    .audp .audp-chev { transition: none; }
+}

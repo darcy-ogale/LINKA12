@@ -45,9 +45,9 @@ export default function Connections() {
     catch (e) { toast(friendlyError(e), 'error'); }
   };
 
-  const remove = async (r) => {
-    if (!(await confirm({ title: 'Remove connection?', message: `You and ${r.other.full_name} will no longer be connected.`, confirmLabel: 'Remove', danger: true }))) return;
-    act(() => removeConnection(r.id), 'Connection removed');
+  const disconnect = async (r) => {
+    if (!(await confirm({ title: `Disconnect from ${r.other.full_name}?`, message: `You and ${r.other.full_name} will no longer be connected.`, confirmLabel: 'Disconnect', danger: true }))) return;
+    act(() => removeConnection(r.id), `Disconnected from ${r.other.full_name}`);
   };
 
   return (
@@ -100,7 +100,7 @@ export default function Connections() {
                   <b>{r.other.full_name}</b><small>@{r.other.username}</small>
                   <div className="fb-acts">
                     <button type="button" className="fb-btn pri" onClick={() => navigate(`/messages?with=${r.other.id}`)}>Message</button>
-                    <button type="button" className="fb-btn sec" onClick={() => remove(r)}>Remove</button>
+                    <button type="button" className="fb-btn sec" onClick={() => disconnect(r)}>Disconnect</button>
                   </div>
                 </div>
               </div>

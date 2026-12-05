@@ -33,6 +33,18 @@ export default function Feed({ options, variant = 'home', prepend, empty, onCoun
   useEffect(() => { if (prepend) setPosts((p) => (p && !p.some((x) => x.id === prepend.id) ? [prepend, ...p] : p)); }, [prepend]);
   useEffect(() => { if (posts) onCount?.(posts.length); }, [posts?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a post you just shared (see SharePostModal) appears at the top of the feeds it belongs in
+  useEffect(() => {
+    const onCreated = (e) => {
+      const p = e.detail;
+      if (!p || options.community || options.search || options.withImages) return;
+      if (options.authorId && options.authorId !== p.author_id) return;
+      setPosts((list) => (list && !list.some((x) => x.id === p.id) ? [p, ...list] : list));
+    };
+    window.addEventListener('linka:post-created', onCreated);
+    return () => window.removeEventListener('linka:post-created', onCreated);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const loadMore = async () => {
     if (!posts?.length) return;
     setLoadingMore(true);

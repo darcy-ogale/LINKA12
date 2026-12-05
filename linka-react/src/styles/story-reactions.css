@@ -1,0 +1,147 @@
+/* =========================================================
+   MY DAY REACTIONS  (components/StoryViewer.jsx)
+   Tap a reaction as often as you like: it pops, a copy floats up,
+   the story's owner sees one icon per reaction (5 in all, however mixed),
+   and on phones an Undo button takes this run of taps back.
+   The "#lk-sv" prefix keeps these ahead of the older viewer sheets.
+========================================================= */
+
+/* ---------- floating reactions ---------- */
+
+#lk-sv .sv-flyers {
+    position: absolute;
+    inset: 0;
+
+    z-index: 7;
+
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#lk-sv .sv-fl {
+    position: absolute;
+
+    width: 40px;
+    height: 40px;
+
+    margin: -20px 0 0 -20px;
+
+    pointer-events: none;
+
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45));
+
+    animation: sv-float 1.15s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes sv-float {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(.4) rotate(0deg);
+    }
+    12% {
+        opacity: 1;
+        transform: translate(calc(var(--dx) * .1), -26px) scale(calc(var(--s) * 1.1)) rotate(calc(var(--rot) * .2));
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), -240px) scale(calc(var(--s) * 1.5)) rotate(var(--rot));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #lk-sv .sv-fl { display: none; }
+}
+
+
+/* ---------- the reaction buttons ---------- */
+
+/* Nothing marks what you already sent (no ring, no count): you just keep tapping.
+   On a touch screen a finger leaves :hover stuck on the last button, so the hover glow is for mice only. */
+@media (hover: none) {
+    #lk-sv .sv-react button:hover {
+        background: transparent !important;
+        transform: none !important;
+    }
+}
+
+
+/* ---------- Undo (phones) ---------- */
+
+/* laid over the top edge of the footer, so showing it never moves the buttons */
+#lk-sv .sv-foot .sv-undo {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 36px);
+
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 5px 5px 5px 14px;
+
+    border-radius: 999px;
+
+    background: rgba(20, 22, 28, .88);
+    color: #fff;
+
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+
+    animation: sv-undo-in .22s ease both;
+}
+
+#lk-sv .sv-foot .sv-undo button {
+    height: 30px;
+
+    padding: 0 14px;
+
+    border: 0;
+    border-radius: 999px;
+
+    background: #fff;
+    color: #111;
+
+    font: inherit;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+@keyframes sv-undo-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+}
+
+
+/* ---------- the owner's viewer list ---------- */
+
+/* one icon per tap, side by side, like Facebook: a heart sent 5 times is five hearts */
+#lk-sv .sv-row .sv-rxs {
+    margin-left: auto;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 8px;
+
+    max-width: 58%;
+}
+
+#lk-sv .sv-row .sv-rx {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+#lk-sv .sv-row .sv-rx img {
+    flex: none;
+
+    width: 22px;
+    height: 22px;
+
+    display: block;
+}

@@ -5,6 +5,7 @@ import UiModal from './UiModal';
 import { AvatarImg } from './Avatar';
 import { updateProfile, uploadAvatar, usernameAvailable } from '../services/profiles';
 import { removeByUrls } from '../services/storage';
+import { archiveProfilePhoto } from '../services/photos';
 import { friendlyError } from '../lib/format';
 import { usernameProblem, USERNAME_MAX } from '../lib/username';
 
@@ -58,7 +59,11 @@ export default function EditProfileModal({ onClose, onSaved }) {
       let oldAvatar = null;
       if (photo) { patch.avatar_url = await uploadAvatar(user.id, photo); oldAvatar = profile.avatar_url; }
       const p = await updateProfile(user.id, patch);
-      if (oldAvatar) removeByUrls([oldAvatar]);
+      if (patch.avatar_url) {
+        // keep the old picture in the Photos tab; only free the file when there is no album to keep it in
+        const kept = await archiveProfilePhoto(user.id, 'avatar', oldAvatar, patch.avatar_url);
+        if (oldAvatar && !kept) removeByUrls([oldAvatar]);
+      }
       setProfile(p);
       toast('Profile saved');
       onSaved?.(p);

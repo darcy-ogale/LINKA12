@@ -25,7 +25,7 @@ supabase/
 
 ## Setup
 1. **Create a Supabase project** at supabase.com.
-2. **Run the schema**: Dashboard → SQL Editor → paste `supabase/schema.sql` → Run. (Safe to re-run.) Then do the same with `supabase/calls.sql` to turn on voice and video calls (see *Voice and video calls* below). If you ever re-run `schema.sql`, run `calls.sql` again afterwards.
+2. **Run the schema**: Dashboard → SQL Editor → paste `supabase/schema.sql` → Run. (Safe to re-run.) Then do the same with `supabase/calls.sql` (voice and video calls, see *Voice and video calls* below) `supabase/photos.sql` (keeps old profile pictures and cover photos, see *Photos* below), `supabase/shares.sql` (shared posts, see *Sharing posts* below), `supabase/reactions.sql` (reactions on comments and chat messages, see *Reactions* below) and `supabase/story-reactions.sql` (tap a My Day reaction up to 5 times, one notification per person, see *My Day reactions* below). If you ever re-run `schema.sql`, run `calls.sql`, `photos.sql`, `shares.sql`, `reactions.sql` and `story-reactions.sql` again afterwards.
 3. **Configure the app**: copy `.env.example` to `.env.local` and set
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings → API; the *publishable/anon* key only — never the service-role key),
    - optionally `VITE_SUPPORT_EMAIL` (enables "Contact us" on the Help page).
@@ -45,7 +45,44 @@ Without step 3 the app shows a "Connect LINKA to Supabase" screen instead of cra
 - **System notifications** (the "System" tab): insert rows with `type = 'system'` from the SQL editor; nothing else creates them.
 
 ## Features
-Registration (validation, duplicate prevention), login, remember-me, logout (this device or all devices), protected routes, password recovery · posts (text + up to 10 images, audience, edit, delete, real timestamps) · My Day stories (photo/video/text, 24 h expiry, real viewers and reactions, replies as DMs) · likes, comments (delete your own), save, share link · profiles (edit, avatar/cover upload, own posts/media/likes/saved) · connections (find, request, accept/decline, cancel, remove, block) · messaging with Realtime, read state, typing indicator, voice and video calls, no auto-replies · notifications generated only by database triggers on real activity, with mark-as-read · Explore (people, #hashtag and post search, trending, communities with real member counts) · communities (join/leave, post) · settings, privacy (default audience, searchability — both enforced by RLS), security (change password, sign out everywhere), blocked list.
+Registration (validation, duplicate prevention), login, remember-me, logout (this device or all devices), protected routes, password recovery · posts (text + up to 10 images, audience, edit, delete, real timestamps) · My Day stories (photo/video/text, 24 h expiry, real viewers and reactions, replies as DMs) · likes, comments (delete your own) with Facebook-style reactions on comments and chat messages, save, Facebook-style sharing of public posts to your profile · profiles (edit, avatar/cover upload, a Facebook-style Photos tab (on phones About, Friends and Photos are tabs and Details + Friends sit above the posts, like the Facebook app), own posts/likes/saved) · connections (find, request, accept/decline, cancel, remove, block) · messaging with Realtime, read state, typing indicator, voice and video calls, no auto-replies · notifications generated only by database triggers on real activity, with mark-as-read · search-as-you-type people suggestions in the top bar (name or @username, recent searches, arrow keys), Explore (people, #hashtag and post search, trending, communities with real member counts) · communities (join/leave, post) · settings, privacy (default audience, searchability — both enforced by RLS), security (change password, sign out everywhere), blocked list.
+
+## Sharing posts
+**Share** on a post opens a Facebook-style share sheet: write something, see the post you are sharing, choose who can see your share (Public, Connections or Only me) and press **Share now**. It appears on your profile and in your connections' feeds as "*You* shared *Name*'s post" with the original boxed underneath. Below the button you can also **Send in a message** (to one of your connections), **Copy link**, or use the device's own share sheet.
+
+- **Setup**: run `supabase/shares.sql` once (safe to re-run). Until you do, the sheet explains that sharing to a profile is not turned on and still offers the link options; nothing else changes.
+- **What can be shared**: only *public* posts you are allowed to see (the database enforces it). Sharing a share shares the original. A share has no photos of its own; the original's photos are shown inside it.
+- **Likes and comments** on a share belong to the share. The original shows "N shares" next to its comment count.
+- **If the original goes away** (deleted, made private, or the author blocked you) the share stays and shows "This content isn't available right now".
+- **Notifications**: the author of the original gets "*Name* shared your post" (only if they can open the share). Deleting your share removes it.
+- **Not included**: sharing to a story, group or someone else's profile.
+
+## Reactions
+Comments and chat messages take the same seven reactions as My Day stories: Like, Love, Care, Haha, Wow, Sad and Angry.
+
+- **Comments**: a **Like** under each comment. Tap it to like (tap again to take it back); hover it with a mouse, press and hold on a touch screen, or press the up arrow to pick another reaction. The most used reactions and their number sit on the corner of the bubble; tap them to see who reacted. The comment's author gets "*Name* reacted to your comment", which goes away if the reaction is taken back.
+- **Chat**: a smiley appears beside a message on hover (tap a message on a phone), or press and hold a message on a touch screen. The reaction hangs under the bubble and both people see it change live. Chat reactions never create notifications.
+- **Setup**: run `supabase/reactions.sql` once (safe to re-run). Until you do, comments and chats simply have no react button.
+- **Privacy**: reactions on a comment are visible to everyone who can see the comment; people you blocked (or who blocked you) are left out. Reactions in a chat are visible only to the two people in it, and nobody can react in a conversation where one has blocked the other.
+- **Not included**: reactions on posts themselves (posts still have the plain thumbs-up "Like"), replies to comments.
+
+## My Day reactions
+A story takes the same seven reactions, and like Facebook you can tap them again and again.
+
+- **Spamming**: every tap pops the button and floats a copy of the reaction up the story. The buttons show no count and no highlight, so you simply keep tapping. A person can send **5 reactions to a story in total**, mixed however they like (3 Haha + 2 Love, ...). At 5, tapping a different kind swaps it in for the kind you sent longest ago, so the total stays 5: with 3 Haha + 2 Love, a Sad makes it 3 Haha + 1 Love + 1 Sad. Tapping the kind you already have maxed out changes nothing (the effect still plays).
+- **The owner** sees, on each viewer's row, one icon per reaction, side by side like Facebook (3 Haha + 2 Love shows five icons), so never more than 5 per person. A small badge appears on their picture only when all 5 are the same kind (5 Love); a mix such as 4 Love + 1 Like, or fewer than 5, has no badge. The bar beside the eye only says how many viewers there are.
+- **One notification**: however many reactions someone sends to your story, you get a single "*Name* reacted to your story". Sending more, or another kind, does not notify again.
+- **Undo (phones only)**: after you react, an *Undo* pill appears above the buttons ("3 reactions sent · Undo"). It takes back the run of taps you just made, and it disappears a few seconds after your last tap. There is no tap-again-to-remove and no Undo on a computer, as on Facebook. Taking back everything also removes the notification.
+- **Setup**: run `supabase/story-reactions.sql` once (safe to re-run; run it again if you ran an earlier version, to get the 5-in-total rule). It adds the per-reaction count and a `tapped_at` time (which kind was sent last), allows several reactions per person per story, enforces 5 in total in the database, trims anyone who went past 5 before to their newest 5, installs the one-notification trigger and tidies old duplicate "reacted to your story" notifications (keeps the newest per person and story). Until you run it, a story keeps taking one reaction per person, as before.
+
+
+## Photos
+The **Photos** tab on a profile works like Facebook's: *All photos* (newest first) and *Albums* (**Profile pictures**, **Cover photos** and **Post photos**). Tapping a photo opens a full-screen viewer with next / previous (buttons, arrow keys or swipe), the date, and **View post** for photos that came from a post. Tapping a profile picture or cover on the profile opens the viewer too.
+
+- **On your own profile** you can open an older profile picture or cover and choose **Make profile picture** / **Make cover photo**, or **Delete photo** (the one currently in use cannot be deleted). **Add photos** opens the post composer.
+- **Setup**: run `supabase/photos.sql` once (it is safe to re-run). It adds a `profile_photos` table so the picture or cover you replace is kept instead of deleted. Without it the tab still works, showing your post photos and your current profile picture and cover, and tells you that older ones are not being kept. Pictures you replaced *before* running it are already gone.
+- **Privacy**: other people see the same photos they can already see — post photos follow each post's audience, and a profile's picture and cover are visible to every member, as before. People you have blocked (or who blocked you) cannot see your photo history.
+- **Not included**: photo comments/likes/tags and custom albums.
 
 ## Voice and video calls
 The phone and camera icons in a chat header start a one-to-one call. The other person is rung wherever they are in the app (a full call screen with Accept / Decline), and finished calls leave a line in the chat ("Voice call · 2:31", "Missed video call", "Voice call declined").
@@ -55,6 +92,15 @@ The phone and camera icons in a chat header start a one-to-one call. The other p
 - **Needs HTTPS** (or `localhost`) so the browser allows the microphone and camera. The first call asks for permission.
 - **Networks**: calls use Google's public STUN servers, which connect most home and office networks. Some strict firewalls and mobile networks block direct connections; for those add a TURN relay (for example from Twilio, Metered or a self-hosted coturn) in `.env.local`: `VITE_TURN_URL` (one or more `turn:`/`turns:` URLs, comma separated), `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL`. Without TURN, a call between two such networks ends with "Could not connect".
 - **Limits**: one-to-one only (no group calls or screen sharing); one call at a time (a second caller hears "busy"); the call must be answered within 45 seconds; the tab must be open to ring (there are no push notifications).
+
+## Install as an app
+LINKA is an installable web app (PWA). On the deployed site (HTTPS) Chrome offers **Install LINKA** in the address bar and under ⋮ → *Cast, save and share* → *Install page as app…* / *Create shortcut…* (tick *Open as window*). On a phone use ⋮ → *Install app* / *Add to Home screen* (Safari: Share → *Add to Home Screen*). It then opens in its own window with the LINKA icon, no browser bars.
+
+- **Files**: `public/manifest.webmanifest` (name, colours, icons), `public/icons/` (192, 512 and maskable 512 PNGs, plus the Apple touch icon) and `public/sw.js` (the service worker, registered in `src/main.jsx`).
+- **What the worker caches**: only LINKA's own page and files. Opening the app tries the network first (so a new deploy shows immediately) and falls back to the saved copy when offline; built files in `/assets/` are cached after the first load. Supabase, realtime and fonts are never touched, so data is always live — offline you see the app shell and a connection error, not stale data.
+- **Dev**: the worker only registers in the production build (`npm run build` + `npm run preview`), not under `npm run dev`.
+- **Updating**: change `VERSION` in `public/sw.js` only if you change what it caches; normal deploys update on their own.
+- **Re-installing**: if you installed an earlier build before these files existed, uninstall it (chrome://apps → right-click → Remove) and install again.
 
 ## Intentional differences from the original
 Decorative things that had no honest backend were removed rather than faked: per-chat mute toggles, "shared files", group chats (Groups tab shows an empty state), two-factor / login-activity screens, profile-visibility selector, the demo recovery code, follower counts (profile shows real Posts count) and fake events. Story "Add music" is shown as *Soon* and does nothing.

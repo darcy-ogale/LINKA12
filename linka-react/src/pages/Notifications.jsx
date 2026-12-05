@@ -9,10 +9,11 @@ import { Loading, ErrorBox } from '../components/EmptyState';
 import { fetchNotifications, markRead, markAllRead, removeNotification, subscribeNotifications } from '../services/notifications';
 import { acceptRequest, relationWith } from '../services/connections';
 import { timeAgoLong, friendlyError } from '../lib/format';
+import { REACTION_LABELS } from '../services/reactions';
 
 const TYPE_TABS = {
   all: () => true,
-  mentions: (n) => n.type === 'mention' || n.type === 'comment',
+  mentions: (n) => n.type === 'mention' || n.type === 'comment' || n.type === 'share',
   connections: (n) => n.type === 'connection_request' || n.type === 'connection_accepted',
   system: (n) => n.type === 'system',
 };
@@ -23,9 +24,17 @@ function describe(n) {
     case 'like': return ['reacted to your post', quote ? `Liked your post ${quote}` : 'Liked your post.'];
     case 'comment': return ['commented on your post', quote];
     case 'mention': return ['mentioned you', quote];
+    case 'share': return ['shared your post', quote ? `Shared your post: ${quote}` : 'Shared your post to their profile.'];
     case 'connection_request': return ['sent you a connection request', 'You have a new connection request waiting for you.'];
     case 'connection_accepted': return ['accepted your connection request', 'You are now connected.'];
     case 'story_reaction': return ['reacted to your story', ''];
+    case 'comment_reaction': {
+      // the snippet is "<reaction>|<start of your comment>"
+      const [key, ...rest] = (n.snippet || '').split('|');
+      const text = rest.join('|');
+      const label = REACTION_LABELS[key] || 'Liked';
+      return ['reacted to your comment', text ? `${label}: “${text.length > 80 ? `${text.slice(0, 80)}…` : text}”` : label];
+    }
     default: return ['', n.snippet || ''];
   }
 }

@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LINKA</title>
     <link rel="icon" type="image/png" href="/homelogo.png" />
+    <!-- installable app (Chrome: "Install LINKA" / "Create shortcut") -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LINKA" />
+    <meta name="application-name" content="LINKA" />
+    <meta name="description" content="LINKA - connect, share and chat with the people who matter." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,6 +21,7 @@
   </head>
   <body>
     <script>try{if(localStorage.getItem('linka_dark')==='1')document.body.classList.add('dark')}catch(e){}</script>
+    <script>try{var tc=document.querySelector('meta[name="theme-color"]'),b=document.body,f=function(){tc.content=b.classList.contains('dark')?'#242526':'#ffffff'};f();new MutationObserver(f).observe(b,{attributes:true,attributeFilter:['class']})}catch(e){}</script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

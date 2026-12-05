@@ -24,10 +24,15 @@ body.dark .lk-empty-ic{background:#263951}
 .lk-btn-row{display:flex;gap:8px;flex-wrap:wrap}
 .lk-comments{padding:4px 18px 12px}
 .lk-comments .lk-comment{padding:8px 0 4px;position:relative}
-.lk-comments .lk-comment div{position:relative;flex:1;min-width:0;word-break:break-word}
+/* the bubble hugs its text (like Facebook) instead of stretching across the whole post; long comments wrap at the avatar's right edge */
+.lk-comments .lk-comment > .lk-cmain{flex:0 1 auto;min-width:0;max-width:calc(100% - 42px)}
+.lk-comments .lk-comment .lk-bub{position:relative;word-break:break-word}
 .lk-comments .lk-comment img,.lk-comments .lk-comment .lk-cav{width:32px;height:32px;min-width:32px;border-radius:50%;object-fit:cover;overflow:hidden;display:block}
 .lk-comment-x{border:0;background:transparent;color:#98a2b3;cursor:pointer;font-size:12px;margin-left:8px;padding:0}
 .lk-comment-x:hover{color:#b42318}
+/* Delete sits in the top line of the bubble, next to the name and time */
+.lk-comment b .lk-comment-x{font:inherit;font-size:12px;font-weight:500;margin-left:8px;color:#98a2b3}
+.lk-comment b .lk-comment-x:hover{color:#b42318;text-decoration:underline}
 .lk-comment small{color:#98a2b3;font-weight:500;margin-left:6px;font-size:12px}
 .lk-comment-form{display:flex;gap:10px;align-items:center;padding:8px 18px 14px}
 .lk-comment-form .avatar,.lk-comment-form .lk-cav{width:34px;height:34px;min-width:34px;border-radius:50%;overflow:hidden;display:block}
@@ -239,6 +244,12 @@ body .modal-user span,body .pc-tools button{font-size:10px}
 
 /* like-button hearts float up on every page (was only defined on Home, so elsewhere they sat at the bottom of the page) */
 .lk-heart{position:fixed;pointer-events:none;z-index:9998;color:#1264e8;font-size:26px;animation:lk-float 1s ease-out forwards}
+.lk-heart svg{width:1em;height:1em;display:block;fill:currentColor}
+/* the Like button's thumbs-up follows the text colour: grey, blue once liked */
+.post-actions button .lk-likeico{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto}
+.post-actions button .lk-likeico svg{width:1.1em;height:1.1em;display:block;fill:currentColor}
+/* the count beside the post's likes: the blue circle (as the heart's was) with a white thumbs-up */
+.post-stats .reaction-icons svg{width:11px;height:11px;display:block;fill:currentColor}
 @keyframes lk-float{to{transform:translate(var(--dx),-90px) scale(1.4);opacity:0}}
 
 /* Help cards: icons are real SVGs now; keep the buttons clear of the text above them */

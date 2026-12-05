@@ -9,19 +9,37 @@ import AppLayout from '../layouts/AppLayout';
 import Avatar from '../components/Avatar';
 import { Lightbox } from '../components/Gallery';
 import UiModal from '../components/UiModal';
+import { ReactionBadge, FloatingPicker, ReactionsModal, useLongPress, useReactionStyles } from '../components/Reactions';
 import { IconSearch, IconBack, IconBlock, IconChat, IconCompose, IconSend, IconCamera, IconMessengerSmile, IconPhone, IconVideo } from '../components/Icons';
 import {
   fetchConversations, fetchMessages, sendMessage, deleteMessage, markRead, openConversation, searchMessages, subscribeMessages, joinTyping,
 } from '../services/messages';
 import { fetchMyConnections, blockUser } from '../services/connections';
+import { fetchReactions, setReaction, withMine, reactionsAvailable, subscribeReactions } from '../services/reactions';
 import { searchPeople } from '../services/profiles';
 import { validateImage } from '../services/storage';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatClock, formatListTime, formatDayLabel, friendlyError } from '../lib/format';
 
 const EMOJIS = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😢', '😡', '👍', '🙏', '🎉', '🔥', '💙', '👋', '✨', '😊'];
 const TRASH = (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
 );
+
+/** Grey shimmering bubbles that stand in for a chat while its messages load. */
+const SKELETON_ROWS = [['l', 170], ['l', 110], ['r', 210], ['l', 140], ['r', 90], ['r', 160]];
+function BubbleSkeleton() {
+  return (
+    <div className="chat-sk-rows" role="status" aria-label="Loading messages">
+      {SKELETON_ROWS.map(([side, w], i) => (
+        <div key={i} className={`chat-sk-row ${side}`}>
+          {side === 'l' && <i className="chat-sk-av sm" />}
+          <i className="chat-sk-bub" style={{ width: w }} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** Group consecutive messages (same sender, < 5 min apart) and add day dividers. */
 function buildItems(messages, meId) {
@@ -65,7 +83,14 @@ export default function MessagesPage() {
   const [lightbox, setLightbox] = useState(null);
   const [infoModal, setInfoModal] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [loadingMsgs, setLoadingMsgs] = useState(false); // the open chat's messages are on their way
   const [theirTyping, setTheirTyping] = useState(false);
+  useReactionStyles();
+  const [reacts, setReacts] = useState({}); // message id -> reactions summary
+  const [picker, setPicker] = useState(null); // { id, el, mine }: the seven reactions are open on this message
+  const [whoFor, setWhoFor] = useState(null); // message whose "who reacted" list is open
+  const [rxLive, setRxLive] = useState(false);
+  const [rxTick, setRxTick] = useState(0);
   const scroller = useRef(null);
   const fileRef = useRef(null);
   const activeRef = useRef(null);
@@ -124,6 +149,7 @@ export default function MessagesPage() {
         loadConvs(); refreshCounts();
       }
     } catch (e) { toast(friendlyError(e), 'error'); }
+    finally { if (activeRef.current === id) setLoadingMsgs(false); }
   }, [user.id, loadConvs, refreshCounts, toast]);
 
   useEffect(() => { loadConvs(); }, [loadConvs]);
@@ -133,6 +159,38 @@ export default function MessagesPage() {
     loadConvs();
     if (activeRef.current) loadMessages(activeRef.current);
   }), [user.id, loadConvs, loadMessages]);
+
+  // reactions on the messages of the open chat (reloaded when the set of messages or someone's reaction changes)
+  const idKey = messages.map((m) => m.id).join(',');
+  useEffect(() => {
+    if (!activeId || !idKey) { setReacts({}); return undefined; }
+    let off = false;
+    fetchReactions('message', idKey.split(','), user.id).then((r) => {
+      if (off) return;
+      setReacts(r);
+      setRxLive(reactionsAvailable('message'));
+    });
+    return () => { off = true; };
+  }, [idKey, activeId, rxTick, user.id]);
+  useEffect(() => {
+    if (!rxLive) return undefined;
+    return subscribeReactions('message', user.id, () => setRxTick((t) => t + 1));
+  }, [rxLive, user.id]);
+
+  const canReact = reactionsAvailable('message');
+  const closePicker = useCallback(() => setPicker(null), []);
+  const openPicker = (el) => {
+    const id = el?.dataset?.id;
+    const m = messages.find((x) => x.id === id);
+    if (m) setPicker({ id, el, mine: m.sender_id === user.id });
+  };
+  const press = useLongPress(openPicker); // hold a bubble to react (touch screens)
+  const reactTo = async (id, next) => {
+    const before = reacts[id];
+    setReacts((m) => ({ ...m, [id]: withMine(m[id], next) }));
+    try { await setReaction('message', id, user.id, next); }
+    catch (e) { setReacts((m) => ({ ...m, [id]: before })); toast(friendlyError(e), 'error'); }
+  };
 
   // open the conversation requested via ?with=<user id>
   useEffect(() => {
@@ -149,12 +207,20 @@ export default function MessagesPage() {
   }, [params, convs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (id) => {
-    setActiveId(id); setMessages([]); setSelected(null); setEmoji(false);
+    setActiveId(id); setMessages([]); setLoadingMsgs(true); setSelected(null); setEmoji(false); setPicker(null);
     document.body.classList.add('chat-open');
     loadMessages(id);
   };
-  const closeChat = () => { setActiveId(null); document.body.classList.remove('chat-open'); };
+  const closeChat = () => { setActiveId(null); setPicker(null); document.body.classList.remove('chat-open'); };
   useEffect(() => () => document.body.classList.remove('chat-open'), []);
+
+  // On a computer the list and a chat sit side by side, so opening Messages shows your latest conversation straight
+  // away instead of an empty pane. A phone starts on the list (a chat would cover it), and a ?with= link opens its own.
+  const sideBySide = useMediaQuery('(min-width: 701px)');
+  const waiting = !activeId && !loadError && (convs === null || Boolean(params.get('with')) || (sideBySide && convs.length > 0)); // a chat is about to show: never flash "No conversation selected"
+  useEffect(() => {
+    if (sideBySide && !activeId && convs?.length && !params.get('with')) open(convs[0].id);
+  }, [sideBySide, activeId, convs, params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // search inside message text
   useEffect(() => {
@@ -310,14 +376,24 @@ export default function MessagesPage() {
             )}
           </div>
 
-          <div className="chat-empty" id="chatEmpty">
-            <div className="chat-empty-icon"><IconChat /></div>
-            <h3>No conversation selected</h3>
-            <p>Pick a conversation or start a new message.</p>
-          </div>
+          {waiting && (
+            <div className="chat-sk" role="status" aria-label="Loading messages">
+              <div className="chat-sk-head"><i className="chat-sk-av" /><div><i className="chat-sk-line" style={{ width: 130 }} /><i className="chat-sk-line sm" style={{ width: 70 }} /></div></div>
+              <div className="chat-sk-body"><BubbleSkeleton /></div>
+              <div className="chat-sk-foot"><i className="chat-sk-pill" /></div>
+            </div>
+          )}
+          {!waiting && (
+            <div className="chat-empty" id="chatEmpty">
+              <div className="chat-empty-icon"><IconChat /></div>
+              <h3>No conversation selected</h3>
+              <p>Pick a conversation or start a new message.</p>
+            </div>
+          )}
 
           <div className="chat-messages" id="chatMessages" ref={scroller} onClick={(e) => { if (!e.target.closest('.bubble-wrap')) setSelected(null); }}>
-            {active && !messages.length && (
+            {active && loadingMsgs && !messages.length && <BubbleSkeleton />}
+            {active && !loadingMsgs && !messages.length && (
               <div className="chat-hello">
                 <Avatar profile={other} className="large-avatar" />
                 <strong>{other.full_name}</strong>
@@ -336,12 +412,19 @@ export default function MessagesPage() {
                   <div className="message-content">
                     {it.messages.map((m, pos) => (
                       <div key={m.id}>
-                        <div className={`bubble-wrap${selected === m.id ? ' selected' : ''}`} data-id={m.id}
-                          onClick={(e) => { if (e.target.closest('.msg-delete')) return; setSelected(selected === m.id ? null : m.id); }}>
+                        <div className={`bubble-wrap${selected === m.id ? ' selected' : ''}${canReact ? ' has-react' : ''}`} data-id={m.id} {...press}
+                          onClick={(e) => { if (e.target.closest('.msg-delete, .msg-react, .rx-badge')) return; setSelected(selected === m.id ? null : m.id); }}>
                           <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
                             {m.image_url && <img className="lk-chat-img" src={m.image_url} alt="Shared" loading="lazy" onClick={(e) => { e.stopPropagation(); setLightbox([m.image_url]); }} />}
                             {m.body && (m.image_url ? <div className="lk-cap">{m.body}</div> : m.body)}
                           </div>
+                          {canReact && (
+                            <button type="button" className={`msg-react${picker?.id === m.id ? ' open' : ''}`} title="React" aria-label="React to message" aria-haspopup="true"
+                              onClick={(e) => { e.stopPropagation(); if (picker?.id === m.id) setPicker(null); else openPicker(e.currentTarget.closest('.bubble-wrap')); }}>
+                              <IconMessengerSmile />
+                            </button>
+                          )}
+                          <ReactionBadge summary={reacts[m.id]} onClick={(e) => { e.stopPropagation(); setWhoFor(m.id); }} />
                           {m.sender_id === user.id && (
                             <button type="button" className="msg-delete" title="Delete message" aria-label="Delete message" onClick={() => setToDelete(m)}>{TRASH}</button>
                           )}
@@ -428,6 +511,11 @@ export default function MessagesPage() {
         </div>
       )}
 
+      {picker && (
+        <FloatingPicker anchor={picker.el} align={picker.mine ? 'end' : 'start'} value={reacts[picker.id]?.mine || null} onClose={closePicker}
+          onPick={(k) => { const id = picker.id; setPicker(null); reactTo(id, k === reacts[id]?.mine ? null : k); }} />
+      )}
+      {whoFor && <ReactionsModal kind="message" id={whoFor} onClose={() => setWhoFor(null)} />}
       {lightbox && <Lightbox images={lightbox} onClose={() => setLightbox(null)} />}
       {infoModal === 'links' && (
         <UiModal title="Shared links" onClose={() => setInfoModal(null)}>

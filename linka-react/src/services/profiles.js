@@ -58,6 +58,34 @@ export async function searchPeople(q, meId, limit = 20) {
   return data;
 }
 
+/**
+ * People for the search-as-you-type dropdown: names or usernames that START with what was typed
+ * (or any word of the name does, so "ogale" finds "Darcy Ogale") come first, then names that merely contain it.
+ */
+export async function suggestPeople(q, meId, limit = 7) {
+  const term = q.trim().replace(/^@/, '').replace(/[%,()*\\"]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!term) return [];
+  const base = () => supabase.from('profiles').select(MINI).eq('searchable', true).neq('id', meId);
+
+  const first = await base()
+    .or(`full_name.ilike.${term}%,full_name.ilike.% ${term}%,username.ilike.${term}%`)
+    .order('full_name', { ascending: true })
+    .limit(limit);
+  if (first.error) throw first.error;
+  const found = first.data || [];
+  if (found.length >= limit) return found;
+
+  const have = found.map((p) => p.id).join(',');
+  let more = base()
+    .or(`full_name.ilike.%${term}%,username.ilike.%${term}%`)
+    .order('full_name', { ascending: true })
+    .limit(limit - found.length);
+  if (have) more = more.not('id', 'in', `(${have})`);
+  const second = await more;
+  if (second.error) throw second.error;
+  return [...found, ...(second.data || [])];
+}
+
 /** Posts count visible to me for a given author. */
 export async function postCount(authorId) {
   const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', authorId);

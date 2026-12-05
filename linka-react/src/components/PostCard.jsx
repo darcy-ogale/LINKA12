@@ -10,16 +10,24 @@ import RichText from './RichText';
 import Comments from './Comments';
 import UiModal from './UiModal';
 import PostEditor from './PostEditor';
+import SharePostModal from './SharePostModal';
+import SharedEmbed from './SharedEmbed';
+import AudienceIcon from './AudienceIcon';
 import { timeAgo, plural, friendlyError } from '../lib/format';
 
-const AUD = { public: '🌎', connections: '👥', me: '🔒' };
 
-function burstHearts(el) {
+/** The thumbs-up (Facebook's Like): an outline, and a solid one for a post you liked. */
+const THUMB = 'M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z';
+const THUMB_ON = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
+const Thumb = ({ on }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={on ? THUMB_ON : THUMB} /></svg>;
+
+/** Little thumbs-up icons (plain blue, like the Like button, not the reaction pictures) float up when you like a post. */
+function burstLikes(el) {
   const r = el.getBoundingClientRect();
   for (let i = 0; i < 5; i += 1) {
     const h = document.createElement('span');
     h.className = 'lk-heart';
-    h.textContent = '♥';
+    h.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${THUMB_ON}"/></svg>`;
     h.style.left = `${r.left + r.width / 2}px`;
     h.style.top = `${r.top}px`;
     h.style.setProperty('--dx', `${Math.random() * 80 - 40}px`);
@@ -40,6 +48,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
   const [post, setPost] = useState(initial);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [busy, setBusy] = useState(false);
   const mine = post.author_id === user.id;
@@ -49,7 +58,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
     if (busy) return;
     const on = !post.liked;
     patch({ liked: on, likeCount: Math.max(0, post.likeCount + (on ? 1 : -1)) });
-    if (on) burstHearts(e.currentTarget);
+    if (on) burstLikes(e.currentTarget);
     setBusy(true);
     try { await setLike(user.id, post.id, on); } catch (err) {
       patch({ liked: !on, likeCount: Math.max(0, post.likeCount) });
@@ -64,13 +73,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
   };
 
   const link = `${window.location.origin}/post/${post.id}`;
-  const share = async () => {
-    setMenu(false);
-    try {
-      if (navigator.share) await navigator.share({ title: 'LINKA post', url: link });
-      else { await navigator.clipboard.writeText(link); toast('Link copied'); }
-    } catch (err) { if (err?.name !== 'AbortError') toast('Could not share this post', 'error'); }
-  };
+  const share = () => { setMenu(false); setSharing(true); };
   const copy = async () => {
     setMenu(false);
     try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { toast('Could not copy the link', 'error'); }
@@ -91,7 +94,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
   const actions = (
     <div className="post-actions">
       <button type="button" className={`like-btn${post.liked ? ' liked' : ''}`} onClick={toggleLike} aria-pressed={post.liked}>
-        <span>{post.liked ? '♥' : '♡'}</span> {post.liked ? 'Liked' : 'Like'}
+        <span className="lk-likeico"><Thumb on={post.liked} /></span> {post.liked ? 'Liked' : 'Like'}
       </button>
       <button type="button" onClick={() => setShowComments((s) => !s)}><span>○</span> Comment</button>
       <button type="button" onClick={share}><span>↗</span> Share</button>
@@ -100,10 +103,19 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
 
   const stats = (
     <div className="post-stats">
-      <span><span className="reaction-icons">♥</span> <span className="like-count">{post.likeCount}</span></span>
-      <span><button type="button" className="lk-link-reset" style={{ background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }} onClick={() => setShowComments((s) => !s)}>{plural(post.commentCount, 'comment')}</button></span>
+      <span><span className="reaction-icons"><Thumb on /></span> <span className="like-count">{post.likeCount}</span></span>
+      <span><button type="button" className="lk-link-reset" style={{ background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }} onClick={() => setShowComments((s) => !s)}>{plural(post.commentCount, 'comment')}</button>{post.shareCount > 0 && <> · {plural(post.shareCount, 'share')}</>}</span>
     </div>
   );
+
+  // "Darcy shared Marcus's post" + the boxed original, like Facebook
+  const sharedBy = post.is_share && (
+    <span className="sh-line"> shared {post.shared
+      ? <><Link to={`/u/${post.shared.author.username}`}>{post.shared.author.full_name}</Link>’s</>
+      : 'a'} post</span>
+  );
+  const embed = post.is_share && <SharedEmbed original={post.shared} />;
+  const shareModal = sharing && <SharePostModal post={post} onClose={() => setSharing(false)} />;
 
   const body = post.body && <p className={variant === 'profile' ? 'post-text' : undefined}><RichText text={post.body} /></p>;
   const metaTail = `${post.edited_at ? ' · Edited' : ''}`;
@@ -129,17 +141,18 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
         <div className="fb-phead">
           <Link to={`/u/${a.username}`}><AvatarImg profile={a} /></Link>
           <div style={{ flex: 1 }}>
-            <b><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link></b>
+            <b><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</b>
             <small>{when}{metaTail}{extras && ` · ${extras}`}</small>
           </div>
           <button type="button" className="more-button" aria-label="Post options" onClick={() => setMenu(true)}>•••</button>
         </div>
         {body}
+        {embed}
         <Gallery images={post.images} />
         {stats}
         {actions}
         <Comments post={post} onCount={onCount} showList={showComments} />
-        {menuModal}{editor}
+        {menuModal}{editor}{shareModal}
       </article>
     );
   }
@@ -151,18 +164,19 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
           <div className="post-user">
             <Avatar profile={a} className="post-author-avatar" />
             <div>
-              <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link></strong>
-              <div className="post-time">{when}{metaTail} · {AUD[post.audience]}{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>
+              <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</strong>
+              <div className="post-time">{when}{metaTail} · <AudienceIcon kind={post.audience} size={12} />{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>
             </div>
           </div>
           <button type="button" className="post-more" aria-label="Post options" onClick={() => setMenu(true)}>•••</button>
         </div>
         {body}
+        {embed}
         <Gallery images={post.images} />
         {stats}
         {actions}
         <Comments post={post} onCount={onCount} showList={showComments} />
-        {menuModal}{editor}
+        {menuModal}{editor}{shareModal}
       </article>
     );
   }
@@ -173,18 +187,19 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
         <div className="post-user">
           <Link to={`/u/${a.username}`} className="avatar" style={{ display: "block" }}><AvatarImg profile={a} /></Link>
           <div>
-            <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link></strong>
-            <div className="post-meta">@{a.username} · {when}{metaTail} · {AUD[post.audience]}{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>
+            <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</strong>
+            <div className="post-meta">@{a.username} · {when}{metaTail} · <AudienceIcon kind={post.audience} size={12} />{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>
           </div>
         </div>
         <button type="button" className="more-button" aria-label="Post options" onClick={() => setMenu(true)}>•••</button>
       </div>
       {post.body && <div className="post-content"><p><RichText text={post.body} /></p></div>}
-      <Gallery images={post.images} />
+      {embed}
+        <Gallery images={post.images} />
       {stats}
       {actions}
       <Comments post={post} onCount={onCount} showList={showComments} />
-      {menuModal}{editor}
+      {menuModal}{editor}{shareModal}
     </article>
   );
 }

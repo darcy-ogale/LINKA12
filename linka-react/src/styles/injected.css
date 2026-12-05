@@ -4,7 +4,7 @@
   .lk-pop button:hover{background:#f0f6ff}
   .lk-comment{display:flex;gap:10px;padding:8px 18px 4px;animation:lkc .3s ease both}
   .lk-comment img{width:32px;height:32px;border-radius:50%;object-fit:cover}
-  .lk-comment div{background:#f0f4fa;border-radius:16px;padding:8px 13px;font-size:14px}
+  .lk-comment .lk-bub{background:#f0f4fa;border-radius:16px;padding:8px 13px;font-size:14px}
   .lk-comment b{display:block;font-size:13px}
   @keyframes lkc{from{opacity:0;transform:translateY(8px)}}
   .lk-attach{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -29,7 +29,7 @@
   #lk-lb .lb-c{position:absolute;bottom:18px;color:#fff;font-size:13px;opacity:.8}
   .lk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f4}.lk-row:last-child{border:0}
   body.dark .lk-pop{background:#172033;border-color:#253149}body.dark .lk-pop button{color:#f8fafc}body.dark .lk-pop button:hover{background:#1f2c45}
-  body.dark .lk-comment div{background:#1b2740;color:#f8fafc}.sy-aud{border:0;background:transparent;cursor:pointer;font:inherit;padding:0 3px;border-radius:5px}.sy-aud:hover{background:rgba(37,133,255,.14)}
+  body.dark .lk-comment .lk-bub{background:#1b2740;color:#f8fafc}.sy-aud{border:0;background:transparent;cursor:pointer;font:inherit;padding:0 3px;border-radius:5px}.sy-aud:hover{background:rgba(37,133,255,.14)}
   .post-card .lk-gallery{margin:10px 0 4px}
   .lk-composer{width:min(520px,100%)!important;border:1px solid #dfe5ed!important;border-radius:20px!important;box-shadow:0 25px 70px rgba(0,0,0,.25)!important;overflow:hidden!important}
   .lk-composer .ui-head{padding:20px 20px 17px;min-height:32px;border-bottom:1px solid #dfe5ed;box-sizing:content-box}

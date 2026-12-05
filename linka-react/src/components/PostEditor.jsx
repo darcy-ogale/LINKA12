@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { updatePost } from '../services/posts';
 import UiModal from './UiModal';
+import AudiencePicker from './AudiencePicker';
 import { friendlyError } from '../lib/format';
 
 /** Edit the text / audience of one of your own posts. */
@@ -11,7 +12,7 @@ export default function PostEditor({ post, onClose, onSaved }) {
   const [audience, setAudience] = useState(post.audience);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const canEmpty = post.images?.length > 0;
+  const canEmpty = post.images?.length > 0 || post.is_share; // a shared post may have no caption
 
   const save = async () => {
     if (!body.trim() && !canEmpty) { setErr('A post needs some text or a photo.'); return; }
@@ -32,11 +33,7 @@ export default function PostEditor({ post, onClose, onSaved }) {
         {!post.community && (
           <div className="ui-field">
             <label htmlFor="edit-post-aud">Audience</label>
-            <select id="edit-post-aud" value={audience} onChange={(e) => setAudience(e.target.value)}>
-              <option value="public">🌎 Public</option>
-              <option value="connections">👥 Connections</option>
-              <option value="me">🔒 Only me</option>
-            </select>
+            <AudiencePicker id="edit-post-aud" variant="block" value={audience} onChange={setAudience} />
           </div>
         )}
         {err && <p className="lk-field-err" role="alert">{err}</p>}

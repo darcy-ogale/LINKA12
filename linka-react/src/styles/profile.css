@@ -900,6 +900,11 @@ svg {
     -webkit-user-drag: none;
 }
 
+/* a friend with no photo: the blue initial fills the same rounded square, not a circle */
+.friend-avatar .lk-initial {
+    border-radius: 0;
+}
+
 .friend strong {
     display: block;
 
@@ -950,6 +955,42 @@ svg {
 
     object-fit: cover;
 }
+
+/* thumbnails are buttons: open the photo viewer */
+button.photo {
+    display: block;
+
+    width: 100%;
+    padding: 0;
+
+    border: 0;
+}
+
+button.photo:focus-visible,
+.cover-open:focus-visible,
+.profile-avatar.viewable:focus-visible {
+    outline: 3px solid #4f8cff;
+    outline-offset: 2px;
+}
+
+/* the whole cover opens the viewer; "Edit cover" sits on top of it (later in the DOM) */
+.cover-open {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+
+    cursor: pointer;
+}
+
+.cover-open:focus-visible { outline-offset: -4px; }
+
+.profile-avatar.viewable { cursor: pointer; }
 
 .photo-one {
     background:
@@ -1830,6 +1871,11 @@ svg {
         order: 1;
     }
 
+    /* Details / Friends / About cards sit in the page flow, above the posts, like Facebook */
+    .profile-feed > .profile-card {
+        margin-bottom: 12px;
+    }
+
     .profile-card {
         width: 100%;
 
@@ -1930,16 +1976,34 @@ svg {
 
     /* ---------- FRIENDS ---------- */
 
+    /* Compact tiles: four to a row, each as wide as its column, so one or two
+       friends sit at the left instead of floating in the middle of a wide card */
     .friends-grid {
         grid-template-columns:
-            repeat(3, 1fr);
+            repeat(4, minmax(0, 1fr));
 
-        gap: 12px 8px;
+        gap: 12px 10px;
+    }
+
+    .friend {
+        text-align: left;
     }
 
     .friend-avatar {
-        width: 58px;
-        height: 58px;
+        width: 100%;
+        height: auto;
+
+        aspect-ratio: 1;
+
+        margin: 0 0 5px;
+
+        border-radius: 10px;
+
+        font-size: 22px;
+    }
+
+    .friend strong {
+        font-size: 11px;
     }
 
 
@@ -2157,12 +2221,7 @@ svg {
     }
 
     .friends-grid {
-        gap: 10px 5px;
-    }
-
-    .friend-avatar {
-        width: 52px;
-        height: 52px;
+        gap: 12px 8px;
     }
 }
 

@@ -9,7 +9,7 @@ import { EmptyState, Loading, ErrorBox } from '../components/EmptyState';
 import { IconPalette, IconGamepad, IconMusic, IconPeople } from '../components/Icons';
 import { trendingHashtags, fetchPosts } from '../services/posts';
 import { searchPeople } from '../services/profiles';
-import { suggestedPeople, sendRequest } from '../services/connections';
+import { suggestedPeople, sendRequest, listBlocked } from '../services/connections';
 import { fetchCommunities } from '../services/communities';
 import { friendlyError, plural } from '../lib/format';
 
@@ -30,8 +30,11 @@ export default function Explore() {
     setState(null); setError(null);
     try {
       if (q) {
-        const [people, posts] = await Promise.all([searchPeople(q, user.id), fetchPosts(user.id, { search: q })]);
-        setState({ search: true, people, posts });
+        const [people, posts, blocked] = await Promise.all([
+          searchPeople(q, user.id), fetchPosts(user.id, { search: q }),
+          listBlocked(user.id).then((rows) => new Set(rows.map((r) => r.blocked_id))).catch(() => new Set()),
+        ]);
+        setState({ search: true, people: people.filter((p) => !blocked.has(p.id)), posts });
       } else {
         const [tags, people, communities] = await Promise.all([trendingHashtags(8), suggestedPeople(12), fetchCommunities()]);
         setState({ search: false, tags, people, communities });

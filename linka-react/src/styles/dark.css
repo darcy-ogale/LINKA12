@@ -119,7 +119,7 @@ body.dark .fb-btn.pri.lk-done{background:#1d3a2b;color:#4ade80}
 body.dark .lk-tag,body.dark .post a.lk-tag,body.dark .lk-comment-form button{color:#6aa9ff}
 body.dark .lk-comment-form input,body.dark .comment-area input{background:#3a3b3c;color:#e4e6eb;border-color:transparent}
 body.dark .comment-area input:focus,body.dark .lk-comment-form input:focus{background:#3a3b3c;border-color:#35557f}
-body.dark .lk-comment div,body.dark .lk-comment-body{background:#3a3b3c;color:#e4e6eb}
+body.dark .lk-comment .lk-bub,body.dark .lk-comment-body{background:#3a3b3c;color:#e4e6eb}
 body.dark .lk-comment small,body.dark .lk-comment time{color:#a8abb0}
 body.dark .lk-comment-x:hover{color:#ff7b72}
 body.dark .lk-gallery{background:#2d2e2f}

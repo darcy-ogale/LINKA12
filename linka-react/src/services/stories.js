@@ -6,6 +6,71 @@ export const REACTIONS = ['like', 'heart', 'care', 'haha', 'wow', 'sad', 'mad'];
 export const REACTION_LABELS = { like: 'Like', heart: 'Love', care: 'Care', haha: 'Haha', wow: 'Wow', sad: 'Sad', mad: 'Angry' };
 
 /**
+ * Facebook-style spamming: one person can send up to this many reactions to a story IN TOTAL (not per kind).
+ * Past that, a new kind takes the place of the one they sent longest ago, so the total stays at this number.
+ * The database enforces it too (supabase/story-reactions.sql).
+ */
+export const MAX_STORY_REACTIONS = 5;
+
+/**
+ * Sending more than one reaction needs supabase/story-reactions.sql (`amount` and `tapped_at` columns). Until it
+ * has been run a story keeps taking one reaction per person: the first time the database says a column is
+ * missing we step down for the session (no `tapped_at`: kinds are ranked by when they were first sent; no
+ * `amount`: one reaction per person).
+ */
+let multi = true;
+let ordered = true;
+export const storyReactionsMulti = () => multi;
+const missingCol = (e) => Boolean(e) && (e.code === '42703' || e.code === 'PGRST204' || /column|schema cache/i.test(e.message || ''));
+
+/** Run a story_reactions query built from a column list, with `amount` / `tapped_at` when the database has them. */
+async function withAmount(build) {
+  for (;;) {
+    // decided from what THIS request asked for: two requests can be in flight and fail for the same missing column
+    const askedAmount = multi;
+    const askedOrder = multi && ordered;
+    const cols = ['story_id, user_id, reaction', askedAmount && 'amount', askedOrder && 'tapped_at', 'created_at'].filter(Boolean).join(', ');
+    const res = await build(cols);
+    if (!(res.error && missingCol(res.error))) return res;
+    if (askedOrder && /tapped_at/.test(res.error.message || '')) ordered = false;
+    else if (askedAmount) { multi = false; ordered = false; }
+    else return res;
+  }
+}
+
+/** How many reactions in total a { reaction: times } map holds. */
+export const storyReactionTotal = (c) => Object.values(c || {}).reduce((a, b) => a + b, 0);
+
+/** The kinds a person sent to one story, oldest first (by when each was last sent). */
+function recency(rows) {
+  return [...rows]
+    .sort((a, b) => String(a.tapped_at || a.created_at || '').localeCompare(String(b.tapped_at || b.created_at || '')) || REACTIONS.indexOf(a.reaction) - REACTIONS.indexOf(b.reaction))
+    .map((r) => r.reaction);
+}
+
+/**
+ * One more tap of `key`. `counts` is { reaction: times } and `order` the kinds oldest-sent first.
+ * Under the limit the tap simply adds one. At the limit the kind sent longest ago (never `key` itself) gives
+ * one up, so 3 Haha + 2 Love, then a Sad, becomes 3 Haha + 1 Love + 1 Sad. Returns { next, order }.
+ */
+export function tapStoryReaction(counts, order, key) {
+  const next = {};
+  for (const k of REACTIONS) if (counts[k] > 0) next[k] = counts[k];
+  const known = order.filter((k) => next[k]);
+  const others = [...known, ...REACTIONS.filter((k) => next[k] && !known.includes(k))].filter((k) => k !== key);
+  next[key] ||= 0;
+  while (storyReactionTotal(next) >= MAX_STORY_REACTIONS) {
+    const victim = others.find((k) => next[k] > 0);
+    if (!victim) break;
+    next[victim] -= 1;
+  }
+  if (storyReactionTotal(next) < MAX_STORY_REACTIONS) next[key] += 1;
+  next[key] = Math.min(next[key], MAX_STORY_REACTIONS);
+  for (const k of Object.keys(next)) if (next[k] <= 0) delete next[k];
+  return { next, order: [...others.filter((k) => next[k]), ...(next[key] ? [key] : [])] };
+}
+
+/**
  * Active (non-expired) stories from you and your connections, grouped by author.
  * Returns [{ author, stories:[...], allSeen }] with your own group first.
  */
@@ -21,16 +86,18 @@ export async function fetchStoryGroups(meId) {
   const ids = data.map((s) => s.id);
   const [views, reacts] = await Promise.all([
     supabase.from('story_views').select('story_id').eq('viewer_id', meId).in('story_id', ids),
-    supabase.from('story_reactions').select('story_id, reaction').eq('user_id', meId).in('story_id', ids),
+    withAmount((cols) => supabase.from('story_reactions').select(cols).eq('user_id', meId).in('story_id', ids)),
   ]);
   if (views.error) throw views.error;
   if (reacts.error) throw reacts.error;
   const seen = new Set(views.data.map((v) => v.story_id));
-  const mine = Object.fromEntries(reacts.data.map((r) => [r.story_id, r.reaction]));
+  const mine = {}; // story id -> { reaction: how many times I sent it }
+  const rows = {}; // story id -> my reaction rows
+  for (const r of reacts.data) { (mine[r.story_id] ||= {})[r.reaction] = r.amount ?? 1; (rows[r.story_id] ||= []).push(r); }
 
   const groups = new Map();
   for (const s of data) {
-    const story = { ...s, seen: seen.has(s.id) || s.author_id === meId, myReaction: mine[s.id] || null };
+    const story = { ...s, seen: seen.has(s.id) || s.author_id === meId, myReactions: mine[s.id] || {}, myOrder: recency(rows[s.id] || []) };
     if (!groups.has(s.author_id)) groups.set(s.author_id, { author: s.author, stories: [] });
     groups.get(s.author_id).stories.push(story);
   }
@@ -108,33 +175,78 @@ export async function markViewed(meId, storyId) {
   if (error && error.code !== '23505') throw error;
 }
 
-export async function setReaction(meId, storyId, reaction) {
-  if (!reaction) {
-    const { error } = await supabase.from('story_reactions').delete().eq('story_id', storyId).eq('user_id', meId);
+/**
+ * Make my reactions on a story `next` ({ reaction: times }), writing only what changed from `prev`.
+ * `order` is the kinds oldest-sent first; it decides each kind's `tapped_at`.
+ * Taking everything back (Undo) removes the rows.
+ */
+export async function saveStoryReactions(meId, storyId, next, prev = {}, order = []) {
+  const table = () => supabase.from('story_reactions');
+  if (!multi) {
+    // one reaction per person
+    const key = Object.keys(next).find((k) => next[k] > 0);
+    const q = key
+      ? table().upsert({ story_id: storyId, user_id: meId, reaction: key }, { onConflict: 'story_id,user_id' })
+      : table().delete().eq('story_id', storyId).eq('user_id', meId);
+    const { error } = await q;
     if (error) throw error;
     return;
   }
-  const { error } = await supabase.from('story_reactions').upsert({ story_id: storyId, user_id: meId, reaction }, { onConflict: 'story_id,user_id' });
-  if (error) throw error;
+  const want = (k) => Math.min(MAX_STORY_REACTIONS, next[k] || 0);
+  const changed = REACTIONS.filter((k) => want(k) !== (prev[k] || 0));
+  const fewer = changed.filter((k) => want(k) < (prev[k] || 0));
+  const more = changed.filter((k) => !fewer.includes(k)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  // Taking away first: the database never lets the total go past MAX_STORY_REACTIONS, not even for a moment.
+  const t0 = Date.now();
+  for (const key of [...fewer, ...more]) {
+    const n = want(key);
+    let q;
+    if (!n) q = table().delete().eq('story_id', storyId).eq('user_id', meId).eq('reaction', key);
+    else {
+      const row = { story_id: storyId, user_id: meId, reaction: key, amount: n };
+      if (ordered && more.includes(key)) row.tapped_at = new Date(t0 + more.indexOf(key)).toISOString(); // this one is the newest
+      q = table().upsert(row, { onConflict: 'story_id,user_id,reaction' });
+    }
+    const { error } = await q;
+    if (error) throw error;
+  }
 }
 
-/** Who viewed / reacted to one of your stories. */
+/** How many people viewed one of your stories. */
 export async function fetchStoryStats(storyId) {
-  const [v, r] = await Promise.all([
-    supabase.from('story_views').select('viewer_id', { count: 'exact', head: true }).eq('story_id', storyId),
-    supabase.from('story_reactions').select('reaction').eq('story_id', storyId),
-  ]);
-  return { views: v.count || 0, reactions: r.data?.length || 0 };
+  const v = await supabase.from('story_views').select('viewer_id', { count: 'exact', head: true }).eq('story_id', storyId);
+  return { views: v.count || 0 };
 }
 
-/** Real viewers of one of your stories, with the reaction each left (if any). */
+const solidKind = (list) => {
+  if (!list?.length) return null;
+  if (!multi) return list[0].reaction; // one reaction per person: that one is the whole reaction
+  return list.length === 1 && list[0].amount >= MAX_STORY_REACTIONS ? list[0].reaction : null;
+};
+
+/**
+ * Real viewers of one of your stories, with the reactions each left (if any).
+ * `solid` is the kind to show as a small badge on their picture: only when ALL of their reactions are that one
+ * kind (5 Love). A mix (4 Love + 1 Like) is not solid, so it gets no badge.
+ */
 export async function fetchStoryViewers(storyId) {
   const [v, r] = await Promise.all([
     supabase.from('story_views').select(`viewer_id, viewed_at, viewer:profiles!story_views_viewer_id_fkey(${MINI})`).eq('story_id', storyId).order('viewed_at', { ascending: false }),
-    supabase.from('story_reactions').select('user_id, reaction').eq('story_id', storyId),
+    withAmount((cols) => supabase.from('story_reactions').select(cols).eq('story_id', storyId)),
   ]);
   if (v.error) throw v.error;
   if (r.error) throw r.error;
-  const react = Object.fromEntries((r.data || []).map((x) => [x.user_id, x.reaction]));
-  return v.data.map((x) => ({ ...x, reaction: react[x.viewer_id] || null }));
+  const rows = {}; // viewer id -> their reaction rows
+  for (const x of r.data || []) (rows[x.user_id] ||= []).push(x);
+  const react = {}; // viewer id -> [{ reaction, amount }] (most sent first), at most MAX_STORY_REACTIONS in all
+  for (const [who, list] of Object.entries(rows)) {
+    let room = MAX_STORY_REACTIONS; // rows from before the limit existed: keep the newest ones that fit
+    const keep = [];
+    for (const k of recency(list).reverse()) {
+      const amount = Math.min(room, list.find((x) => x.reaction === k).amount ?? 1);
+      if (amount > 0) { keep.push({ reaction: k, amount }); room -= amount; }
+    }
+    react[who] = keep.sort((a, b) => b.amount - a.amount || REACTIONS.indexOf(a.reaction) - REACTIONS.indexOf(b.reaction));
+  }
+  return v.data.map((x) => ({ ...x, reactions: react[x.viewer_id] || [], solid: solidKind(react[x.viewer_id]) }));
 }

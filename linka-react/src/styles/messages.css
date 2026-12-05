@@ -1778,6 +1778,134 @@ svg {
     display: none;
 }
 
+/* the chat while it loads: grey shimmering shapes where the person and the messages will be */
+.chat-sk {
+    flex: 1;
+    min-height: 0;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-sk-head {
+    height: 72px;
+    flex: none;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 0 22px;
+
+    border-bottom: 1px solid var(--border, #e7ebf2);
+}
+
+.chat-sk-head > div {
+    display: grid;
+    gap: 7px;
+}
+
+.chat-sk-body {
+    flex: 1;
+    min-height: 0;
+
+    overflow: hidden;
+
+    padding: 28px 7%;
+}
+
+.chat-sk-foot {
+    flex: none;
+
+    padding: 14px 22px 18px;
+}
+
+.chat-sk-rows {
+    display: grid;
+    gap: 14px;
+}
+
+.chat-sk-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.chat-sk-row.r {
+    justify-content: flex-end;
+}
+
+.chat-sk-av,
+.chat-sk-bub,
+.chat-sk-line,
+.chat-sk-pill {
+    display: block;
+    flex: none;
+
+    background: linear-gradient(90deg, #eceff4 25%, #f6f8fb 37%, #eceff4 63%);
+    background-size: 400% 100%;
+
+    animation: chat-sk-shimmer 1.4s ease infinite;
+}
+
+.chat-sk-av {
+    width: 44px;
+    height: 44px;
+
+    border-radius: 50%;
+}
+
+.chat-sk-av.sm {
+    width: 30px;
+    height: 30px;
+}
+
+.chat-sk-bub {
+    height: 38px;
+    max-width: 70%;
+
+    border-radius: 18px;
+}
+
+.chat-sk-line {
+    height: 12px;
+
+    border-radius: 6px;
+}
+
+.chat-sk-line.sm {
+    height: 9px;
+}
+
+.chat-sk-pill {
+    width: 100%;
+    height: 44px;
+
+    border-radius: 22px;
+}
+
+@keyframes chat-sk-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+body.dark .chat-sk-head { border-color: #3e4042; }
+
+body.dark .chat-sk-av,
+body.dark .chat-sk-bub,
+body.dark .chat-sk-line,
+body.dark .chat-sk-pill {
+    background-image: linear-gradient(90deg, #2a2b2d 25%, #353638 37%, #2a2b2d 63%);
+    background-size: 400% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-sk-av,
+    .chat-sk-bub,
+    .chat-sk-line,
+    .chat-sk-pill { animation: none; }
+}
+
 /* first message of a brand-new conversation */
 .chat-hello {
     display: flex;
