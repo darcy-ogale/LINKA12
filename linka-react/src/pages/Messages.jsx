@@ -10,6 +10,8 @@ import Avatar from '../components/Avatar';
 import { Lightbox } from '../components/Gallery';
 import UiModal from '../components/UiModal';
 import { ReactionBadge, FloatingPicker, ReactionsModal, useLongPress, useReactionStyles } from '../components/Reactions';
+import CallCard from '../components/CallCard';
+import { parseCallLine } from '../lib/callLine';
 import { IconSearch, IconBack, IconBlock, IconChat, IconCompose, IconSend, IconCamera, IconMessengerSmile, IconPhone, IconVideo } from '../components/Icons';
 import {
   fetchConversations, fetchMessages, sendMessage, deleteMessage, markRead, openConversation, searchMessages, subscribeMessages, joinTyping,
@@ -295,7 +297,7 @@ export default function MessagesPage() {
 
   const preview = (c) => {
     if (!c.last) return 'No messages yet';
-    const t = c.last.body || '📷 Photo';
+    const t = parseCallLine(c.last.body)?.preview || c.last.body || '📷 Photo';
     return (c.last.sender_id === user.id ? 'You: ' : '') + t;
   };
 
@@ -412,6 +414,10 @@ export default function MessagesPage() {
                   <div className="message-content">
                     {it.messages.map((m, pos) => (
                       <div key={m.id}>
+                        {parseCallLine(m.body) ? (
+                          <CallCard call={parseCallLine(m.body)} mine={m.sender_id === user.id} name={other.full_name.split(' ')[0]} busy={inCall}
+                            onCallBack={() => startCall(other, activeId, parseCallLine(m.body).kind)} />
+                        ) : (
                         <div className={`bubble-wrap${selected === m.id ? ' selected' : ''}${canReact ? ' has-react' : ''}`} data-id={m.id} {...press}
                           onClick={(e) => { if (e.target.closest('.msg-delete, .msg-react, .rx-badge')) return; setSelected(selected === m.id ? null : m.id); }}>
                           <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
@@ -429,6 +435,7 @@ export default function MessagesPage() {
                             <button type="button" className="msg-delete" title="Delete message" aria-label="Delete message" onClick={() => setToDelete(m)}>{TRASH}</button>
                           )}
                         </div>
+                        )}
                         {pos === seenIdx && pos !== lastIdx && <div className="seen-row" title="Seen">{seenAvatar}</div>}
                       </div>
                     ))}

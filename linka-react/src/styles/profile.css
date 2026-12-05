@@ -1128,10 +1128,30 @@ button.photo:focus-visible,
    POSTS
 ========================================================= */
 
+/* the post box is the Home one: same card, same type sizes, same action bar */
 .post-card {
-    padding: 17px;
+    padding: 20px;
 
-    margin-bottom: 15px;
+    margin-bottom: 18px;
+
+    background: rgba(255, 255, 255, .94);
+
+    border-color: rgba(18, 100, 232, .07);
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 1px 2px rgba(18, 67, 130, .05),
+        0 8px 24px rgba(18, 67, 130, .06);
+
+    letter-spacing: -.08px;
+
+    /* Home's blue (the Liked thumb, links, hover) */
+    --blue: #1264e8;
+}
+
+body:not(.dark) .post-card {
+    color: #111827;
 }
 
 .post-header {
@@ -1145,39 +1165,53 @@ button.photo:focus-visible,
     display: flex;
     align-items: center;
 
-    gap: 9px;
+    gap: 11px;
+}
+
+.post-user .avatar {
+    font-size: 11px;
 }
 
 .post-user strong {
-    font-size: 12px;
+    display: block;
+
+    font-size: 13px;
 }
 
 .post-time {
-    margin-top: 2px;
+    margin-top: 3px;
 
-    color: #929baa;
+    color: #98a2b3;
 
-    font-size: 9px;
+    font-size: 10px;
 }
 
 .post-more {
     background: transparent;
 
-    color: #8b95a4;
+    color: #98a2b3;
 
-    font-weight: 800;
+    letter-spacing: 2px;
 
-    letter-spacing: 1px;
+    padding: 8px;
+
+    border-radius: 8px;
+}
+
+.post-more:hover {
+    background: #f4f6f8;
 }
 
 .post-text {
-    margin: 14px 0;
+    margin: 0;
 
-    color: #354052;
+    padding: 16px 2px;
+
+    color: #344054;
 
     font-size: 13px;
 
-    line-height: 1.6;
+    line-height: 1.7;
 }
 
 
@@ -1314,7 +1348,7 @@ button.photo:focus-visible,
 
     border-radius: 50%;
 
-    background: var(--blue);
+    background: #1264e8;
 
     color: white;
 
@@ -1323,11 +1357,17 @@ button.photo:focus-visible,
     font-size: 10px;
 }
 
+/* the page styles every bare <svg> as an outline icon; the thumbs-up are solid shapes */
+.post-stats .reaction-icons svg,
+.post-actions button .lk-likeico svg {
+    stroke: none;
+}
+
 .post-actions {
     display: flex;
 
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid #edf1f7;
+    border-bottom: 1px solid #edf1f7;
 
     padding: 5px 0;
 }
@@ -1335,29 +1375,35 @@ button.photo:focus-visible,
 .post-actions button {
     flex: 1;
 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+
     background: transparent;
 
     color: #667085;
 
     height: 39px;
 
-    border-radius: 9px;
+    border-radius: 10px;
 
-    font-size: 11px;
+    font-size: 12px;
 
-    font-weight: 600;
+    font-weight: 700;
 
     transition: var(--transition);
 }
 
 .post-actions button:hover {
-    background: #f4f7fb;
+    background: #eef4ff;
 
     color: var(--blue);
 }
 
 .post-actions button span {
-    font-size: 17px;
+    font-size: 18px;
+    line-height: 1;
 
     margin-right: 5px;
 }
@@ -1927,28 +1973,14 @@ button.photo:focus-visible,
     /* ---------- POSTS ---------- */
 
     .post-card {
-        padding: 14px;
-
-        border-radius: 13px;
+        padding: 15px 13px;
 
         margin-bottom: 12px;
     }
 
     .post-user .avatar {
-        width: 38px;
-        height: 38px;
-    }
-
-    .post-user strong {
-        font-size: 11px;
-    }
-
-    .post-text {
-        font-size: 12px;
-
-        margin:
-            12px
-            0;
+        width: 42px;
+        height: 42px;
     }
 
     .post-image {
@@ -1969,10 +2001,6 @@ button.photo:focus-visible,
         font-size: 9px;
     }
 
-    .post-actions button {
-        font-size: 10px;
-    }
-
 
     /* ---------- FRIENDS ---------- */
 
@@ -1986,7 +2014,7 @@ button.photo:focus-visible,
     }
 
     .friend {
-        text-align: left;
+        text-align: center;
     }
 
     .friend-avatar {
@@ -2249,4 +2277,11 @@ button.photo:focus-visible,
 /* liked button stays clickable so the like can be undone */
 .post-actions button.like-btn.liked {
     cursor: pointer;
+}
+
+/* very narrow phones: the post text is a size smaller, as on Home */
+@media (max-width: 380px) {
+    .post-text {
+        font-size: 12px;
+    }
 }

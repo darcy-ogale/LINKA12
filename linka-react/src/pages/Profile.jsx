@@ -329,12 +329,7 @@ export default function ProfilePage() {
           )}
 
           <div className="profile-feed">
-            {phone && tab === 'posts' && (
-              <>
-                {aboutCard('Details', aboutItems)}
-                {friendsCard(() => setTab('friends'))}
-              </>
-            )}
+            {/* on a phone About and Friends are tabs, so the Posts tab shows only the posts */}
             {phone && tab === 'about' && aboutCard('About', aboutTabItems)}
             {phone && tab === 'friends' && friendsTab}
             {mine && !['photos', 'about', 'friends'].includes(tab) && (
@@ -367,7 +362,6 @@ export default function ProfilePage() {
                 mine={mine}
                 firstName={profile.full_name.split(' ')[0]}
                 onOpen={(scope, start) => setViewer({ scope, start })}
-                onAdd={() => setComposer({ autoPhoto: true })}
               />
             )}
             {tab === 'likes' && mine && <StaticList load={() => fetchLikedPosts(user.id)} empty="Posts you like will appear here." />}

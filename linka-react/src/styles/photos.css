@@ -59,24 +59,7 @@
     box-shadow: 0 1px 4px rgba(25, 48, 88, .14);
 }
 
-.pg-add {
-    min-height: 34px;
-    padding: 0 14px;
-
-    border: 0;
-    border-radius: 999px;
-    background: var(--gradient, linear-gradient(135deg, #2563eb, #4f8cff));
-    color: #fff;
-
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-}
-
 .pg-seg button:focus-visible,
-.pg-add:focus-visible,
 .pg-more:focus-visible,
 .pg-back:focus-visible,
 .pg-cell:focus-visible,

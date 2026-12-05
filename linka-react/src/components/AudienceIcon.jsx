@@ -22,7 +22,8 @@ export default function AudienceIcon({ kind, size = 14, title, decorative = fals
   return (
     <svg className="aud-ico" viewBox="0 0 24 24" width={size} height={size} fill="currentColor" fillRule="evenodd"
       {...(decorative ? { 'aria-hidden': 'true' } : { role: 'img', 'aria-label': name })}
-      style={{ display: 'inline-block', verticalAlign: '-0.15em', flex: 'none' }}>
+      // inline on purpose: some pages (the profile) style every bare <svg> as a 20px outline icon, which would beat the attributes
+      style={{ display: 'inline-block', verticalAlign: '-0.15em', flex: 'none', width: size, height: size, fill: 'currentColor', stroke: 'none' }}>
       {!decorative && <title>{name}</title>}
       <path d={d} />
     </svg>

@@ -66,7 +66,7 @@ export default function AudiencePicker({ value, onChange, id, label = 'Audience'
         onKeyDown={(e) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true); } }}>
         <AudienceIcon kind={cur.key} size={variant === 'block' ? 18 : 14} decorative />
         <span>{cur.label}</span>
-        <svg className="audp-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5z" fill="currentColor" /></svg>
+        <svg className="audp-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ width: 14, height: 14, flex: 'none', fill: 'currentColor', stroke: 'none' }}><path d="M7 10l5 5 5-5z" /></svg>
       </button>
       {open && createPortal(
         <div ref={menu} className="audp-menu" role="listbox" aria-label={label} style={pos ? { ...pos, width: MENU_W } : { visibility: 'hidden' }} onKeyDown={onMenuKey}

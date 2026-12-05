@@ -80,13 +80,13 @@ A story takes the same seven reactions, and like Facebook you can tap them again
 ## Photos
 The **Photos** tab on a profile works like Facebook's: *All photos* (newest first) and *Albums* (**Profile pictures**, **Cover photos** and **Post photos**). Tapping a photo opens a full-screen viewer with next / previous (buttons, arrow keys or swipe), the date, and **View post** for photos that came from a post. Tapping a profile picture or cover on the profile opens the viewer too.
 
-- **On your own profile** you can open an older profile picture or cover and choose **Make profile picture** / **Make cover photo**, or **Delete photo** (the one currently in use cannot be deleted). **Add photos** opens the post composer.
+- **On your own profile** you can open an older profile picture or cover and choose **Make profile picture** / **Make cover photo**, or **Delete photo** (the one currently in use cannot be deleted).
 - **Setup**: run `supabase/photos.sql` once (it is safe to re-run). It adds a `profile_photos` table so the picture or cover you replace is kept instead of deleted. Without it the tab still works, showing your post photos and your current profile picture and cover, and tells you that older ones are not being kept. Pictures you replaced *before* running it are already gone.
 - **Privacy**: other people see the same photos they can already see — post photos follow each post's audience, and a profile's picture and cover are visible to every member, as before. People you have blocked (or who blocked you) cannot see your photo history.
 - **Not included**: photo comments/likes/tags and custom albums.
 
 ## Voice and video calls
-The phone and camera icons in a chat header start a one-to-one call. The other person is rung wherever they are in the app (a full call screen with Accept / Decline), and finished calls leave a line in the chat ("Voice call · 2:31", "Missed video call", "Voice call declined").
+The phone and camera icons in a chat header start a one-to-one call. The other person is rung wherever they are in the app (a full call screen with Accept / Decline), and finished calls leave a Messenger-style card in the chat ("Missed voice call", "Voice call · 2 min 31 sec", "Video call declined") with a round icon and a **Call back** / **Call again** button. The database stores a plain text line for each call (`supabase/calls.sql`); the app turns it into the card, so no SQL change is needed.
 
 - **Setup**: run `supabase/calls.sql` once (it is safe to re-run). Until you do, tapping a call button shows a message saying so.
 - **How it works**: the browsers connect directly to each other with WebRTC, so audio and video never pass through Supabase and are encrypted in transit. The `calls` table only carries the ring and the connection offer/answer, and row-level security lets only the two people on a call see or change it. Blocked people cannot call you.

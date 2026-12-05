@@ -11,7 +11,7 @@ const ALT = { avatar: 'Profile picture', cover: 'Cover photo', post: 'Photo from
  * Opening a photo is up to the parent (it owns the viewer): onOpen(scope, index) where scope is
  * 'all' or an album key.
  */
-export default function ProfilePhotos({ items, historyOk, mine, firstName, onOpen, onAdd }) {
+export default function ProfilePhotos({ items, historyOk, mine, firstName, onOpen }) {
   useStyles([photosCss]);
   const [view, setView] = useState('all'); // all | albums
   const [album, setAlbum] = useState(null); // album key while one is open
@@ -33,7 +33,6 @@ export default function ProfilePhotos({ items, historyOk, mine, firstName, onOpe
             <button type="button" aria-pressed={view === 'all'} onClick={() => pick('all')}>All photos</button>
             <button type="button" aria-pressed={view === 'albums'} onClick={() => pick('albums')}>Albums</button>
           </div>
-          {mine && <button type="button" className="pg-add" onClick={onAdd}>+ Add photos</button>}
         </div>
       </div>
 
@@ -48,7 +47,6 @@ export default function ProfilePhotos({ items, historyOk, mine, firstName, onOpe
         <div className="pg-empty">
           <strong>No photos yet</strong>
           <p>{mine ? 'Photos you post and your profile pictures will show up here.' : `${firstName} has not shared any photos you can see yet.`}</p>
-          {mine && <button type="button" className="pg-add" onClick={onAdd}>Add photos</button>}
         </div>
       )}
 
