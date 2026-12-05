@@ -37,7 +37,8 @@ Without step 3 the app shows a "Connect LINKA to Supabase" screen instead of cra
 - **URL Configuration**: set *Site URL* to your app URL and add `<your-url>/reset-password` (and `http://localhost:5173/**` for dev) to *Redirect URLs*.
 - **Email**: keep "Confirm email" on for production. Duplicate sign-ups are detected and reported.
 - **Password recovery code**: the app accepts either the emailed link or a 6-digit code. In *Email Templates → Reset password*, include `{{ .Token }}` (e.g. "Your code is {{ .Token }}") next to the link.
-- **Google / GitHub login**: enable each under *Providers* with your OAuth client ID/secret; the provider callback is `https://<project-ref>.supabase.co/auth/v1/callback`. Until enabled, those two buttons show the provider's "not enabled" error.
+- **Google login**: enable it under *Providers* with your OAuth client ID/secret; the provider callback is `https://<project-ref>.supabase.co/auth/v1/callback`. Until enabled, the button shows the provider's "not enabled" error.
+- **WhatsApp button**: Supabase has no WhatsApp sign-in provider, so the button only shows "WhatsApp sign-in isn't available yet" for now (it replaced the GitHub button).
 
 ### Optional operations
 - **Story expiry**: stories are hidden from everyone after 24 h by RLS. To also delete expired rows, enable `pg_cron` and schedule `select public.delete_expired_stories();` hourly (snippet at the bottom of `schema.sql`).
