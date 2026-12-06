@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { currentSubscription, disablePush, enablePush, needsInstall, pushPermission, pushSupported } from '../lib/push';
+import { currentSubscription, disablePush, enablePush, needsInstall, pushPermission, pushSupported, pushUnavailableReason } from '../lib/push';
 
 /**
  * The state of push notifications on this device, for the Home prompt and the Settings switch.
@@ -41,5 +41,5 @@ export function usePush() {
     setBusy(false);
   }, [refresh]);
 
-  return { supported, installFirst: needsInstall(), permission, on, busy, enable, disable };
+  return { supported, installFirst: needsInstall(), reason: pushUnavailableReason(), permission, on, busy, enable, disable };
 }

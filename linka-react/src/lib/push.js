@@ -21,6 +21,16 @@ export function pushSupported() {
     && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
 }
 
+/**
+ * Why notifications are NOT available here, in words for the person (null when they are, and on the dev server where nothing applies).
+ * Settings shows it so "why is there no Turn on?" always has an answer.
+ */
+export function pushUnavailableReason() {
+  if (!import.meta.env.PROD || pushSupported()) return null;
+  if (!KEY) return 'This version of LINKA has no notification key. Close LINKA completely and open it again to load the newest version.';
+  return 'This browser cannot receive notifications. Open LINKA in Chrome (Android), or on iPhone add it to the Home Screen first.';
+}
+
 /** iPhone / iPad only allow web push for an app added to the Home Screen. */
 export function needsInstall() {
   if (typeof navigator === 'undefined') return false;
@@ -93,6 +103,23 @@ export async function enablePush() {
 export async function syncPush() {
   if (!pushSupported() || Notification.permission !== 'granted') return;
   try { await ensureSubscribed(); } catch (e) { console.warn('push: sync failed', e); }
+}
+
+/**
+ * Ask the server to send a test notification to the signed-in person's own devices.
+ * Resolves to { devices, sent, failed } from /api/push-test, or throws an Error whose message says what went wrong.
+ */
+export async function sendTestPush() {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw new Error('Sign in again, then try once more.');
+  let res;
+  try {
+    res = await fetch('/api/push-test', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  } catch { throw new Error('Could not reach the server. Check your connection.'); }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.detail || out.error || `The server answered ${res.status}.`);
+  return out;
 }
 
 /** Turn notifications off for this device. Never throws. */

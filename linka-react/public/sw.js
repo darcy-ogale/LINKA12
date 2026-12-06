@@ -100,7 +100,7 @@ async function closeCallNotifications() {
 }
 
 async function showPush(d) {
-  if (await appIsOnScreen()) return;
+  if (!d.test && await appIsOnScreen()) return; // a test notification (Settings → "Send a test notification") always shows
   const isCall = d.kind === 'call';
   const data = { url: d.url || '/', kind: d.kind || '', callId: d.callId || '' };
   const base = { icon: d.icon || ICON, badge: BADGE, data, timestamp: d.ts || Date.now() };

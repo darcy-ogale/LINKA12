@@ -8,19 +8,22 @@ import { AvatarImg } from '../components/Avatar';
 import { IconBell, IconChat, IconSettings, IconLock, IconShield, IconBlock, IconAccount, IconHelp, IconLogout } from '../components/Icons';
 import { updateProfile } from '../services/profiles';
 import { usePush } from '../hooks/usePush';
+import { sendTestPush } from '../lib/push';
 import { friendlyError } from '../lib/format';
 
 function Switch({ checked, onChange, disabled }) {
   return <label className="switch"><input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /><i /></label>;
 }
 
-/** "Push notifications on this device": messages, calls and activity arrive even when LINKA is closed. Shown only where the browser and the site support it. */
+/** "Push notifications on this device": messages, calls and activity arrive even when LINKA is closed. Where they cannot work it says why. */
 function PushRow() {
   const push = usePush();
   const { toast } = useToast();
-  if (!push.supported && !push.installFirst) return null;
+  const [testing, setTesting] = useState(false);
+  if (!push.supported && !push.installFirst && !push.reason) return null;
   const blocked = push.permission === 'denied';
   const text = push.installFirst ? 'On iPhone, tap Share, then “Add to Home Screen”, and open LINKA from there.'
+    : !push.supported ? push.reason
     : blocked ? 'Blocked in your browser settings. Allow notifications for LINKA there, then come back.'
     : push.on ? 'Messages, calls and activity reach this device even when LINKA is closed.'
     : 'Get messages and calls on this device, even when LINKA is closed.';
@@ -31,9 +34,22 @@ function PushRow() {
     else if (result === 'denied') toast('Notifications are blocked. Allow them for LINKA in your browser settings.', 'error');
     else if (result === 'error') toast('Could not turn on notifications. Try again in a moment.', 'error');
   };
+  const test = async () => {
+    setTesting(true);
+    try {
+      const r = await sendTestPush();
+      if (r.sent > 0) toast('Test sent. It should appear in a few seconds.');
+      else if (!r.devices) toast('This device is not registered yet. Switch notifications off and on again.', 'error');
+      else toast(`The phone's push service refused it (${r.failed?.[0] || 'unknown reason'}).`, 'error');
+    } catch (e) { toast(e.message || 'Could not send the test.', 'error'); }
+    setTesting(false);
+  };
   return (
-    <div className="setting-row"><span className="fb-ic blue"><IconBell /></span><div className="setting-copy"><strong>Push notifications on this device</strong><span>{text}</span></div>
-      <Switch checked={push.on} disabled={push.busy || blocked || push.installFirst} onChange={change} /></div>
+    <div className="setting-row"><span className="fb-ic blue"><IconBell /></span>
+      <div className="setting-copy"><strong>Push notifications on this device</strong><span>{text}</span>
+        {push.on && <button type="button" className="fb-btn sec" style={{ marginTop: 8 }} onClick={test} disabled={testing}>{testing ? 'Sending…' : 'Send a test notification'}</button>}
+      </div>
+      <Switch checked={push.on} disabled={push.busy || blocked || push.installFirst || !push.supported} onChange={change} /></div>
   );
 }
 

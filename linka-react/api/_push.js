@@ -148,19 +148,26 @@ export async function plan(db, type, id, now = Date.now()) {
 export async function deliver({ db, send, type, id, now = Date.now() }) {
   const job = await plan(db, type, id, now);
   if (!job) return { sent: 0, skipped: true };
-  const { data: subs, error } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth_key').eq('user_id', job.userId);
+  return sendToUser({ db, send, userId: job.userId, payload: job.payload, options: job.options });
+}
+
+/** Send one payload to every device a person turned notifications on for; forget the devices the push service says are gone. */
+export async function sendToUser({ db, send, userId, payload, options }) {
+  const { data: subs, error } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth_key').eq('user_id', userId);
   if (error) throw error;
-  const text = JSON.stringify(job.payload);
+  const text = JSON.stringify(payload);
   const dead = [];
+  const failed = []; // why a push service refused (status code + a short reason), so a setup problem can be seen
   let sent = 0;
   await Promise.all((subs || []).map(async (s) => {
     try {
-      await send({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }, text, job.options);
+      await send({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }, text, options);
       sent += 1;
     } catch (e) {
       if (e?.statusCode === 404 || e?.statusCode === 410) dead.push(s.id);
+      else failed.push(`${e?.statusCode || 'error'}: ${clip(e?.body || e?.message, 120)}`);
     }
   }));
   if (dead.length) await db.from('push_subscriptions').delete().in('id', dead);
-  return { sent, devices: subs?.length || 0, dead: dead.length };
+  return { sent, devices: subs?.length || 0, dead: dead.length, failed };
 }
