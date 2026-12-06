@@ -212,6 +212,17 @@ export async function saveStoryReactions(meId, storyId, next, prev = {}, order =
   }
 }
 
+/**
+ * When somebody else last viewed any of these (your own, still active) stories: an ISO time, or null when nobody has.
+ * The Home strip compares it with the time you last opened your My Day to light up your circle, like Facebook does.
+ */
+export async function fetchLatestStoryView(meId, storyIds) {
+  if (!storyIds.length) return null;
+  const { data, error } = await supabase.from('story_views').select('viewed_at').in('story_id', storyIds).neq('viewer_id', meId).order('viewed_at', { ascending: false }).limit(1);
+  if (error) throw error;
+  return data?.[0]?.viewed_at || null;
+}
+
 /** How many people viewed one of your stories. */
 export async function fetchStoryStats(storyId) {
   const v = await supabase.from('story_views').select('viewer_id', { count: 'exact', head: true }).eq('story_id', storyId);

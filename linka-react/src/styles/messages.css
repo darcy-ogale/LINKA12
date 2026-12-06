@@ -863,12 +863,16 @@ svg {
         0 5px 15px rgba(37, 99, 235, .15);
 }
 
-.message-time {
-    font-size: 10px;
+/* the time shown after a 30 minute pause between messages (not under every message) */
+.time-divider {
+    text-align: center;
 
-    color: #a0a8b5;
+    margin: 6px 0 14px;
 
-    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+
+    color: #8a8d91;
 }
 
 
@@ -1577,10 +1581,6 @@ svg {
     gap: 5px;
 
     margin-top: 4px;
-}
-
-.message-meta .message-time {
-    margin-top: 0;
 }
 
 .avatar.seen-avatar {

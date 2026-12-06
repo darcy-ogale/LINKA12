@@ -88,6 +88,11 @@ A story takes the same seven reactions, and like Facebook you can tap them again
 - **Setup**: run `supabase/story-reactions.sql` once (safe to re-run; run it again if you ran an earlier version, to get the 5-in-total rule). It adds the per-reaction count and a `tapped_at` time (which kind was sent last), allows several reactions per person per story, enforces 5 in total in the database, trims anyone who went past 5 before to their newest 5, installs the one-notification trigger and tidies old duplicate "reacted to your story" notifications (keeps the newest per person and story). Until you run it, a story keeps taking one reaction per person, as before.
 
 
+## My Day: someone viewed your story
+When somebody has viewed your My Day since you last opened it, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day clears it. Views are not pushed live, so the app looks again every minute and whenever you come back to the app. "Last opened" is remembered on the device (`linka.myDayViewsSeen.<your id>` in local storage), so another phone or browser lights up once until you open it there too. No SQL is needed: it reads the existing `story_views` table.
+
+On phones (up to 700px wide) the Stories header has no **View all** button; tapping a card opens that My Day, and each one plays on into the next. On a computer it is still there.
+
 ## Photos
 The **Photos** tab on a profile works like Facebook's: *All photos* (newest first) and *Albums* (**Profile pictures**, **Cover photos** and **Post photos**). Tapping a photo opens a full-screen viewer with next / previous (buttons, arrow keys or swipe), the date, and **View post** for photos that came from a post. Tapping a profile picture or cover on the profile opens the viewer too.
 

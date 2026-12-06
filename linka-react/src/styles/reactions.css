@@ -414,8 +414,9 @@ body.dark .rx-pname small { color: #b0b3b8; }
     height: 14px;
 }
 
-/* Like Facebook: a reacted message leaves room for its pill, so the message under it (or the time under the last one)
-   starts clear of it instead of touching it. Messages without a reaction keep their usual 4px gap. */
+/* Like Facebook: a reacted message that has another message right under it leaves room for its pill, so that message
+   starts clear of it instead of touching it. (Added only when a message follows in the group: the last message of a group
+   gets no extra space.) Messages without a reaction keep their usual 4px gap. */
 .bubble-wrap.has-rx { margin-bottom: 16px; }
 
 .sent .bubble-wrap .rx-badge { right: 10px; }

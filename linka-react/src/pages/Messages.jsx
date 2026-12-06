@@ -51,21 +51,28 @@ function BubbleSkeleton() {
   );
 }
 
-/** Group consecutive messages (same sender, < 5 min apart) and add day dividers. */
+const GROUP_MS = 5 * 60000; // messages from the same person this close together sit tight in one group
+const TIME_MS = 30 * 60000; // after a pause this long a time is shown between the messages (like Facebook); never one per message
+
+/** Group consecutive messages (same sender, < 5 min apart), add a day divider for each new day, and a time after a 30 minute pause. */
 function buildItems(messages, meId) {
   const items = [];
   let lastDay = null;
   let group = null;
+  let prev = null;
   for (const m of messages) {
-    const day = new Date(m.created_at).toDateString();
+    const at = new Date(m.created_at);
+    const day = at.toDateString();
     if (day !== lastDay) { items.push({ type: 'divider', ts: m.created_at }); lastDay = day; group = null; }
+    else if (prev && at - new Date(prev.created_at) >= TIME_MS) { items.push({ type: 'time', ts: m.created_at }); group = null; }
     const mine = m.sender_id === meId;
-    if (!group || group.mine !== mine || new Date(m.created_at) - new Date(group.lastTs) > 5 * 60000) {
+    if (!group || group.mine !== mine || at - new Date(group.lastTs) > GROUP_MS) {
       group = { type: 'group', mine, messages: [], lastTs: m.created_at };
       items.push(group);
     }
     group.messages.push(m);
     group.lastTs = m.created_at;
+    prev = m;
   }
   return items;
 }
@@ -542,7 +549,8 @@ export default function MessagesPage() {
               </div>
             )}
             {items.map((it, idx) => {
-              if (it.type === 'divider') return <div className="date-divider" key={`d${idx}`}><span>{formatDayLabel(it.ts)}</span></div>;
+              if (it.type === 'divider') return <div className="date-divider" key={`d${idx}`}><span>{formatDayLabel(it.ts)} · {formatClock(it.ts)}</span></div>;
+              if (it.type === 'time') return <div className="time-divider" key={`t${idx}`}>{formatClock(it.ts)}</div>;
               const lastIdx = it.messages.length - 1;
               const seenIdx = it.messages.findIndex((m) => m.id === lastSeen?.id);
               const seenAvatar = <Avatar profile={other} className="seen-avatar" />;
@@ -559,7 +567,7 @@ export default function MessagesPage() {
                           <CallCard call={call} mine={m.sender_id === user.id} name={firstName} busy={inCall}
                             onCallBack={() => startCall(other, activeId, call.kind)} />
                         ) : (
-                        <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}${!unsent && reacts[m.id]?.total ? ' has-rx' : ''}`} data-id={m.id} {...press}>
+                        <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}${!unsent && pos < lastIdx && reacts[m.id]?.total ? ' has-rx' : ''}`} data-id={m.id} {...press}>
                           {unsent ? (
                             <div className="bubble ma-unsent">{m.sender_id === user.id ? 'You unsent a message' : `${firstName} unsent a message`}</div>
                           ) : (
@@ -594,11 +602,7 @@ export default function MessagesPage() {
                       </div>
                       );
                     })}
-                    {seenIdx === lastIdx && seenIdx !== -1 ? (
-                      <div className="message-meta"><span className="message-time">{formatClock(it.lastTs)}</span>{seenAvatar}</div>
-                    ) : (
-                      <span className="message-time">{formatClock(it.lastTs)}</span>
-                    )}
+                    {seenIdx === lastIdx && seenIdx !== -1 && <div className="message-meta">{seenAvatar}</div>}
                   </div>
                 </div>
               );

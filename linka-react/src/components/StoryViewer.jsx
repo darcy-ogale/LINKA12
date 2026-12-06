@@ -15,7 +15,7 @@ import { timeAgo, friendlyError, plural } from '../lib/format';
  * Full-screen My Day viewer (original #lk-sv design).
  * groups: story groups from fetchStoryGroups; start: index of the group to open.
  */
-export default function StoryViewer({ groups: openedWith, start = 0, onClose, onChanged }) {
+export default function StoryViewer({ groups: openedWith, start = 0, onClose, onChanged, onOwnShown }) {
   useStyles([storyReactionsCss]);
   // The strip reloads (and re-sorts: seen authors move back) as soon as a story is marked seen. The viewer keeps the
   // list it was opened with, otherwise it would jump to another person's story under your finger.
@@ -102,7 +102,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
       markViewed(user.id, story.id).then(() => { story.seen = true; onChanged?.(); }).catch(() => {});
     }
     setStats(null);
-    if (isMine) fetchStoryStats(story.id).then(setStats).catch(() => {});
+    if (isMine) { onOwnShown?.(); fetchStoryStats(story.id).then(setStats).catch(() => {}); }
   }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leaving a story (or closing the viewer) saves any taps still waiting; its Undo goes away

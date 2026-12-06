@@ -77,6 +77,11 @@ body{-webkit-font-smoothing:antialiased}
 .story:not(.create-story) .story-ring{animation:none!important;transform:none;left:8px;top:8px;width:34px;height:34px;border:3px solid #2585ff;background:#fff!important;z-index:3}
 .story:not(.create-story) .story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .story.viewed:not(.create-story) .story-ring{border-color:#c4ccd8}
+/* somebody viewed my My Day since I last opened it: my own circle gets a second blue ring (a white gap in between) that breathes, like Facebook's highlight.
+   An unseen story of someone else is a plain blue ring, so this one reads as different. */
+.story.my-own.has-views:not(.create-story) .story-ring{--lk-hl:#2585ff;border-color:var(--lk-hl);box-shadow:0 0 0 2px #fff,0 0 0 5px var(--lk-hl);animation:lk-myday-glow 2s ease-in-out infinite!important}
+@keyframes lk-myday-glow{0%,100%{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--lk-hl)}50%{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--lk-hl)}}
+@media(prefers-reduced-motion:reduce){.story.my-own.has-views:not(.create-story) .story-ring{animation:none!important}}
 
 /* story viewer */
 #lk-sv{position:fixed;inset:0;z-index:10050;background:rgba(5,12,28,.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center}
@@ -147,7 +152,7 @@ body{-webkit-font-smoothing:antialiased}
 .create-story .story-avatar,.create-story .story-avatar img{width:60px;height:60px}
 .add-story{width:26px;height:26px;bottom:12px}
 @media(max-width:1200px){.story{min-width:100px;width:100px;flex-basis:100px}.story-image{height:154px}}
-@media(max-width:700px){.story{min-width:88px;width:88px;flex-basis:88px}.story-image{height:136px}.story:not(.create-story) .story-ring{width:34px;height:34px}}
+@media(max-width:700px){.stories-header .stories-viewall{display:none}.story{min-width:88px;width:88px;flex-basis:88px}.story-image{height:136px}.story:not(.create-story) .story-ring{width:34px;height:34px}}
 
 /* ===== v3: unified icon set (matches Facebook-style grey-circle outline icons) ===== */
 .space-icon,.space-icon.purple,.space-icon.orange,.space-icon.green{
