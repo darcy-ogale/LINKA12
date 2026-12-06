@@ -8,6 +8,7 @@ import { AvatarImg } from '../components/Avatar';
 import { IconBell, IconChat, IconSettings, IconLock, IconShield, IconBlock, IconAccount, IconHelp, IconLogout } from '../components/Icons';
 import { updateProfile } from '../services/profiles';
 import { usePush } from '../hooks/usePush';
+import { appVersion, reloadLatest } from '../lib/appUpdate';
 import { friendlyError } from '../lib/format';
 
 function Switch({ checked, onChange, disabled }) {
@@ -35,6 +36,18 @@ function PushRow() {
   return (
     <div className="setting-row"><span className="fb-ic blue"><IconBell /></span><div className="setting-copy"><strong>Push notifications on this device</strong><span>{text}</span></div>
       <Switch checked={push.on} disabled={push.busy || blocked || push.installFirst || !push.supported} onChange={change} /></div>
+  );
+}
+
+/** Which version of LINKA this is, and a way to get the newest one at once (an installed app has no refresh button). */
+function VersionRow() {
+  const [busy, setBusy] = useState(false);
+  const v = appVersion();
+  if (!v) return null;
+  const go = () => { setBusy(true); reloadLatest(); };
+  return (
+    <div className="setting-row"><span className="fb-ic blue"><IconSettings /></span><div className="setting-copy"><strong>App version</strong><span>{v}. If something looks out of date, get the newest version.</span></div>
+      <button type="button" className="fb-btn sec" onClick={go} disabled={busy}>{busy ? 'Updating…' : 'Get latest'}</button></div>
   );
 }
 
@@ -89,6 +102,7 @@ export default function Settings() {
       <section className="fb-card">
         <h2>App</h2>
         <Link2 to="/help" icon={IconHelp} title="Help Center" text="Find answers and contact support." />
+        <VersionRow />
         <Link2 danger icon={IconLogout} title="Log out" text="Sign out of this device." onClick={logout} />
       </section>
       {edit && <EditProfileModal onClose={() => setEdit(false)} />}

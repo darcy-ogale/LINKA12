@@ -2,7 +2,7 @@
    It makes the app installable and lets the shell open when the network is gone.
    It never touches anything cross-origin (Supabase API, realtime, storage, fonts),
    so data is always live; only LINKA's own pages and files are cached. */
-const VERSION = 'linka-v2'; // bumping this empties every older cache the next time the app opens
+const VERSION = 'linka-v3'; // bumping this empties every older cache the next time the app opens
 const SHELL = `${VERSION}-shell`;     // the page itself (index.html)
 const FILES = `${VERSION}-files`;     // scripts, styles, icons
 
@@ -38,7 +38,8 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const res = await fetch(req);
+        // never the browser's saved copy: a reopened / restored app must get the newest page from the server
+        const res = await fetch(req, { cache: 'no-store' });
         if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
           const copy = res.clone();
           event.waitUntil(caches.open(SHELL).then((c) => c.put('/', copy)));

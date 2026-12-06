@@ -62,6 +62,19 @@ async function check() {
   }
 }
 
+/** A short name for the build this page runs (the hash in its script's file name), or null on the dev server. Shown in Settings. */
+export function appVersion() {
+  const e = runningEntry();
+  return e ? e.replace(/^index-|.js$/g, '') : null;
+}
+
+/** "Get the latest version": forget every saved copy, look for a new service worker, and reload from the server. */
+export async function reloadLatest() {
+  try { const names = await caches.keys(); await Promise.all(names.map((n) => caches.delete(n))); } catch { /* no cache storage */ }
+  try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch { /* offline: the reload below still tries */ }
+  window.location.reload();
+}
+
 /** Start watching. Call once, on the built site only. */
 export function watchForNewVersion() {
   if (!runningEntry()) return;
