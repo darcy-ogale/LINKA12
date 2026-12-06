@@ -68,6 +68,12 @@ revoke all on function public.remove_push_subscription(text) from public, anon;
 grant execute on function public.save_push_subscription(text, text, text, text) to authenticated;
 grant execute on function public.remove_push_subscription(text) to authenticated;
 
+-- The web function (api/push.js) reads with the server key (service_role). Some Supabase projects do not give that role
+-- access to your tables by default ("permission denied for table messages"), so say it here. Safe to re-run.
+grant usage on schema public to service_role;
+grant select on public.messages, public.conversations, public.profiles, public.blocks, public.calls, public.notifications to service_role;
+grant select, delete on public.push_subscriptions to service_role;
+
 -- ---------------------------------------------------------------------
 -- 2. Where the web function lives (filled in once, see the bottom of this file)
 -- ---------------------------------------------------------------------
