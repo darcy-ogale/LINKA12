@@ -279,8 +279,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
           <div className="sv-foot" onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
             {phone && undo === story.id && sentNow > 0 && (
               <div className="sv-undo" role="status">
-                <span>{sentNow > 1 ? `${sentNow} reactions sent` : 'Reaction sent'}</span>
-                <button type="button" onClick={undoBurst}>Undo</button>
+                <button type="button" aria-label="Undo reaction" onClick={undoBurst}>Undo</button>
               </div>
             )}
             <div className="sv-react">

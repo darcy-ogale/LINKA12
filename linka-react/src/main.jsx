@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { watchForNewVersion } from './lib/appUpdate';
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
 
@@ -11,3 +12,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('Service worker not registered', e));
   });
 }
+
+// Coming back to the app (or opening it) on an old copy: reload once onto the newest published version.
+if (import.meta.env.PROD) watchForNewVersion();
