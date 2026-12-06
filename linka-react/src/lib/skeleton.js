@@ -5,7 +5,7 @@
  * One source, two uses:
  *   - vite.config.js bakes it into index.html, so it is on screen before any script has run;
  *   - <AppSkeleton> renders the same markup while the app signs in.
- * It is always light (like the loading screen); the dark appearance is only applied once the profile is known.
+ * Light by default; a refresh in dark mode gets the dark version (the app remembers the appearance in localStorage `linka_dark`).
  */
 
 const lines = (n, widths) => Array.from({ length: n }, (_, i) => `<div class="lk-sk-row"><i class="lk-sk-av"></i><i class="lk-sk-ln" style="width:${widths[i % widths.length]}%"></i></div>`).join('');
@@ -51,8 +51,7 @@ html.lk-refresh .lk-sk-static{display:block}
 @media(max-width:1000px){.lk-sk-side{display:none}.lk-sk-cols{grid-template-columns:minmax(0,680px);justify-content:center}}
 @media(max-width:700px){
   .lk-sk-bar{height:56px;padding:0 12px}
-  .lk-sk .lk-sk-search{width:auto;flex:1 1 auto}
-  .lk-sk .lk-sk-sp,.lk-sk .lk-sk-dot:last-of-type{display:none}
+  .lk-sk .lk-sk-search{display:none} /* a phone's top bar: logo, then search, bell and profile buttons */
   .lk-sk-cols{padding:10px 10px 0;gap:10px}
   .lk-sk-story{height:120px}
   .lk-sk-img{height:180px}
@@ -61,4 +60,12 @@ html.lk-refresh .lk-sk-static{display:block}
   .lk-sk-tabs i.mid{width:46px;height:46px;border-radius:15px!important}
 }
 @media(prefers-reduced-motion:reduce){.lk-sk i::after{animation:none;display:none}}
+/* a refresh in dark mode stays dark (index.html's first script adds lk-dark-boot when this browser last showed the dark appearance) */
+html.lk-dark-boot .lk-sk{background:#18191a;color:#e4e6eb}
+html.lk-dark-boot .lk-sk i{background:#3a3b3c}
+html.lk-dark-boot .lk-sk i::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent)}
+html.lk-dark-boot .lk-sk-bar,html.lk-dark-boot .lk-sk-card,html.lk-dark-boot .lk-sk-tabs{background:#242526}
+html.lk-dark-boot .lk-sk-bar{box-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.lk-dark-boot .lk-sk-card{box-shadow:none}
+html.lk-dark-boot .lk-sk-tabs{border-top-color:#3e4042}
 `;

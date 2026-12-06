@@ -2,37 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useStyles } from '../hooks/useStyles';
+import { usePeopleSearch } from '../hooks/usePeopleSearch';
 import searchCss from '../styles/search.css?inline';
-import { suggestPeople } from '../services/profiles';
-import { listBlocked } from '../services/connections';
+import { loadRecent, saveRecent, withRecent, withoutRecent, personEntry } from '../lib/recentSearches';
+import { mark } from '../lib/mark';
 import { initialOf } from './Avatar';
 import { IconSearch } from './Icons';
 
-const DEBOUNCE_MS = 200;
-const RECENT_MAX = 8;
-
-/* ---- recent searches: kept in this browser only, one list per account ---- */
-const recentKey = (uid) => `linka.recentSearches.${uid}`;
-const validRecent = (r) =>
-  r && ((r.t === 'person' && typeof r.id === 'string' && typeof r.username === 'string' && typeof r.full_name === 'string')
-    || (r.t === 'q' && typeof r.q === 'string' && r.q.trim()));
-const sameRecent = (a, b) => a.t === b.t && (a.t === 'person' ? a.id === b.id : a.q.toLowerCase() === b.q.toLowerCase());
-function loadRecent(uid) {
-  try {
-    const list = JSON.parse(localStorage.getItem(recentKey(uid)) || '[]');
-    return Array.isArray(list) ? list.filter(validRecent).slice(0, RECENT_MAX) : [];
-  } catch { return []; }
-}
-function saveRecent(uid, list) {
-  try { localStorage.setItem(recentKey(uid), JSON.stringify(list)); } catch { /* private mode: just do not remember */ }
-}
-
-/** Bold the part of `text` that matches what was typed. */
-function mark(text, term) {
-  const i = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1;
-  if (i < 0) return text;
-  return <>{text.slice(0, i)}<mark>{text.slice(i, i + term.length)}</mark>{text.slice(i + term.length)}</>;
-}
+const RECENT_SHOW = 8; // the dropdown shows the latest few; the phone search page shows more
 
 /**
  * The top-bar search, like Facebook's: people appear as you type (name, @username, photo),
@@ -46,22 +23,12 @@ export default function SearchBox({ formClass, inputId }) {
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
   const [open, setOpen] = useState(false);
-  const [people, setPeople] = useState([]);
-  const [status, setStatus] = useState('idle'); // idle | loading | done | error
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState(() => loadRecent(user.id));
   const inputRef = useRef(null);
-  const reqId = useRef(0);
-  const blockedRef = useRef(null);
   const listId = useId();
-  /** People I blocked never show up in search (asked for once, then reused while the box is mounted). */
-  const blockedIds = () => {
-    if (!blockedRef.current) {
-      blockedRef.current = listBlocked(user.id).then((rows) => new Set(rows.map((r) => r.blocked_id))).catch(() => new Set());
-    }
-    return blockedRef.current;
-  };
   const term = q.trim();
+  const { people, status } = usePeopleSearch(term, open, user.id);
 
   const close = () => { setOpen(false); setActive(-1); };
 
@@ -76,25 +43,9 @@ export default function SearchBox({ formClass, inputId }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // search as you type
-  useEffect(() => {
-    const id = ++reqId.current;
-    if (!open || !term) { setPeople([]); setStatus('idle'); return undefined; }
-    setStatus('loading');
-    const timer = setTimeout(async () => {
-      try {
-        const [found, blocked] = await Promise.all([suggestPeople(term, user.id), blockedIds()]);
-        if (id === reqId.current) { setPeople(found.filter((p) => !blocked.has(p.id))); setStatus('done'); }
-      } catch {
-        if (id === reqId.current) { setPeople([]); setStatus('error'); }
-      }
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [term, open, user.id]);
-
   const rows = term
     ? [...people.map((p) => ({ kind: 'person', p })), { kind: 'all' }]
-    : recent.map((r) => (r.t === 'person' ? { kind: 'person', p: r, recent: r } : { kind: 'query', q: r.q, recent: r }));
+    : recent.slice(0, RECENT_SHOW).map((r) => (r.t === 'person' ? { kind: 'person', p: r, recent: r } : { kind: 'query', q: r.q, recent: r }));
 
   // keep the highlighted row in view
   useEffect(() => {
@@ -102,19 +53,19 @@ export default function SearchBox({ formClass, inputId }) {
   }, [active, listId]);
 
   const remember = (entry) => {
-    const next = [entry, ...recent.filter((r) => !sameRecent(r, entry))].slice(0, RECENT_MAX);
+    const next = withRecent(recent, entry);
     setRecent(next);
     saveRecent(user.id, next);
   };
   const forget = (entry) => {
-    const next = recent.filter((r) => !sameRecent(r, entry));
+    const next = withoutRecent(recent, entry);
     setRecent(next);
     saveRecent(user.id, next);
   };
   const clearRecent = () => { setRecent([]); saveRecent(user.id, []); };
 
   const openPerson = (p) => {
-    remember({ t: 'person', id: p.id, username: p.username, full_name: p.full_name, avatar_url: p.avatar_url || null });
+    remember(personEntry(p));
     setQ(''); close(); inputRef.current?.blur();
     navigate(`/u/${p.username}`);
   };

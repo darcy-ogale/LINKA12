@@ -67,15 +67,25 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('online', now);
   }, [userId, profile]);
 
-  // Dark appearance is stored on the profile. The loading screen is always the light one, so nothing is dark
+  // Dark appearance is stored on the profile. The first-visit logo screen is always the light one, so nothing is dark
   // until the profile is here; the layout effect applies it before the browser paints the app's first screen
   // (no light flash between the loading screen and a dark app).
+  // The appearance is also remembered in this browser (linka_dark), so a REFRESH can show the dark app skeleton
+  // straight away (index.html reads it before any script runs and adds lk-dark-boot to <html>).
   const hasProfile = Boolean(profile);
   const darkMode = Boolean(profile?.dark_mode);
+  const hasSession = Boolean(session);
   useLayoutEffect(() => {
-    if (hasProfile) document.body.classList.toggle('dark', darkMode);
-    else if (!loading) document.body.classList.remove('dark'); // signed out (or never signed in): the sign-in pages are always light
-  }, [hasProfile, darkMode, loading]);
+    const rememberDark = (on) => { try { localStorage.setItem('linka_dark', on ? '1' : '0'); } catch { /* storage unavailable */ } };
+    if (hasProfile) {
+      document.body.classList.toggle('dark', darkMode);
+      rememberDark(darkMode);
+      document.documentElement.classList.remove('lk-dark-boot');
+    } else if (!loading) {
+      document.body.classList.remove('dark'); // signed out (or never signed in): the sign-in pages are always light
+      if (!hasSession) { document.documentElement.classList.remove('lk-dark-boot'); rememberDark(false); }
+    }
+  }, [hasProfile, darkMode, loading, hasSession]);
 
   const refreshProfile = useCallback(async () => {
     if (!userId) return null;

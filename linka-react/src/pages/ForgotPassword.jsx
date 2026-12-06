@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useStyles } from '../hooks/useStyles';
 import PasswordField, { MailIcon } from '../components/PasswordField';
+import { isNetworkError, reportNetworkProblem } from '../lib/network';
 import { isValidEmail, sendRecoveryEmail, verifyRecoveryCode, setNewPassword, authMessage, passwordRules, passwordScore } from '../services/auth';
 import styleCss from '../styles/style.css?inline';
 import forgotCss from '../styles/forgot.css?inline';
@@ -53,7 +54,7 @@ export default function ForgotPassword({ fromLink = false }) {
       await sendRecoveryEmail(email.trim());
       setStep(1); setWait(30); setDigits(['', '', '', '', '', '']);
       setTimeout(() => boxes.current[0]?.focus(), 50);
-    } catch (ex) { err('e1', authMessage(ex)); }
+    } catch (ex) { if (isNetworkError(ex)) reportNetworkProblem(); else err('e1', authMessage(ex)); }
     setBusy(false);
   };
 
@@ -77,7 +78,7 @@ export default function ForgotPassword({ fromLink = false }) {
     if (code.length < 6) { err('e2', 'Enter all 6 digits.'); return; }
     setBusy(true);
     try { await verifyRecoveryCode(email.trim(), code); setStep(2); }
-    catch (ex) { err('e2', authMessage(ex)); }
+    catch (ex) { if (isNetworkError(ex)) reportNetworkProblem(); else err('e2', authMessage(ex)); }
     setBusy(false);
   };
 
@@ -89,7 +90,7 @@ export default function ForgotPassword({ fromLink = false }) {
     if (pw1 !== pw2) { err('e3', 'The passwords do not match.'); return; }
     setBusy(true); err('e3');
     try { await setNewPassword(pw1); await signOut(); setStep(3); }
-    catch (ex) { err('e3', authMessage(ex)); }
+    catch (ex) { if (isNetworkError(ex)) reportNetworkProblem(); else err('e3', authMessage(ex)); }
     setBusy(false);
   };
 

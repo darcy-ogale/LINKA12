@@ -5,7 +5,7 @@ import { AvatarImg } from './Avatar';
 import Avatar from './Avatar';
 import ProfileMenu from './ProfileMenu';
 import SearchBox from './SearchBox';
-import { IconBell, IconChat, IconBack } from './Icons';
+import { IconBell, IconChat, IconBack, IconSearch } from './Icons';
 import brandIcon from '../assets/homelogo.png';
 import brandWord from '../assets/homename.png';
 import { firstName } from '../lib/format';
@@ -19,6 +19,10 @@ export default function Topbar({ variant = 'home', showBack = false }) {
   const { notifications } = useCounts();
   const navigate = useNavigate();
   const name = firstName(profile);
+
+  const searchBtn = (cls) => (
+    <Link className={`lk-search-ic ${cls}`} to="/search" aria-label="Search"><IconSearch /></Link>
+  );
 
   const bell = (cls) => (
     <Link className={`lk-bell ${cls} ${variant !== 'app' ? 'notification-button' : ''}`} to="/notifications" aria-label="Notifications" id="notificationBtn">
@@ -41,6 +45,7 @@ export default function Topbar({ variant = 'home', showBack = false }) {
         <div className="top-actions">
           {bell('icon-btn')}
           <Link className="icon-btn" to="/messages" aria-label="Messages"><IconChat /></Link>
+          {searchBtn('icon-btn')}
           <ProfileMenu>
             <Link className="profile-mini" to="/profile" id="profileMini">
               <Avatar profile={profile} className="topbar-avatar" />
@@ -64,6 +69,7 @@ export default function Topbar({ variant = 'home', showBack = false }) {
       <div className="top-actions">
         {bell('icon-button')}
         <Link className="icon-button" to="/messages" aria-label="Messages"><IconChat /></Link>
+        {searchBtn('icon-button')}
         <ProfileMenu>
           <Link className="profile-button" to="/profile">
             <div className="profile-avatar"><AvatarImg profile={profile} /></div>

@@ -6,6 +6,7 @@ import PasswordField, { MailIcon } from '../components/PasswordField';
 import UiModal from '../components/UiModal';
 import { signIn, signUp, signInWithProvider, authMessage, isValidEmail, passwordScore } from '../services/auth';
 import { usernameAvailable } from '../services/profiles';
+import { isNetworkError, reportNetworkProblem } from '../lib/network';
 import { usernameProblem, USERNAME_MAX, USERNAME_HELP } from '../lib/username';
 import styleCss from '../styles/style.css?inline';
 import uiCss from '../styles/ui.css?inline';
@@ -43,14 +44,15 @@ export default function Login() {
       await signIn(email.trim(), password, remember);
       navigate('/', { replace: true });
     } catch (err) {
-      setMsg({ text: authMessage(err) });
+      // no connection: a floating popup (components/NetworkStatus.jsx), not red text under the button
+      if (isNetworkError(err)) { reportNetworkProblem(); setMsg({ text: '' }); } else setMsg({ text: authMessage(err) });
       setBusy(false);
     }
   };
 
   const social = async (provider) => {
     if (provider === 'whatsapp') { setMsg({ text: "WhatsApp sign-in isn't available yet. Please log in with your email or Google." }); return; }
-    try { await signInWithProvider(provider); } catch (err) { setMsg({ text: authMessage(err) }); }
+    try { await signInWithProvider(provider); } catch (err) { if (isNetworkError(err)) reportNetworkProblem(); else setMsg({ text: authMessage(err) }); }
   };
 
   return (
@@ -202,7 +204,7 @@ function SignUpModal({ onClose, onDone }) {
       const { needsConfirmation } = await signUp({ ...f, email: f.email.trim(), fullName: `${f.firstName.trim()} ${f.lastName.trim()}`, username: f.username.trim().toLowerCase() });
       if (needsConfirmation) onDone('Account created! Check your email and click the confirmation link, then log in.');
       else navigate('/', { replace: true });
-    } catch (err) { setTop(authMessage(err)); setBusy(false); }
+    } catch (err) { if (isNetworkError(err)) reportNetworkProblem(); else setTop(authMessage(err)); setBusy(false); }
   };
 
   const Err = ({ k }) => (errors[k] ? <p className="lk-field-err" role="alert">{errors[k]}</p> : null);

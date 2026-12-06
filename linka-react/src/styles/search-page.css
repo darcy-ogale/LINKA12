@@ -1,0 +1,59 @@
+/* The phone search page (pages/Search.jsx). Classes start with "sp-". Full screen, light and dark. */
+.sp{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;background:#fff;color:#050505;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+.sp *{box-sizing:border-box}
+.sp button{font-family:inherit}
+
+.sp-head{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 10px 4px;border-bottom:1px solid #e4e6eb}
+.sp-back,.sp-go{width:46px;height:46px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
+.sp-back:active,.sp-go:active{background:rgba(0,0,0,.07)}
+.sp-field{flex:1 1 auto;min-width:0;height:46px;display:flex;align-items:center;gap:4px;padding:0 6px 0 18px;border-radius:23px;background:#f0f2f5}
+.sp-field input{flex:1 1 auto;min-width:0;height:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:17px;padding:0;-webkit-appearance:none;appearance:none}
+.sp-field input::placeholder{color:#65676b;opacity:1}
+.sp-clear{width:34px;height:34px;border:0;background:transparent;color:#8a8d91;display:grid;place-items:center;flex:none;padding:0;cursor:pointer;border-radius:50%}
+
+.sp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+.sp-sec{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 6px}
+.sp-sec h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.2px}
+.sp-sec button{border:0;background:none;color:#1264e8;font-size:16px;font-weight:500;padding:6px 0 6px 12px;cursor:pointer}
+.sp-list{list-style:none;margin:0;padding:0}
+.sp-row{display:flex;align-items:center}
+.sp-main{flex:1 1 auto;min-width:0;min-height:68px;display:flex;align-items:center;gap:14px;border:0;background:none;color:inherit;text-align:left;padding:8px 6px 8px 16px;cursor:pointer}
+.sp-main:active{background:rgba(0,0,0,.05)}
+.sp-av{width:54px;height:54px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#1264e8,#6aa9ff);color:#fff;font-weight:800;font-size:21px;line-height:1;text-transform:uppercase}
+.sp-av img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-ic{width:54px;height:54px;border-radius:50%;background:#e4e6eb;color:#050505;display:grid;place-items:center;flex:none}
+.sp-txt{display:grid;gap:2px;min-width:0}
+.sp-txt b{font-size:18px;font-weight:400;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-txt small{font-size:14px;color:#65676b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp mark{background:none;color:inherit;font-weight:800}
+.sp-more{width:56px;height:68px;flex:none;border:0;background:none;color:#65676b;display:grid;place-items:center;padding:0;cursor:pointer}
+.sp-more:active{background:rgba(0,0,0,.05)}
+.sp-note{margin:0;padding:26px 22px;text-align:center;color:#65676b;font-size:15px;line-height:1.5}
+
+/* the "..." sheet */
+.sp-backdrop{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,.45);animation:sp-fade .18s ease-out}
+.sp-sheet{width:100%;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 12px);border-radius:18px 18px 0 0;background:#fff;box-shadow:0 -6px 30px rgba(0,0,0,.2);animation:sp-up .22s ease-out}
+.sp-grab{display:block;width:40px;height:4px;border-radius:2px;margin:2px auto 8px;background:#ced0d4}
+.sp-sheet-title{margin:0;padding:4px 14px 10px;font-size:14px;color:#65676b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #e4e6eb}
+.sp-sheet button{width:100%;min-height:54px;display:flex;align-items:center;gap:16px;border:0;border-radius:12px;background:none;color:#050505;font-size:17px;font-weight:500;text-align:left;padding:0 14px;cursor:pointer}
+.sp-sheet button:active{background:rgba(0,0,0,.06)}
+@keyframes sp-fade{from{opacity:0}to{opacity:1}}
+@keyframes sp-up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+
+/* dark appearance, like Facebook's */
+body.dark .sp{background:#242526;color:#e4e6eb}
+body.dark .sp-head{border-bottom-color:#3e4042}
+body.dark .sp-back:active,body.dark .sp-go:active,body.dark .sp-main:active,body.dark .sp-more:active,body.dark .sp-sheet button:active{background:rgba(255,255,255,.08)}
+body.dark .sp-field{background:#3a3b3c}
+body.dark .sp-field input::placeholder{color:#b0b3b8}
+body.dark .sp-clear{color:#b0b3b8}
+body.dark .sp-sec button{color:#6aa9ff}
+body.dark .sp-ic{background:#3a3b3c;color:#e4e6eb}
+body.dark .sp-txt small,body.dark .sp-more,body.dark .sp-note,body.dark .sp-sheet-title{color:#b0b3b8}
+body.dark .sp-backdrop{background:rgba(0,0,0,.6)}
+body.dark .sp-sheet{background:#242526;box-shadow:0 -1px 0 #3e4042,0 -6px 30px rgba(0,0,0,.5)}
+body.dark .sp-grab{background:#4e4f50}
+body.dark .sp-sheet-title{border-bottom-color:#3e4042}
+body.dark .sp-sheet button{color:#e4e6eb}
+
+@media(prefers-reduced-motion:reduce){.sp-backdrop,.sp-sheet{animation:none}}

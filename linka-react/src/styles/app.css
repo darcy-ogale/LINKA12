@@ -168,6 +168,15 @@ header.lk-top .top-search input,header.lk-top .search-box input{flex:1 1 0;min-w
   body header.lk-top .top-actions .profile-button,body header.lk-top .top-actions .profile-mini{margin-left:0}
 }
 
+/* Search: the box on a computer, a magnifier on a phone. The magnifier opens the full-screen search page (pages/Search.jsx),
+   which frees the room the box used to take, so the bell always fits. */
+body header.lk-top .lk-search-ic{display:none!important}
+@media(max-width:700px){
+  body header.lk-top form.sb.top-search,body header.lk-top form.sb.search-box{display:none!important}
+  body header.lk-top .top-actions{margin-left:auto}
+  body header.lk-top .top-actions .lk-search-ic{display:flex!important;order:-1}
+}
+
 /* Home side columns: the cards keep their natural height and the column scrolls.
    (They are flex columns with a viewport-capped height, so the cards used to shrink and clip,
    e.g. the "View Profile" button disappeared when the suggestions list was long.) */

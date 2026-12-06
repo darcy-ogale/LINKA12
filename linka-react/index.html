@@ -17,13 +17,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <style>body.dark{background:#18191a;color-scheme:dark}</style>
+    <style>body.dark{background:#18191a;color-scheme:dark}html.lk-dark-boot,html.lk-dark-boot body{background:#18191a;color-scheme:dark}</style>
     <!-- A reloaded page (or a tab already running LINKA) shows the grey app skeleton; a first visit keeps the logo loading screen. -->
-    <script>try{var n=performance.getEntriesByType('navigation')[0],again=sessionStorage.getItem('linka_booted')==='1';sessionStorage.setItem('linka_booted','1');if((n&&n.type==='reload')||again)document.documentElement.classList.add('lk-refresh')}catch(e){}</script>
+    <script>try{var n=performance.getEntriesByType('navigation')[0],again=sessionStorage.getItem('linka_booted')==='1',h=document.documentElement;sessionStorage.setItem('linka_booted','1');if((n&&n.type==='reload')||again){h.classList.add('lk-refresh');if(localStorage.getItem('linka_dark')==='1')h.classList.add('lk-dark-boot')}}catch(e){}</script>
     <style>/*lk-skeleton-css*/</style>
   </head>
   <body>
-    <script>try{var tc=document.querySelector('meta[name="theme-color"]'),b=document.body,f=function(){tc.content=b.classList.contains('dark')?'#242526':'#ffffff'};f();new MutationObserver(f).observe(b,{attributes:true,attributeFilter:['class']})}catch(e){}</script>
+    <script>try{var tc=document.querySelector('meta[name="theme-color"]'),b=document.body,h=document.documentElement,f=function(){tc.content=b.classList.contains('dark')||h.classList.contains('lk-dark-boot')?'#242526':'#ffffff'};f();new MutationObserver(f).observe(b,{attributes:true,attributeFilter:['class']});new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['class']})}catch(e){}</script>
     <div id="root"><!--lk-skeleton--></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

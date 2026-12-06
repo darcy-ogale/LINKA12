@@ -16,6 +16,7 @@ import Messages from './pages/Messages';
 import Connections from './pages/Connections';
 import Notifications from './pages/Notifications';
 import Explore from './pages/Explore';
+import Search from './pages/Search';
 import Saved from './pages/Saved';
 import Settings from './pages/Settings';
 import Create from './pages/Create';
@@ -103,6 +104,7 @@ function Shell() {
       <Route path="/connections" element={P(<Connections />)} />
       <Route path="/notifications" element={P(<Notifications />)} />
       <Route path="/explore" element={P(<Explore />)} />
+      <Route path="/search" element={P(<Search />)} />
       <Route path="/saved" element={P(<Saved />)} />
       <Route path="/settings" element={P(<Settings />)} />
       <Route path="/create" element={P(<Create />)} />
