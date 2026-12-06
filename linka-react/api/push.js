@@ -49,6 +49,8 @@ export default async function handler(req, res) {
     return res.status(200).json(out);
   } catch (e) {
     console.error('push failed', type, id, e?.message || e);
-    return res.status(500).json({ error: 'push failed' });
+    // Only someone who knows the shared secret gets this far, so it is safe to say WHY (a wrong key, a missing table...).
+    const detail = [e?.message, e?.hint, e?.code].filter(Boolean).join(' | ').slice(0, 300);
+    return res.status(500).json({ error: 'push failed', detail });
   }
 }
