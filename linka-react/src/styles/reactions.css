@@ -394,8 +394,7 @@ body.dark .rx-pname small { color: #b0b3b8; }
 
 /* ---------- chat ---------- */
 
-/* The pill sits on the bubble's lower corner, nearest the sender's side. It is laid over the bubble (and the
-   4px gap under it) instead of making room for itself, so reacting never moves a single message. */
+/* The pill sits on the bubble's lower corner, nearest the sender's side, hanging 6px below the bubble. */
 .bubble-wrap .rx-badge {
     position: absolute;
 
@@ -414,6 +413,10 @@ body.dark .rx-pname small { color: #b0b3b8; }
     width: 14px;
     height: 14px;
 }
+
+/* Like Facebook: a reacted message leaves room for its pill, so the message under it (or the time under the last one)
+   starts clear of it instead of touching it. Messages without a reaction keep their usual 4px gap. */
+.bubble-wrap.has-rx { margin-bottom: 16px; }
 
 .sent .bubble-wrap .rx-badge { right: 10px; }
 .received .bubble-wrap .rx-badge { left: 10px; }

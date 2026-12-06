@@ -312,6 +312,13 @@ export default function MessagesPage() {
     if (el && replyTo && el.scrollHeight - el.scrollTop - el.clientHeight < 260) el.scrollTop = el.scrollHeight;
   }, [replyTo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a reacted message leaves a little room for its pill (reactions.css): if you were at the bottom of the chat, stay there
+  const reactedCount = Object.values(reacts).filter((r) => r?.total).length;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 40 + 12 * reactedCount) el.scrollTop = el.scrollHeight;
+  }, [reactedCount]);
+
   const lastMessage = messages[messages.length - 1];
   useEffect(() => { if (lastMessage && lastMessage.sender_id !== user.id) setTheirTyping(false); }, [lastMessage?.id, lastMessage?.sender_id, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // keep the bubble in view when you're at the bottom of the chat
@@ -552,7 +559,7 @@ export default function MessagesPage() {
                           <CallCard call={call} mine={m.sender_id === user.id} name={firstName} busy={inCall}
                             onCallBack={() => startCall(other, activeId, call.kind)} />
                         ) : (
-                        <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}`} data-id={m.id} {...press}>
+                        <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}${!unsent && reacts[m.id]?.total ? ' has-rx' : ''}`} data-id={m.id} {...press}>
                           {unsent ? (
                             <div className="bubble ma-unsent">{m.sender_id === user.id ? 'You unsent a message' : `${firstName} unsent a message`}</div>
                           ) : (
