@@ -132,15 +132,6 @@ export default function Login() {
         </section>
       </main>
 
-      <div className={`loading-screen${busy ? ' show' : ''}`} aria-live="polite" aria-hidden={!busy}>
-        <div className="glow glow-one" /><div className="glow glow-two" /><div className="glow glow-three" />
-        <div className="loading-content">
-          <div className="loading-logo"><span className="loading-ring" /><span className="loading-pulse" /><img src={logo} alt="LINKA" /></div>
-          <div className="loading-bar"><span /></div>
-          <p className="loading-text">Logging you in...</p>
-        </div>
-      </div>
-
       {signup && <SignUpModal onClose={() => setSignup(false)} onDone={(text) => { setSignup(false); setMsg({ text, ok: true }); }} />}
     </>
   );

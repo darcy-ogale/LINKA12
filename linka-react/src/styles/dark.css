@@ -132,8 +132,6 @@ body.dark .lk-error{background:#3b2326;color:#ff9b94}
 body.dark .lk-error button{background:#242526;color:#ff9b94}
 body.dark .lk-field-err,body.dark .lk-ferr,body.dark .msg-error{color:#ff7b72}
 body.dark .lk-field-ok{color:#4ade80}
-body.dark .lk-splash{background:radial-gradient(circle at 50% 42%,#242526 0%,#18191a 62%,#121314 100%)}
-body.dark .lk-splash img{filter:brightness(1.55) saturate(1.05)}
 body.dark .lk-pcard small,body.dark .lk-person-row small{color:#a8abb0}
 body.dark .lk-blk-av{background:#263951;color:#6aa9ff}
 body.dark .big-icon,body.dark .section-card .big-icon{background:#263951;color:#6aa9ff}
@@ -187,7 +185,6 @@ body.dark .date-divider span{background:#3a3b3c;color:#b0b3b8}
 body.dark .received .bubble,body.dark .typing-bubble{background:#3a3b3c;color:#e4e6eb;border-color:#3a3b3c}
 body.dark .typing-bubble span{background:#b0b3b8}
 body.dark .message-time,body.dark .msg-meta,body.dark .msg-time{color:#a8abb0}
-body.dark .msg-delete:hover{background:#3b2326;color:#ff7b72;border-color:#5a2f33}
 body.dark .composer-icon{background:#3a3b3c;color:#b0b3b8}
 body.dark .composer-icon:hover{background:#4e4f50;color:#e4e6eb}
 body.dark .message-input-wrapper{background:#3a3b3c}

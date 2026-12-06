@@ -394,97 +394,6 @@ body.dark .rx-pname small { color: #b0b3b8; }
 
 /* ---------- chat ---------- */
 
-/* the smiley beside a bubble: the same family as the delete button (messages.css) */
-.bubble-wrap .msg-react {
-    position: absolute;
-
-    top: 50%;
-
-    width: 28px;
-    height: 28px;
-
-    padding: 0;
-
-    display: grid;
-    place-items: center;
-
-    border-radius: 50%;
-
-    background: #fff;
-    border: 1px solid var(--border, #e7ebf2);
-
-    color: #8a93a3;
-
-    box-shadow: 0 3px 10px rgba(26, 49, 93, .08);
-
-    cursor: pointer;
-
-    opacity: 0;
-    pointer-events: none;
-
-    transform: translateY(-50%) scale(.85);
-
-    transition:
-        opacity .15s ease,
-        transform .15s ease,
-        background .15s ease,
-        color .15s ease;
-}
-
-.sent .bubble-wrap .msg-react { right: calc(100% + 8px); }
-.received .bubble-wrap .msg-react { left: calc(100% + 8px); }
-
-/* my own messages have both buttons: react next to the bubble, delete further out */
-.sent .bubble-wrap.has-react .msg-delete { right: calc(100% + 44px); }
-
-.bubble-wrap .msg-react::after {
-    content: "";
-
-    position: absolute;
-
-    top: -4px;
-    bottom: -4px;
-
-    width: 12px;
-}
-
-.sent .bubble-wrap .msg-react::after { left: 100%; }
-.received .bubble-wrap .msg-react::after { right: 100%; }
-
-.bubble-wrap .msg-react svg {
-    width: 17px;
-    height: 17px;
-
-    display: block;
-}
-
-.bubble-wrap .msg-react:hover {
-    background: #eaf3ff;
-
-    color: #1264e8;
-
-    border-color: #cfe0ff;
-}
-
-.bubble-wrap.selected .msg-react,
-.bubble-wrap .msg-react:focus-visible,
-.bubble-wrap .msg-react.open {
-    opacity: 1;
-    pointer-events: auto;
-
-    transform: translateY(-50%);
-}
-
-@media (hover: hover) {
-
-    .bubble-wrap:hover .msg-react {
-        opacity: 1;
-        pointer-events: auto;
-
-        transform: translateY(-50%);
-    }
-}
-
 /* The pill sits on the bubble's lower corner, nearest the sender's side. It is laid over the bubble (and the
    4px gap under it) instead of making room for itself, so reacting never moves a single message. */
 .bubble-wrap .rx-badge {
@@ -512,20 +421,6 @@ body.dark .rx-pname small { color: #b0b3b8; }
 /* hold-to-react on touch screens must not select the text or open the browser's menu */
 .bubble-wrap {
     -webkit-touch-callout: none;
-}
-
-body.dark .bubble-wrap .msg-react {
-    background: #3a3b3c;
-    border-color: #4e4f50;
-
-    color: #b0b3b8;
-}
-
-body.dark .bubble-wrap .msg-react:hover {
-    background: #263951;
-    border-color: #35557f;
-
-    color: #6aa9ff;
 }
 
 body.dark .sent .bubble-wrap .rx-badge,

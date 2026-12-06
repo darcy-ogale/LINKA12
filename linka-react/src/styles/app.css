@@ -98,6 +98,8 @@ body.dark .lk-empty-ic{background:#263951}
 @keyframes lk-breathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.05);opacity:1}}
 @media(max-width:500px){.lk-splash img{height:84px}.lk-splash{gap:18px}.lk-splash .lk-spin{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.lk-splash img{animation:none}.lk-spin{animation-duration:1.4s}}
+/* the loading screen stays light in dark mode too: dark mode's spinner colours must not reach it */
+body.dark .lk-splash .lk-spin{border-color:#cfe0ff;border-top-color:#1264e8}
 header.lk-top .profile-button .profile-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:0 0 36px;display:grid;place-items:center;justify-content:stretch}
 header.lk-top .profile-button .profile-avatar img{width:100%!important;height:100%!important;object-fit:cover}
 /* Messages/Profile have no global link reset (Home does): keep the name + chevron out of browser link blue/purple + underline */

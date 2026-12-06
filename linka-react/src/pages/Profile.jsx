@@ -56,7 +56,7 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const coverRef = useRef(null);
   const avatarRef = useRef(null);
-  const phone = useMediaQuery('(max-width: 600px)'); // phones get Facebook's layout: About / Friends / Photos are tabs
+  const phone = useMediaQuery('(max-width: 600px)'); // phones get Facebook's layout: About / Connections / Photos are tabs
 
   const isMe = !username || (me && username.toLowerCase() === me.username);
 
@@ -167,6 +167,7 @@ export default function ProfilePage() {
     try { await blockUser(user.id, profile.id); toast('User blocked'); navigate('/'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
+  const TAB_LABEL = { friends: 'Connections' }; // the tab key stays `friends`; people here are your connections
   const tabs = phone
     ? (mine ? ['posts', 'about', 'friends', 'photos', 'likes', 'saved'] : ['posts', 'about', 'friends', 'photos'])
     : (mine ? ['posts', 'photos', 'likes', 'saved'] : ['posts', 'photos']);
@@ -203,7 +204,7 @@ export default function ProfilePage() {
   const friendsCard = (onSeeAll) => (
     <div className="profile-card">
       <div className="card-title-row">
-        <div><h2>Friends</h2><span>{plural(counts.connections, 'friend')}</span></div>
+        <div><h2>Connections</h2><span>{plural(counts.connections, 'connection')}</span></div>
         {mine && friends.length > 0 && <button type="button" className="see-all" onClick={onSeeAll}>See all</button>}
       </div>
       {mine && friends.length > 0 && <div className="friends-grid">{friends.slice(0, 6).map(friendLink)}</div>}
@@ -229,13 +230,13 @@ export default function ProfilePage() {
   );
   // phone "About" tab: the details plus when they joined
   const aboutTabItems = [...aboutItems, { icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', text: `Joined ${joined}` }];
-  // phone "Friends" tab: everyone you are connected with (other people's lists are private)
+  // phone "Connections" tab: everyone you are connected with (other people's lists are private)
   const friendsTab = (
     <div className="profile-card">
-      <div className="card-title-row"><div><h2>Friends</h2><span>{plural(counts.connections, 'friend')}</span></div></div>
+      <div className="card-title-row"><div><h2>Connections</h2><span>{plural(counts.connections, 'connection')}</span></div></div>
       {mine && friends.length > 0 && <div className="friends-grid">{friends.map(friendLink)}</div>}
       {mine && !friends.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>You have no connections yet. <Link to="/connections" className="lk-tag">Find people</Link></p>}
-      {!mine && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{firstName}'s full friends list is private.</p>}
+      {!mine && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{firstName}'s full list of connections is private.</p>}
     </div>
   );
 
@@ -314,7 +315,7 @@ export default function ProfilePage() {
 
           <nav className="profile-tabs">
             {tabs.map((t) => (
-              <button key={t} type="button" className={`profile-tab${tab === t ? ' active' : ''}`} data-tab={t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
+              <button key={t} type="button" className={`profile-tab${tab === t ? ' active' : ''}`} data-tab={t} onClick={() => setTab(t)}>{TAB_LABEL[t] || t[0].toUpperCase() + t.slice(1)}</button>
             ))}
           </nav>
         </section>
@@ -329,7 +330,7 @@ export default function ProfilePage() {
           )}
 
           <div className="profile-feed">
-            {/* on a phone About and Friends are tabs, so the Posts tab shows only the posts */}
+            {/* on a phone About and Connections are tabs, so the Posts tab shows only the posts */}
             {phone && tab === 'about' && aboutCard('About', aboutTabItems)}
             {phone && tab === 'friends' && friendsTab}
             {mine && !['photos', 'about', 'friends'].includes(tab) && (
@@ -385,7 +386,7 @@ export default function ProfilePage() {
           onOpenPost={(it) => navigate(`/post/${it.postId}`)}
         />
       )}
-      {friendsModal && <PeopleModal title="Friends" people={friends} onClose={() => setFriendsModal(false)} />}
+      {friendsModal && <PeopleModal title="Connections" people={friends} onClose={() => setFriendsModal(false)} />}
       {menu && (
         <UiModal title="More" onClose={() => setMenu(false)} width={420}>
           <div className="ui-menu">

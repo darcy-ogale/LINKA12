@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import SectionLayout, { PageHead } from '../layouts/SectionLayout';
@@ -9,7 +9,7 @@ import { EmptyState, Loading, ErrorBox } from '../components/EmptyState';
 import { IconPalette, IconGamepad, IconMusic, IconPeople } from '../components/Icons';
 import { trendingHashtags, fetchPosts } from '../services/posts';
 import { searchPeople } from '../services/profiles';
-import { suggestedPeople, sendRequest, listBlocked } from '../services/connections';
+import { suggestedPeople, sendRequest, acceptRequest, fetchMyConnections, listBlocked } from '../services/connections';
 import { fetchCommunities } from '../services/communities';
 import { friendlyError, plural } from '../lib/format';
 
@@ -24,16 +24,24 @@ export default function Explore() {
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
   const [sent, setSent] = useState({});
+  const [rels, setRels] = useState({}); // person id -> { state: 'connected' | 'pending_in' | 'pending_out', id }
+  const navigate = useNavigate();
 
 
   const load = useCallback(async () => {
     setState(null); setError(null);
     try {
       if (q) {
-        const [people, posts, blocked] = await Promise.all([
+        const [people, posts, blocked, mine] = await Promise.all([
           searchPeople(q, user.id), fetchPosts(user.id, { search: q }),
           listBlocked(user.id).then((rows) => new Set(rows.map((r) => r.blocked_id))).catch(() => new Set()),
+          fetchMyConnections(user.id).catch(() => null), // who I am already connected with (or have a request with)
         ]);
+        const map = {};
+        for (const r of mine?.accepted || []) if (r.other) map[r.other.id] = { state: 'connected', id: r.id };
+        for (const r of mine?.incoming || []) if (r.other) map[r.other.id] = { state: 'pending_in', id: r.id };
+        for (const r of mine?.outgoing || []) if (r.other) map[r.other.id] = { state: 'pending_out', id: r.id };
+        setRels(map);
         setState({ search: true, people: people.filter((p) => !blocked.has(p.id)), posts });
       } else {
         const [tags, people, communities] = await Promise.all([trendingHashtags(8), suggestedPeople(12), fetchCommunities()]);
@@ -47,7 +55,18 @@ export default function Explore() {
     try { await sendRequest(user.id, p.id); setSent((s) => ({ ...s, [p.id]: true })); toast(`Request sent to ${p.full_name.split(' ')[0]}`); }
     catch (e) { toast(friendlyError(e), 'error'); }
   };
-  const btn = (p) => <button type="button" className="fb-btn pri" disabled={sent[p.id]} onClick={() => connect(p)}>{sent[p.id] ? 'Request sent' : 'Connect'}</button>;
+  const accept = async (p) => {
+    try { await acceptRequest(rels[p.id].id); setRels((m) => ({ ...m, [p.id]: { state: 'connected', id: m[p.id].id } })); toast(`You and ${p.full_name} are now connected`); }
+    catch (e) { toast(friendlyError(e), 'error'); }
+  };
+  // the button follows the real relationship: already connected -> Message, they asked me -> Accept, I asked -> Request sent
+  const btn = (p) => {
+    const rel = rels[p.id]?.state;
+    if (rel === 'connected') return <button type="button" className="fb-btn pri" onClick={() => navigate(`/messages?with=${p.id}`)}>Message</button>;
+    if (rel === 'pending_in') return <button type="button" className="fb-btn pri" onClick={() => accept(p)}>Accept request</button>;
+    const asked = rel === 'pending_out' || sent[p.id];
+    return <button type="button" className="fb-btn pri" disabled={asked} onClick={() => connect(p)}>{asked ? 'Request sent' : 'Connect'}</button>;
+  };
   const show = (k) => tab === 'all' || tab === k;
 
   return (

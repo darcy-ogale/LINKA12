@@ -66,7 +66,7 @@ export function ReactionBadge({ summary, onClick, className = '' }) {
  * Press-and-hold on a touch screen (mouse users hover or click instead). `onLong(element)` fires after `ms`;
  * the click that would follow the lift of the finger is swallowed. Spread the result on the element.
  */
-export function useLongPress(onLong, ms = 450) {
+export function useLongPress(onLong, ms = 450, withMouse = false) {
   const timer = useRef(0);
   const fired = useRef(false);
   const cb = useRef(onLong);
@@ -76,7 +76,7 @@ export function useLongPress(onLong, ms = 450) {
   return {
     onPointerDown: (e) => {
       fired.current = false;
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' && (!withMouse || e.button !== 0)) return;
       clear();
       const el = e.currentTarget;
       timer.current = setTimeout(() => { fired.current = true; cb.current(el); }, ms);

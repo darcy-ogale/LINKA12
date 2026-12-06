@@ -10,23 +10,31 @@ import Avatar from '../components/Avatar';
 import { Lightbox } from '../components/Gallery';
 import UiModal from '../components/UiModal';
 import { ReactionBadge, FloatingPicker, ReactionsModal, useLongPress, useReactionStyles } from '../components/Reactions';
+import { MessageSheet, MessageMenu, ReplyBar, Quote, ForwardModal, MaIcon, messageItems, snippet } from '../components/MessageActions';
 import CallCard from '../components/CallCard';
 import { parseCallLine } from '../lib/callLine';
 import { IconSearch, IconBack, IconBlock, IconChat, IconCompose, IconSend, IconCamera, IconMessengerSmile, IconPhone, IconVideo } from '../components/Icons';
 import {
-  fetchConversations, fetchMessages, sendMessage, deleteMessage, markRead, openConversation, searchMessages, subscribeMessages, joinTyping,
+  fetchConversations, fetchMessages, sendMessage, deleteForEveryone, hideMessage, forwardMessage, markRead, openConversation, searchMessages, subscribeMessages, joinTyping,
 } from '../services/messages';
 import { fetchMyConnections, blockUser } from '../services/connections';
 import { fetchReactions, setReaction, withMine, reactionsAvailable, subscribeReactions } from '../services/reactions';
 import { searchPeople } from '../services/profiles';
 import { validateImage } from '../services/storage';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useStyles } from '../hooks/useStyles';
+import actionsCss from '../styles/message-actions.css?inline';
 import { formatClock, formatListTime, formatDayLabel, friendlyError } from '../lib/format';
 
 const EMOJIS = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😢', '😡', '👍', '🙏', '🎉', '🔥', '💙', '👋', '✨', '😊'];
-const TRASH = (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
-);
+/** The two ways to remove a message, as the confirmation dialog words them. */
+const CONFIRM = {
+  hide: { title: 'Delete for you?', text: (n) => `This removes the message from your side of the chat only. ${n} can still see it.`, button: 'Delete for me' },
+  delete: { title: 'Delete for everyone?', text: (n) => `This removes the message for everyone in this chat. ${n} will see that you unsent it.`, button: 'Delete for everyone' },
+};
+
+/** What a reply keeps of the message it answers. */
+const quoteOf = (m) => ({ id: m.id, sender_id: m.sender_id, body: m.body, image_url: m.image_url, unsent: Boolean(m.unsent_at) });
 
 /** Grey shimmering bubbles that stand in for a chat while its messages load. */
 const SKELETON_ROWS = [['l', 170], ['l', 110], ['r', 210], ['l', 140], ['r', 90], ['r', 160]];
@@ -79,8 +87,12 @@ export default function MessagesPage() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [emoji, setEmoji] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [toDelete, setToDelete] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { kind: 'hide' | 'delete', msg }
+  const [sheet, setSheet] = useState(null); // id of the message whose action sheet is open (a phone: hold a message)
+  const [menu, setMenu] = useState(null); // { id, el }: the "..." menu of a message (a computer)
+  const [replyTo, setReplyTo] = useState(null); // the message my next message answers
+  const [forwarding, setForwarding] = useState(null); // the message being forwarded
+  const [flash, setFlash] = useState(null); // a message just jumped to from its quote
   const [showNew, setShowNew] = useState(false);
   const [lightbox, setLightbox] = useState(null);
   const [infoModal, setInfoModal] = useState(null);
@@ -88,6 +100,9 @@ export default function MessagesPage() {
   const [loadingMsgs, setLoadingMsgs] = useState(false); // the open chat's messages are on their way
   const [theirTyping, setTheirTyping] = useState(false);
   useReactionStyles();
+  useStyles([actionsCss]);
+  // A phone (or any screen you cannot hover): hold a message to get its actions. A computer: hover it.
+  const touchUi = useMediaQuery('(max-width: 600px), (hover: none)');
   const [reacts, setReacts] = useState({}); // message id -> reactions summary
   const [picker, setPicker] = useState(null); // { id, el, mine }: the seven reactions are open on this message
   const [whoFor, setWhoFor] = useState(null); // message whose "who reacted" list is open
@@ -95,6 +110,7 @@ export default function MessagesPage() {
   const [rxTick, setRxTick] = useState(0);
   const scroller = useRef(null);
   const fileRef = useRef(null);
+  const inputRef = useRef(null);
   const activeRef = useRef(null);
   activeRef.current = activeId;
 
@@ -144,7 +160,7 @@ export default function MessagesPage() {
 
   const loadMessages = useCallback(async (id, markSeen = true) => {
     try {
-      const rows = await fetchMessages(id);
+      const rows = await fetchMessages(id, user.id);
       if (activeRef.current === id) setMessages(rows);
       if (markSeen && rows.some((m) => !m.read_at && m.sender_id !== user.id)) {
         await markRead(id, user.id);
@@ -186,7 +202,18 @@ export default function MessagesPage() {
     const m = messages.find((x) => x.id === id);
     if (m) setPicker({ id, el, mine: m.sender_id === user.id });
   };
-  const press = useLongPress(openPicker); // hold a bubble to react (touch screens)
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const openSheet = (el) => { // hold a bubble: reactions + actions
+    const id = el?.dataset?.id;
+    if (!messages.some((x) => x.id === id)) return;
+    navigator.vibrate?.(10);
+    setPicker(null); setMenu(null); setSheet(id);
+  };
+  const press = useLongPress(openSheet, 450, touchUi);
+  const sheetMsg = sheet ? messages.find((m) => m.id === sheet) : null;
+  const menuMsg = menu ? messages.find((m) => m.id === menu.id) : null;
+  const itemsFor = (m) => messageItems({ mine: m.sender_id === user.id, unsent: Boolean(m.unsent_at), copyable: Boolean(m.body) });
   const reactTo = async (id, next) => {
     const before = reacts[id];
     setReacts((m) => ({ ...m, [id]: withMine(m[id], next) }));
@@ -209,11 +236,11 @@ export default function MessagesPage() {
   }, [params, convs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (id) => {
-    setActiveId(id); setMessages([]); setLoadingMsgs(true); setSelected(null); setEmoji(false); setPicker(null);
+    setActiveId(id); setMessages([]); setLoadingMsgs(true); setEmoji(false); setPicker(null); setSheet(null); setMenu(null); setReplyTo(null);
     document.body.classList.add('chat-open');
     loadMessages(id);
   };
-  const closeChat = () => { setActiveId(null); setPicker(null); document.body.classList.remove('chat-open'); };
+  const closeChat = () => { document.activeElement?.blur?.(); window.scrollTo(0, 0); setActiveId(null); setPicker(null); setSheet(null); setMenu(null); setReplyTo(null); document.body.classList.remove('chat-open'); };
   useEffect(() => () => document.body.classList.remove('chat-open'), []);
 
   // On a computer the list and a chat sit side by side, so opening Messages shows your latest conversation straight
@@ -232,6 +259,12 @@ export default function MessagesPage() {
   }, [query, user.id]);
 
   useEffect(() => { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [messages.length, activeId]);
+
+  // the reply bar takes room from the messages: if you were at the bottom, stay at the bottom
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && replyTo && el.scrollHeight - el.scrollTop - el.clientHeight < 260) el.scrollTop = el.scrollHeight;
+  }, [replyTo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lastMessage = messages[messages.length - 1];
   useEffect(() => { if (lastMessage && lastMessage.sender_id !== user.id) setTheirTyping(false); }, [lastMessage?.id, lastMessage?.sender_id, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -255,9 +288,10 @@ export default function MessagesPage() {
     stopTyping();
     setSending(true);
     try {
-      const m = await sendMessage(user.id, activeId, { body, file });
-      setMessages((l) => [...l, m]);
+      const m = await sendMessage(user.id, activeId, { body, file, replyTo: replyTo?.id });
+      setMessages((l) => [...l, replyTo ? { ...m, quote: quoteOf(replyTo) } : m]);
       setText('');
+      setReplyTo(null);
       loadConvs();
     } catch (e) { toast(friendlyError(e), 'error'); }
     setSending(false);
@@ -269,9 +303,58 @@ export default function MessagesPage() {
     send(file);
   };
 
-  const confirmDelete = async () => {
-    const m = toDelete; setToDelete(null);
-    try { await deleteMessage(m.id); setMessages((l) => l.filter((x) => x.id !== m.id)); loadConvs(); } catch (e) { toast(friendlyError(e), 'error'); }
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); toast('Message copied'); return; } catch { /* fall through to the old way */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); // the range is for iOS
+    let done = false;
+    try { done = document.execCommand('copy'); } catch { /* nothing more to try */ }
+    ta.remove();
+    if (done) toast('Message copied'); else toast('Could not copy the message', 'error');
+  };
+
+  const act = (key, m) => {
+    setSheet(null); setMenu(null);
+    if (key === 'reply') { setReplyTo(m); setTimeout(() => inputRef.current?.focus(), 30); }
+    else if (key === 'forward') setForwarding(m);
+    else if (key === 'copy') copyText(m.body);
+    else setConfirm({ kind: key, msg: m }); // hide | delete
+  };
+
+  const jumpTo = (id) => {
+    const el = scroller.current?.querySelector(`.bubble-wrap[data-id="${id}"]`);
+    if (!el) { toast('That message is not on screen'); return; }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setFlash(id);
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
+  };
+
+  const runConfirm = async () => {
+    const { kind, msg } = confirm; setConfirm(null);
+    try {
+      if (kind === 'hide') {
+        await hideMessage(user.id, activeId, msg.id);
+        setMessages((l) => l.filter((x) => x.id !== msg.id));
+      } else if (await deleteForEveryone(msg.id) === 'unsent') {
+        setMessages((l) => l.map((x) => {
+          if (x.id === msg.id) return { ...x, body: null, image_url: null, unsent_at: new Date().toISOString(), reply_to: null, quote: undefined, forwarded: false };
+          return x.quote?.id === msg.id ? { ...x, quote: { ...x.quote, body: null, image_url: null, unsent: true } } : x;
+        }));
+      } else { // the database update is not there yet: the message was removed completely
+        setMessages((l) => l.filter((x) => x.id !== msg.id).map((x) => (x.quote?.id === msg.id ? { ...x, quote: undefined, reply_to: null } : x)));
+      }
+      if (replyTo?.id === msg.id) setReplyTo(null);
+      loadConvs();
+    } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  const forwardTo = async (person) => {
+    try {
+      const id = await forwardMessage(user.id, person.id, forwarding);
+      loadConvs();
+      if (id === activeId) loadMessages(id, false);
+    } catch (e) { toast(friendlyError(e), 'error'); throw e; }
   };
 
   const startWith = async (person) => {
@@ -289,6 +372,7 @@ export default function MessagesPage() {
   };
 
   const other = active?.other;
+  const firstName = other ? other.full_name.split(' ')[0] : '';
   const isOnline = other && online.has(other.id);
   const items = buildItems(messages, user.id);
   const lastSeen = [...messages].reverse().find((m) => m.sender_id === user.id && m.read_at);
@@ -297,6 +381,7 @@ export default function MessagesPage() {
 
   const preview = (c) => {
     if (!c.last) return 'No messages yet';
+    if (c.last.unsent_at) return c.last.sender_id === user.id ? 'You unsent a message' : `${c.other.full_name.split(' ')[0]} unsent a message`;
     const t = parseCallLine(c.last.body)?.preview || c.last.body || '📷 Photo';
     return (c.last.sender_id === user.id ? 'You: ' : '') + t;
   };
@@ -393,7 +478,7 @@ export default function MessagesPage() {
             </div>
           )}
 
-          <div className="chat-messages" id="chatMessages" ref={scroller} onClick={(e) => { if (!e.target.closest('.bubble-wrap')) setSelected(null); }}>
+          <div className="chat-messages" id="chatMessages" ref={scroller}>
             {active && loadingMsgs && !messages.length && <BubbleSkeleton />}
             {active && !loadingMsgs && !messages.length && (
               <div className="chat-hello">
@@ -412,33 +497,50 @@ export default function MessagesPage() {
                 <div className={`message-row ${it.mine ? 'sent' : 'received'}`} key={it.messages[0].id}>
                   {!it.mine && <Avatar profile={other} className="small-avatar" />}
                   <div className="message-content">
-                    {it.messages.map((m, pos) => (
+                    {it.messages.map((m, pos) => {
+                      const unsent = Boolean(m.unsent_at);
+                      const call = parseCallLine(m.body);
+                      return (
                       <div key={m.id}>
-                        {parseCallLine(m.body) ? (
-                          <CallCard call={parseCallLine(m.body)} mine={m.sender_id === user.id} name={other.full_name.split(' ')[0]} busy={inCall}
-                            onCallBack={() => startCall(other, activeId, parseCallLine(m.body).kind)} />
+                        {call ? (
+                          <CallCard call={call} mine={m.sender_id === user.id} name={firstName} busy={inCall}
+                            onCallBack={() => startCall(other, activeId, call.kind)} />
                         ) : (
-                        <div className={`bubble-wrap${selected === m.id ? ' selected' : ''}${canReact ? ' has-react' : ''}`} data-id={m.id} {...press}
-                          onClick={(e) => { if (e.target.closest('.msg-delete, .msg-react, .rx-badge')) return; setSelected(selected === m.id ? null : m.id); }}>
-                          <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
-                            {m.image_url && <img className="lk-chat-img" src={m.image_url} alt="Shared" loading="lazy" onClick={(e) => { e.stopPropagation(); setLightbox([m.image_url]); }} />}
-                            {m.body && (m.image_url ? <div className="lk-cap">{m.body}</div> : m.body)}
-                          </div>
-                          {canReact && (
-                            <button type="button" className={`msg-react${picker?.id === m.id ? ' open' : ''}`} title="React" aria-label="React to message" aria-haspopup="true"
-                              onClick={(e) => { e.stopPropagation(); if (picker?.id === m.id) setPicker(null); else openPicker(e.currentTarget.closest('.bubble-wrap')); }}>
-                              <IconMessengerSmile />
-                            </button>
+                        <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}`} data-id={m.id} {...press}>
+                          {unsent ? (
+                            <div className="bubble ma-unsent">{m.sender_id === user.id ? 'You unsent a message' : `${firstName} unsent a message`}</div>
+                          ) : (
+                            <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
+                              {m.forwarded && <div className="ma-fwd"><MaIcon name="forward" size={12} />Forwarded</div>}
+                              {m.quote && <Quote quote={m.quote} who={m.quote.sender_id === user.id ? 'You' : firstName} onJump={jumpTo} />}
+                              {m.image_url && <img className="lk-chat-img" src={m.image_url} alt="Shared" loading="lazy" onClick={(e) => { e.stopPropagation(); setLightbox([m.image_url]); }} />}
+                              {m.body && (m.image_url ? <div className="lk-cap">{m.body}</div> : m.body)}
+                            </div>
                           )}
-                          <ReactionBadge summary={reacts[m.id]} onClick={(e) => { e.stopPropagation(); setWhoFor(m.id); }} />
-                          {m.sender_id === user.id && (
-                            <button type="button" className="msg-delete" title="Delete message" aria-label="Delete message" onClick={() => setToDelete(m)}>{TRASH}</button>
+                          {!touchUi && (
+                            <div className="ma-tools">
+                              {canReact && !unsent && (
+                                <button type="button" className={`ma-tool msg-react${picker?.id === m.id ? ' open' : ''}`} title="React" aria-label="React to message" aria-haspopup="true"
+                                  onClick={(e) => { e.stopPropagation(); setMenu(null); if (picker?.id === m.id) setPicker(null); else openPicker(e.currentTarget.closest('.bubble-wrap')); }}>
+                                  <IconMessengerSmile />
+                                </button>
+                              )}
+                              {!unsent && (
+                                <button type="button" className="ma-tool" title="Reply" aria-label="Reply to message" onClick={() => act('reply', m)}><MaIcon name="reply" size={18} /></button>
+                              )}
+                              <button type="button" className={`ma-tool${menu?.id === m.id ? ' open' : ''}`} title="More" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu?.id === m.id}
+                                onClick={(e) => { e.stopPropagation(); setPicker(null); setMenu(menu?.id === m.id ? null : { id: m.id, el: e.currentTarget }); }}>
+                                <MaIcon name="more" size={18} />
+                              </button>
+                            </div>
                           )}
+                          {!unsent && <ReactionBadge summary={reacts[m.id]} onClick={(e) => { e.stopPropagation(); setWhoFor(m.id); }} />}
                         </div>
                         )}
                         {pos === seenIdx && pos !== lastIdx && <div className="seen-row" title="Seen">{seenAvatar}</div>}
                       </div>
-                    ))}
+                      );
+                    })}
                     {seenIdx === lastIdx && seenIdx !== -1 ? (
                       <div className="message-meta"><span className="message-time">{formatClock(it.lastTs)}</span>{seenAvatar}</div>
                     ) : (
@@ -459,11 +561,13 @@ export default function MessagesPage() {
             )}
           </div>
 
+          {replyTo && <ReplyBar name={replyTo.sender_id === user.id ? 'yourself' : firstName} msg={replyTo} onCancel={() => setReplyTo(null)} />}
+
           <div className="chat-composer">
             <button type="button" className="composer-icon" aria-label="Add photo" disabled={sending} onClick={() => fileRef.current?.click()}><IconCamera /></button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { pickImage(e.target.files[0]); e.target.value = ''; }} />
             <div className="message-input-wrapper" style={{ position: 'relative' }}>
-              <input type="text" id="messageInput" placeholder="Write a message..." autoComplete="off" enterKeyHint="send" value={text} maxLength={4000}
+              <input ref={inputRef} type="text" id="messageInput" placeholder="Write a message..." autoComplete="off" enterKeyHint="send" value={text} maxLength={4000}
                 onChange={(e) => onType(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} aria-label="Message" />
               <button type="button" className="emoji-btn" aria-label="Choose an emoji" aria-haspopup="true" aria-expanded={emoji} onClick={() => setEmoji((s) => !s)}><IconMessengerSmile /></button>
               {emoji && (
@@ -504,19 +608,28 @@ export default function MessagesPage() {
 
       {showNew && <NewMessageModal meId={user.id} onClose={() => setShowNew(false)} onPick={startWith} />}
 
-      {toDelete && (
-        <div className="modal-overlay show" onClick={(e) => { if (e.target === e.currentTarget) setToDelete(null); }}>
+      {confirm && (
+        <div className="modal-overlay show" onClick={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}>
           <div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
-            <h2 id="deleteTitle">Delete message?</h2>
-            <p>This message will be removed from your conversation.</p>
-            <div className="confirm-preview">{toDelete.body || '📷 Photo'}</div>
+            <h2 id="deleteTitle">{CONFIRM[confirm.kind].title}</h2>
+            <p>{CONFIRM[confirm.kind].text(firstName)}</p>
+            <div className="confirm-preview">{snippet(confirm.msg)}</div>
             <div className="confirm-actions">
-              <button type="button" className="confirm-cancel" autoFocus onClick={() => setToDelete(null)}>Cancel</button>
-              <button type="button" className="confirm-delete" onClick={confirmDelete}>Delete</button>
+              <button type="button" className="confirm-cancel" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
+              <button type="button" className="confirm-delete" onClick={runConfirm}>{CONFIRM[confirm.kind].button}</button>
             </div>
           </div>
         </div>
       )}
+
+      {sheetMsg && (
+        <MessageSheet mine={sheetMsg.sender_id === user.id} preview={snippet(sheetMsg)} items={itemsFor(sheetMsg)}
+          reactions={canReact && !sheetMsg.unsent_at ? { value: reacts[sheetMsg.id]?.mine || null } : null}
+          onReact={(k) => { const id = sheetMsg.id; setSheet(null); reactTo(id, k === reacts[id]?.mine ? null : k); }}
+          onPick={(key) => act(key, sheetMsg)} onClose={closeSheet} />
+      )}
+      {menuMsg && <MessageMenu anchor={menu.el} mine={menuMsg.sender_id === user.id} items={itemsFor(menuMsg)} onPick={(key) => act(key, menuMsg)} onClose={closeMenu} />}
+      {forwarding && <ForwardModal meId={user.id} partners={(convs || []).map((c) => c.other)} preview={snippet(forwarding)} onSend={forwardTo} onClose={() => setForwarding(null)} />}
 
       {picker && (
         <FloatingPicker anchor={picker.el} align={picker.mine ? 'end' : 'start'} value={reacts[picker.id]?.mine || null} onClose={closePicker}

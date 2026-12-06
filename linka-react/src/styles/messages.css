@@ -873,7 +873,7 @@ svg {
 
 
 /* =========================================
-   MESSAGE ACTIONS  (delete a message)
+   MESSAGE BUBBLES  (the actions themselves: message-actions.css)
 ========================================= */
 
 .bubble-wrap {
@@ -892,102 +892,10 @@ svg {
     margin-bottom: 0;
 }
 
-/* received bubbles keep filling the width of their group */
-.received .bubble-wrap .bubble {
-    flex: 1 1 auto;
+/* received bubbles are only as wide as their text (they used to stretch to the widest message of the group) */
+.message-row.received .message-content {
+    align-items: flex-start;
 }
-
-.msg-delete {
-    position: absolute;
-
-    top: 50%;
-
-    width: 28px;
-    height: 28px;
-
-    display: grid;
-    place-items: center;
-
-    border-radius: 50%;
-
-    background: white;
-    border: 1px solid var(--border);
-
-    color: #8a93a3;
-
-    box-shadow: 0 3px 10px rgba(26, 49, 93, .08);
-
-    opacity: 0;
-    pointer-events: none;
-
-    transform: translateY(-50%) scale(.85);
-
-    transition:
-        opacity .15s ease,
-        transform .15s ease,
-        background .15s ease,
-        color .15s ease;
-}
-
-.sent .msg-delete {
-    right: calc(100% + 8px);
-}
-
-.received .msg-delete {
-    left: calc(100% + 8px);
-}
-
-/* keeps the button hoverable while the mouse crosses the gap */
-.msg-delete::after {
-    content: "";
-
-    position: absolute;
-
-    top: -4px;
-    bottom: -4px;
-
-    width: 12px;
-}
-
-.sent .msg-delete::after {
-    left: 100%;
-}
-
-.received .msg-delete::after {
-    right: 100%;
-}
-
-.msg-delete svg {
-    width: 14px;
-    height: 14px;
-}
-
-.msg-delete:hover {
-    background: #fff0f1;
-
-    color: #e04451;
-
-    border-color: #ffd3d7;
-}
-
-.bubble-wrap.selected .msg-delete,
-.msg-delete:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
-
-    transform: translateY(-50%);
-}
-
-@media (hover: hover) {
-
-    .bubble-wrap:hover .msg-delete {
-        opacity: 1;
-        pointer-events: auto;
-
-        transform: translateY(-50%);
-    }
-}
-
 
 /* Delete confirmation */
 
@@ -2078,23 +1986,24 @@ body.dark .chat-sk-pill {
 
         background: #fbfcfe;
 
-        transform: translateX(100%);
-
-        visibility: hidden;
-
-        transition:
-            transform .3s ease,
-            visibility 0s linear .3s;
+        /* Not in the page at all until a chat is open. (It used to slide away and turn hidden after a delay,
+           which could leave a stale dark layer on top of the list on some phones.) */
+        display: none;
     }
 
     .messages-layout.chat-open .chat-panel {
-        transform: translateX(0);
+        display: flex;
 
-        visibility: visible;
+        animation: chat-slide-in .22s ease-out;
+    }
 
-        transition:
-            transform .3s ease,
-            visibility 0s;
+    @keyframes chat-slide-in {
+        from { transform: translateX(100%); }
+        to { transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .messages-layout.chat-open .chat-panel { animation: none; }
     }
 
     .messages-layout.chat-open .conversation-panel {

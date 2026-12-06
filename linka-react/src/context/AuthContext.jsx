@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { supabase, isConfigured } from '../lib/supabase';
 import { getProfile } from '../services/profiles';
 
@@ -56,19 +56,14 @@ export function AuthProvider({ children }) {
     return () => { alive = false; };
   }, [userId]);
 
-  // Dark appearance is stored on the profile. It is also remembered on this device so the very first paint
-  // and the loading screen are already dark (index.html applies it before React runs) instead of flashing light.
+  // Dark appearance is stored on the profile. The loading screen is always the light one, so nothing is dark
+  // until the profile is here; the layout effect applies it before the browser paints the app's first screen
+  // (no light flash between the loading screen and a dark app).
   const hasProfile = Boolean(profile);
   const darkMode = Boolean(profile?.dark_mode);
-  useEffect(() => {
-    if (hasProfile) {
-      document.body.classList.toggle('dark', darkMode);
-      try { localStorage.setItem('linka_dark', darkMode ? '1' : '0'); } catch { /* ignore */ }
-    } else if (!loading) {
-      // signed out (or never signed in): the sign-in pages are always light
-      document.body.classList.remove('dark');
-      try { localStorage.removeItem('linka_dark'); } catch { /* ignore */ }
-    }
+  useLayoutEffect(() => {
+    if (hasProfile) document.body.classList.toggle('dark', darkMode);
+    else if (!loading) document.body.classList.remove('dark'); // signed out (or never signed in): the sign-in pages are always light
   }, [hasProfile, darkMode, loading]);
 
   const refreshProfile = useCallback(async () => {

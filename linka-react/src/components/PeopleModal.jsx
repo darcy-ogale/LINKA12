@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import UiModal from './UiModal';
 import { AvatarImg } from './Avatar';
 
-/** Simple list of people (friends, search hits …) inside a dialog. */
+/** Simple list of people (connections, search hits …) inside a dialog. */
 export default function PeopleModal({ title, people, onClose, empty = 'Nobody here yet.' }) {
   return (
     <UiModal title={title} onClose={onClose}>

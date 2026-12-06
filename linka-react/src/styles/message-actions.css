@@ -1,0 +1,706 @@
+/* =========================================================
+   CHAT MESSAGE ACTIONS  (components/MessageActions.jsx)
+   Reply / Forward / Copy / Unsend / Delete for me / Delete for everyone.
+   Phone: hold a message -> bottom sheet.   Computer: hover -> react, reply, "..." menu.
+   Loaded after the messages sheet; every class starts with "ma-".
+========================================================= */
+
+/* ---------- the tools beside a bubble (computers) ---------- */
+
+.bubble-wrap .ma-tools {
+    position: absolute;
+    top: 50%;
+
+    display: flex;
+    align-items: center;
+    gap: 1px;
+
+    transform: translateY(-50%);
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity .12s ease;
+}
+
+/* the padding is part of the tools, so the mouse never leaves the message while it crosses the gap */
+.sent .bubble-wrap .ma-tools {
+    right: 100%;
+    flex-direction: row-reverse;
+
+    padding-right: 6px;
+}
+
+.received .bubble-wrap .ma-tools {
+    left: 100%;
+
+    padding-left: 6px;
+}
+
+.bubble-wrap:hover .ma-tools,
+.bubble-wrap.ma-open .ma-tools,
+.bubble-wrap .ma-tools:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.ma-tool {
+    width: 30px;
+    height: 30px;
+
+    padding: 0;
+
+    display: grid;
+    place-items: center;
+
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #65676b;
+
+    cursor: pointer;
+
+    transition: background .12s ease, color .12s ease;
+}
+
+.ma-tool:hover,
+.ma-tool.open,
+.ma-tool:focus-visible {
+    background: #e4e6eb;
+
+    color: #1c1e21;
+}
+
+.ma-tool:focus-visible {
+    outline: 2px solid #1264e8;
+    outline-offset: 1px;
+}
+
+.ma-tool svg { display: block; }
+
+/* the smiley is the stroke icon of the rest of the app */
+.ma-tool.msg-react svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* no hover on phones: they hold the message instead */
+@media (hover: none), (max-width: 600px) {
+
+    .bubble-wrap .ma-tools { display: none; }
+
+    .bubble-wrap,
+    .bubble-wrap .bubble {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .bubble-wrap .lk-chat-img { -webkit-user-drag: none; }
+}
+
+
+/* ---------- inside the bubble ---------- */
+
+.ma-fwd {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    margin-bottom: 4px;
+
+    font-size: 11.5px;
+    font-style: italic;
+    line-height: 1.2;
+
+    opacity: .78;
+}
+
+.ma-fwd svg { opacity: .9; }
+
+.ma-quote {
+    display: block;
+    width: 100%;
+
+    margin: 0 0 7px;
+    padding: 6px 10px;
+
+    border: 0;
+    border-left: 3px solid #1264e8;
+    border-radius: 8px;
+    background: #eef2f7;
+    color: #30394a;
+
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+div.ma-quote { cursor: default; }
+
+.ma-quote strong {
+    display: block;
+
+    font-size: 12px;
+}
+
+.ma-quote span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+
+    overflow-wrap: anywhere;
+    opacity: .85;
+}
+
+.ma-quote .dim { font-style: italic; }
+
+/* in my own (blue) bubbles */
+.sent .bubble .ma-quote {
+    border-left-color: rgba(255, 255, 255, .85);
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.bubble-wrap.ma-flash .bubble {
+    animation: ma-flash 1.5s ease;
+}
+
+@keyframes ma-flash {
+    0%, 55% { box-shadow: 0 0 0 4px rgba(18, 100, 232, .45); }
+    100% { box-shadow: 0 0 0 4px rgba(18, 100, 232, 0); }
+}
+
+/* "You unsent a message" */
+.message-row .bubble.ma-unsent,
+.message-row.sent .bubble.ma-unsent,
+.message-row.received .bubble.ma-unsent {
+    background: transparent;
+    border: 1px dashed #c4ccd8;
+    color: #8a93a3;
+
+    box-shadow: none;
+
+    font-size: 12.5px;
+    font-style: italic;
+}
+
+
+/* ---------- reply bar above the composer ---------- */
+
+.ma-replybar {
+    flex: none;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 9px 20px 8px;
+
+    background: #fff;
+    border-top: 1px solid var(--border, #e7ebf2);
+
+    animation: ma-rise .14s ease-out;
+}
+
+.ma-rb-text {
+    flex: 1;
+    min-width: 0;
+
+    padding-left: 10px;
+
+    border-left: 3px solid #1264e8;
+
+    line-height: 1.35;
+}
+
+.ma-rb-text strong {
+    display: block;
+
+    color: #1c1e21;
+
+    font-size: 12.5px;
+}
+
+.ma-rb-text span {
+    display: block;
+    overflow: hidden;
+
+    color: #65676b;
+
+    font-size: 12.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ma-rb-x {
+    flex: none;
+
+    width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    border: 0;
+    border-radius: 50%;
+    background: #f0f2f5;
+    color: #65676b;
+
+    cursor: pointer;
+}
+
+.ma-rb-x:hover { background: #e4e6eb; }
+
+@keyframes ma-rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+
+/* ---------- the "..." menu (computers) ---------- */
+
+.ma-menu {
+    position: fixed;
+    z-index: 9700;
+
+    width: 232px;
+    padding: 6px;
+
+    background: #fff;
+    border-radius: 12px;
+
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, .2),
+        0 0 0 1px rgba(0, 0, 0, .06);
+
+    animation: ma-pop .12s ease-out;
+}
+
+@keyframes ma-pop {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.ma-item {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 9px 10px;
+
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #1c1e21;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.ma-item:hover,
+.ma-item:focus-visible {
+    background: #f0f2f5;
+
+    outline: none;
+}
+
+.ma-item .ma-ico {
+    flex: none;
+
+    width: 30px;
+    height: 30px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+    background: #f0f2f5;
+    color: #4b4f56;
+}
+
+.ma-item:hover .ma-ico,
+.ma-item:focus-visible .ma-ico { background: #e4e6eb; }
+
+.ma-item.danger { color: #d92d20; }
+.ma-item.danger .ma-ico { color: #d92d20; }
+
+
+/* ---------- the sheet (phones) ---------- */
+
+.ma-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9700;
+
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, .5);
+
+    animation: ma-fade .15s ease-out;
+}
+
+@keyframes ma-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.ma-sheet {
+    width: min(520px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+
+    padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+
+    animation: ma-up .2s ease-out;
+}
+
+@keyframes ma-up { from { transform: translateY(100%); } to { transform: none; } }
+
+.ma-grab {
+    display: block;
+
+    width: 40px;
+    height: 4px;
+
+    margin: 2px auto 12px;
+
+    border-radius: 2px;
+    background: #d0d4da;
+}
+
+.ma-react-row {
+    display: flex;
+    justify-content: center;
+
+    margin-bottom: 12px;
+}
+
+.ma-react-row .rx-pick {
+    background: #f0f2f5;
+
+    box-shadow: none;
+}
+
+.ma-preview {
+    margin: 0 4px 10px;
+    padding: 9px 13px;
+
+    border-radius: 14px;
+    background: #f0f2f5;
+    color: #4b4f56;
+
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ma-preview.mine {
+    background: #e7f0ff;
+    color: #174ea6;
+}
+
+.ma-sheet .ma-item {
+    padding: 11px 8px;
+
+    font-size: 15.5px;
+}
+
+.ma-sheet .ma-item .ma-ico {
+    width: 38px;
+    height: 38px;
+}
+
+.ma-sheet .ma-item:hover { background: transparent; }
+.ma-sheet .ma-item:active { background: #f0f2f5; }
+
+
+/* ---------- forward ---------- */
+
+.ma-fwd-modal .ui-body { padding: 16px 18px 18px; }
+
+.ma-fwd-preview {
+    margin-bottom: 12px;
+    padding: 9px 12px;
+
+    border-left: 3px solid #1264e8;
+    border-radius: 8px;
+    background: #f0f2f5;
+}
+
+.ma-fwd-preview span {
+    display: block;
+
+    color: #65676b;
+
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.ma-fwd-preview p {
+    margin: 3px 0 0;
+
+    color: #1c1e21;
+
+    font-size: 13.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ma-fwd-search {
+    width: 100%;
+    box-sizing: border-box;
+
+    margin-bottom: 8px;
+    padding: 11px 14px;
+
+    border: 1px solid #d8dee8;
+    border-radius: 999px;
+    background: #f0f2f5;
+    color: #1c1e21;
+
+    font: inherit;
+    font-size: 14px;
+
+    outline: none;
+}
+
+.ma-fwd-search:focus {
+    border-color: #1264e8;
+    background: #fff;
+}
+
+.ma-fwd-list {
+    max-height: min(46vh, 380px);
+    overflow-y: auto;
+}
+
+.ma-fwd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 8px 4px;
+}
+
+.ma-fwd-row .avatar {
+    flex: none;
+
+    width: 40px;
+    height: 40px;
+}
+
+.ma-fwd-who {
+    flex: 1;
+    min-width: 0;
+}
+
+.ma-fwd-who strong,
+.ma-fwd-who small {
+    display: block;
+    overflow: hidden;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ma-fwd-who strong {
+    color: #1c1e21;
+
+    font-size: 14px;
+}
+
+.ma-fwd-who small {
+    color: #65676b;
+
+    font-size: 12px;
+}
+
+.ma-send {
+    flex: none;
+
+    min-width: 78px;
+
+    padding: 8px 14px;
+
+    border: 0;
+    border-radius: 999px;
+    background: #1264e8;
+    color: #fff;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.ma-send:hover:not(:disabled) { background: #0e55c7; }
+
+.ma-send:disabled { cursor: default; opacity: .7; }
+
+.ma-send.done {
+    background: #e4e6eb;
+    color: #4b4f56;
+
+    opacity: 1;
+}
+
+
+/* ---------- confirmation dialog ---------- */
+
+/* On a phone the open chat is a full-screen panel (z-index 110); the dialogs that open from it must sit above it. */
+.modal-overlay { z-index: 9800; }
+
+
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+body.dark .ma-tool { color: #b0b3b8; }
+
+body.dark .ma-tool:hover,
+body.dark .ma-tool.open,
+body.dark .ma-tool:focus-visible {
+    background: #3a3b3c;
+
+    color: #e4e6eb;
+}
+
+body.dark .ma-quote {
+    background: #2d2e30;
+    color: #e4e6eb;
+}
+
+body.dark .sent .bubble .ma-quote {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+body.dark .message-row .bubble.ma-unsent,
+body.dark .message-row.sent .bubble.ma-unsent,
+body.dark .message-row.received .bubble.ma-unsent {
+    background: transparent;
+    border-color: #4e4f50;
+    color: #8f9399;
+}
+
+body.dark .ma-replybar {
+    background: #242526;
+    border-top-color: #3e4042;
+}
+
+body.dark .ma-rb-text strong { color: #e4e6eb; }
+body.dark .ma-rb-text span { color: #b0b3b8; }
+
+body.dark .ma-rb-x {
+    background: #3a3b3c;
+    color: #b0b3b8;
+}
+
+body.dark .ma-rb-x:hover { background: #4e4f50; }
+
+body.dark .ma-menu,
+body.dark .ma-sheet {
+    background: #242526;
+}
+
+body.dark .ma-menu { box-shadow: 0 12px 32px rgba(0, 0, 0, .6), 0 0 0 1px #3e4042; }
+
+body.dark .ma-item { color: #e4e6eb; }
+
+body.dark .ma-item:hover,
+body.dark .ma-item:focus-visible { background: #3a3b3c; }
+
+body.dark .ma-sheet .ma-item:hover { background: transparent; }
+body.dark .ma-sheet .ma-item:active { background: #3a3b3c; }
+
+body.dark .ma-item .ma-ico {
+    background: #3a3b3c;
+    color: #d0d3d8;
+}
+
+body.dark .ma-item:hover .ma-ico,
+body.dark .ma-item:focus-visible .ma-ico { background: #4e4f50; }
+
+body.dark .ma-item.danger,
+body.dark .ma-item.danger .ma-ico { color: #ff7b72; }
+
+body.dark .ma-grab { background: #4e4f50; }
+
+body.dark .ma-react-row .rx-pick { background: #3a3b3c; }
+
+body.dark .ma-preview {
+    background: #3a3b3c;
+    color: #d0d3d8;
+}
+
+body.dark .ma-preview.mine {
+    background: #263951;
+    color: #b9d4ff;
+}
+
+body.dark .ma-fwd-preview { background: #3a3b3c; }
+body.dark .ma-fwd-preview span { color: #b0b3b8; }
+body.dark .ma-fwd-preview p,
+body.dark .ma-fwd-who strong { color: #e4e6eb; }
+body.dark .ma-fwd-who small { color: #b0b3b8; }
+
+body.dark .ma-fwd-search {
+    background: #3a3b3c;
+    border-color: #4e4f50;
+    color: #e4e6eb;
+}
+
+body.dark .ma-fwd-search:focus {
+    background: #242526;
+    border-color: #1264e8;
+}
+
+body.dark .ma-send.done {
+    background: #3a3b3c;
+    color: #b0b3b8;
+}
+
+
+/* =========================================================
+   PHONES
+========================================================= */
+
+@media (max-width: 600px) {
+
+    .ma-replybar { padding: 9px 14px 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ma-sheet,
+    .ma-backdrop,
+    .ma-menu,
+    .ma-replybar,
+    .bubble-wrap.ma-flash .bubble { animation: none; }
+}
