@@ -79,3 +79,66 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
+
+/* ---------------------------------------------------------------------------------------------------------------
+   PUSH NOTIFICATIONS (messages, calls, activity). The server (api/push.js) sends these even when LINKA is closed;
+   the phone wakes this worker, and it shows the notification. Tapping one opens LINKA at the right place.
+   --------------------------------------------------------------------------------------------------------------- */
+const ICON = '/icons/icon-192.png';
+const BADGE = '/icons/badge-96.png';
+
+/** Is LINKA open and in front of the person right now? Then the app shows the news itself (badges, the ringing screen). */
+async function appIsOnScreen() {
+  const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return all.some((c) => c.visibilityState === 'visible' && c.focused);
+}
+
+/** A ringing-call notification must not stay on the lock screen after the call was missed. */
+async function closeCallNotifications() {
+  const open = await self.registration.getNotifications();
+  open.filter((n) => (n.tag || '').startsWith('call-')).forEach((n) => n.close());
+}
+
+async function showPush(d) {
+  if (await appIsOnScreen()) return;
+  const isCall = d.kind === 'call';
+  const data = { url: d.url || '/', kind: d.kind || '', callId: d.callId || '' };
+  const base = { icon: d.icon || ICON, badge: BADGE, data, timestamp: d.ts || Date.now() };
+
+  if (isCall && d.expires && Date.now() > d.expires) {
+    // the push arrived after the caller gave up (the phone was asleep): it must not ring, but the person should know
+    return self.registration.showNotification(d.title || 'LINKA', { ...base, body: `Missed ${d.callKind || 'voice'} call`, tag: d.tag, vibrate: [120, 60, 120] });
+  }
+  if (isCall) {
+    return self.registration.showNotification(d.title || 'LINKA', {
+      ...base, body: d.body || 'Incoming call', tag: d.tag, renotify: Boolean(d.tag),
+      requireInteraction: true, vibrate: [400, 200, 400, 200, 400, 200, 400, 200, 400],
+    });
+  }
+  if (d.kind === 'message' && /Missed (voice|video) call/.test(d.body || '')) await closeCallNotifications();
+  return self.registration.showNotification(d.title || 'LINKA', {
+    ...base, body: d.body || '', tag: d.tag, renotify: Boolean(d.tag), vibrate: [120, 60, 120],
+  });
+}
+
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(showPush(d));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const d = event.notification.data || {};
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const mine = all.find((c) => new URL(c.url).origin === self.location.origin);
+    if (mine) {
+      // LINKA is already open (behind another app): bring it to the front and let it go to the right page
+      try { await mine.focus(); } catch { /* the browser may refuse; the message below still moves the app */ }
+      mine.postMessage({ type: 'lk-open', url: d.url || '/', kind: d.kind || '', callId: d.callId || '' });
+      return;
+    }
+    await self.clients.openWindow(new URL(d.url || '/', self.location.origin).href);
+  })());
+});

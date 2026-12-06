@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { supabase, isConfigured } from '../lib/supabase';
 import { getProfile } from '../services/profiles';
+import { dropPush } from '../lib/push';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -95,6 +96,7 @@ export function AuthProvider({ children }) {
   }, [userId]);
 
   const signOut = useCallback(async (scope = 'local') => {
+    await dropPush(); // this device must stop getting the signed-out person's notifications (needs the session, so first)
     await supabase.auth.signOut({ scope });
     setProfile(null);
     document.body.classList.remove('dark');

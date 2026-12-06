@@ -7,10 +7,34 @@ import EditProfileModal from '../components/EditProfileModal';
 import { AvatarImg } from '../components/Avatar';
 import { IconBell, IconChat, IconSettings, IconLock, IconShield, IconBlock, IconAccount, IconHelp, IconLogout } from '../components/Icons';
 import { updateProfile } from '../services/profiles';
+import { usePush } from '../hooks/usePush';
 import { friendlyError } from '../lib/format';
 
-function Switch({ checked, onChange }) {
-  return <label className="switch"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /><i /></label>;
+function Switch({ checked, onChange, disabled }) {
+  return <label className="switch"><input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /><i /></label>;
+}
+
+/** "Push notifications on this device": messages, calls and activity arrive even when LINKA is closed. Shown only where the browser and the site support it. */
+function PushRow() {
+  const push = usePush();
+  const { toast } = useToast();
+  if (!push.supported && !push.installFirst) return null;
+  const blocked = push.permission === 'denied';
+  const text = push.installFirst ? 'On iPhone, tap Share, then “Add to Home Screen”, and open LINKA from there.'
+    : blocked ? 'Blocked in your browser settings. Allow notifications for LINKA there, then come back.'
+    : push.on ? 'Messages, calls and activity reach this device even when LINKA is closed.'
+    : 'Get messages and calls on this device, even when LINKA is closed.';
+  const change = async (on) => {
+    if (!on) { await push.disable(); toast('Notifications are off on this device'); return; }
+    const result = await push.enable();
+    if (result === 'on') toast('Notifications are on');
+    else if (result === 'denied') toast('Notifications are blocked. Allow them for LINKA in your browser settings.', 'error');
+    else if (result === 'error') toast('Could not turn on notifications. Try again in a moment.', 'error');
+  };
+  return (
+    <div className="setting-row"><span className="fb-ic blue"><IconBell /></span><div className="setting-copy"><strong>Push notifications on this device</strong><span>{text}</span></div>
+      <Switch checked={push.on} disabled={push.busy || blocked || push.installFirst} onChange={change} /></div>
+  );
 }
 
 export default function Settings() {
@@ -46,9 +70,10 @@ export default function Settings() {
       </section>
       <section className="fb-card">
         <h2>Preferences</h2>
+        <PushRow />
         <div className="setting-row"><span className="fb-ic blue"><IconBell /></span><div className="setting-copy"><strong>Activity notifications</strong><span>Likes, comments, mentions and connection requests.</span></div>
           <Switch checked={profile.notify_activity} onChange={(v) => set({ notify_activity: v })} /></div>
-        <div className="setting-row"><span className="fb-ic blue"><IconChat /></span><div className="setting-copy"><strong>Message notifications</strong><span>Show an unread badge when someone messages you.</span></div>
+        <div className="setting-row"><span className="fb-ic blue"><IconChat /></span><div className="setting-copy"><strong>Message notifications</strong><span>An unread badge, and a push notification, when someone messages you.</span></div>
           <Switch checked={profile.notify_messages} onChange={(v) => set({ notify_messages: v })} /></div>
         <div className="setting-row"><span className="fb-ic blue"><IconSettings /></span><div className="setting-copy"><strong>Dark mode</strong><span>Use a darker theme on this account.</span></div>
           <Switch checked={profile.dark_mode} onChange={(v) => set({ dark_mode: v })} /></div>

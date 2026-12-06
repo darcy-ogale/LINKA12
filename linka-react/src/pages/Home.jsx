@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import HomeLayout from '../layouts/HomeLayout';
 import Stories from '../components/Stories';
+import PushPrompt from '../components/PushPrompt';
 import Feed from '../components/Feed';
 import PostComposer from '../components/PostComposer';
 import HomeSidebarRight from '../components/HomeSidebarRight';
@@ -21,6 +22,7 @@ export default function Home() {
 
   return (
     <HomeLayout right={<HomeSidebarRight postsVersion={version} />}>
+      <PushPrompt />
       <Stories />
 
       <section className="create-post card">

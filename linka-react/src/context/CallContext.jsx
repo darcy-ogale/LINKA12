@@ -272,14 +272,18 @@ export function CallProvider({ children }) {
       }
     }
 
+    const shown = new Set(); // calls already put on screen (a late look-up must not ring a declined call again)
+
     async function incoming(row) {
       if (!row || row.status !== 'ringing') return;
       if (Date.now() - Date.parse(row.created_at) > RING_STALE_MS) return;
       const cur = sess.current;
       if (cur) {
-        if (cur.row?.id !== row.id) setCallStatus(row.id, 'busy').catch(() => {});
+        if (cur.row?.id !== row.id && !shown.has(row.id)) { shown.add(row.id); setCallStatus(row.id, 'busy').catch(() => {}); }
         return;
       }
+      if (shown.has(row.id)) return;
+      shown.add(row.id);
       const s = open({ dir: 'in', kind: row.kind, peer: null, phase: 'ringing', row });
       let peer = null;
       try { peer = await getProfile(row.caller_id); } catch { /* shown as "Someone" */ }
@@ -363,12 +367,23 @@ export function CallProvider({ children }) {
   useEffect(() => {
     if (!user?.id) return undefined;
     const uid = user.id;
-    const off = subscribeCalls(
-      uid,
-      ({ type, row }) => api.event(type, row),
-      () => { fetchRingingCalls(uid).then((rows) => rows.forEach((r) => api.incoming(r))).catch(() => {}); },
-    );
-    return () => { off(); api.hangup(); };
+    // Is someone calling me right now? Asked when the live channel opens, and again whenever the app comes back to the front:
+    // a phone that was asleep, or an app opened by tapping a call notification, finds the ringing call that way.
+    const catchUp = () => { fetchRingingCalls(uid).then((rows) => rows.forEach((r) => api.incoming(r))).catch(() => {}); };
+    const off = subscribeCalls(uid, ({ type, row }) => api.event(type, row), catchUp);
+    const back = () => { if (document.visibilityState !== 'hidden') catchUp(); };
+    const fromNotification = (e) => { if (e.data?.type === 'lk-open' && e.data.kind === 'call') catchUp(); };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    window.addEventListener('online', back);
+    navigator.serviceWorker?.addEventListener('message', fromNotification);
+    return () => {
+      off(); api.hangup();
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+      window.removeEventListener('online', back);
+      navigator.serviceWorker?.removeEventListener('message', fromNotification);
+    };
   }, [user?.id, api]);
 
   const value = useMemo(() => ({
