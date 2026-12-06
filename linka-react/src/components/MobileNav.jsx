@@ -15,7 +15,7 @@ export default function MobileNav({ className = 'mobile-nav' }) {
       <Link className={`mobile-nav-item${is('/') ? ' active' : ''}`} to="/"><IconHome /><span>Home</span></Link>
       <Link className={`mobile-nav-item${is('/explore') ? ' active' : ''}`} to="/explore"><IconExplore /><span>Explore</span></Link>
       <Link className="mobile-create" to="/create" aria-label="Create"><span>+</span></Link>
-      <Link className={`mobile-nav-item${is('/messages') ? ' active' : ''}`} to="/messages" aria-label={unread > 0 ? `Chat, ${unread} unread ${unread === 1 ? 'message' : 'messages'}` : undefined}>
+      <Link className={`mobile-nav-item${is('/messages') ? ' active' : ''}`} to="/messages" aria-label={unread > 0 ? `Chat, ${unread} ${unread === 1 ? 'chat' : 'chats'} with new messages` : undefined}>
         <span className="mobile-ico">
           <IconChat />
           {unread > 0 && <span className="mobile-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}

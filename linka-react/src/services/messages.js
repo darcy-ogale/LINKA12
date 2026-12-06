@@ -193,14 +193,21 @@ export async function markRead(conversationId, meId) {
   if (error) throw error;
 }
 
+/**
+ * The Chat badge, like Facebook's: how many CHATS have something new, not how many messages.
+ * Ten unread messages from one person count as 1.
+ */
 export async function unreadMessageCount(meId) {
-  const { count, error } = await supabase
+  const { data, error } = await supabase
     .from('messages')
-    .select('id', { count: 'exact', head: true })
+    .select('conversation_id')
     .neq('sender_id', meId)
-    .is('read_at', null);
+    .is('read_at', null)
+    .is('unsent_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1000);
   if (error) throw error;
-  return count || 0;
+  return new Set((data || []).map((m) => m.conversation_id)).size;
 }
 
 export async function searchMessages(meId, q) {

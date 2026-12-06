@@ -100,7 +100,7 @@ async function closeCallNotifications() {
 }
 
 async function showPush(d) {
-  if (!d.test && await appIsOnScreen()) return; // a test notification (Settings → "Send a test notification") always shows
+  if (await appIsOnScreen()) return;
   const isCall = d.kind === 'call';
   const data = { url: d.url || '/', kind: d.kind || '', callId: d.callId || '' };
   const base = { icon: d.icon || ICON, badge: BADGE, data, timestamp: d.ts || Date.now() };
@@ -113,6 +113,7 @@ async function showPush(d) {
     return self.registration.showNotification(d.title || 'LINKA', {
       ...base, body: d.body || 'Incoming call', tag: d.tag, renotify: Boolean(d.tag),
       requireInteraction: true, vibrate: [400, 200, 400, 200, 400, 200, 400, 200, 400],
+      actions: [{ action: 'answer', title: 'Answer' }], // any tap (the button or the notification) opens LINKA on the ringing screen
     });
   }
   if (d.kind === 'message' && /Missed (voice|video) call/.test(d.body || '')) await closeCallNotifications();

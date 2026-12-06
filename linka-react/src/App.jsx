@@ -57,7 +57,7 @@ function NotConfigured() {
 const REFRESHED = typeof document !== 'undefined' && document.documentElement.classList.contains('lk-refresh');
 
 function Splash() {
-  useStyles([appCss, darkCss, networkCss]);
+  useStyles([appCss, networkCss]); // never dark.css: the logo screen is always the light one
   useBodyClass('lk-booting'); // the "No network" popup stays out of the way: this screen has its own indicator
   return (
     <div className="lk-splash">

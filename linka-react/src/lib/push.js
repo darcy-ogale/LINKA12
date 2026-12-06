@@ -105,23 +105,6 @@ export async function syncPush() {
   try { await ensureSubscribed(); } catch (e) { console.warn('push: sync failed', e); }
 }
 
-/**
- * Ask the server to send a test notification to the signed-in person's own devices.
- * Resolves to { devices, sent, failed } from /api/push-test, or throws an Error whose message says what went wrong.
- */
-export async function sendTestPush() {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
-  if (!token) throw new Error('Sign in again, then try once more.');
-  let res;
-  try {
-    res = await fetch('/api/push-test', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-  } catch { throw new Error('Could not reach the server. Check your connection.'); }
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.detail || out.error || `The server answered ${res.status}.`);
-  return out;
-}
-
 /** Turn notifications off for this device. Never throws. */
 export async function disablePush() {
   try {
