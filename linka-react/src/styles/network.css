@@ -1,0 +1,23 @@
+/* "No network" popup (every screen) and the offline note on the loading screens. Classes start with lk-net / lk-offnote. */
+
+/* the popup: slides in under the top bar, never blocks a tap */
+.lk-net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);transform:translateX(-50%);z-index:10400;width:max-content;max-width:min(420px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:11px 16px 11px 12px;border-radius:14px;background:#242526;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.28);pointer-events:none;animation:lk-net-in .22s ease-out;font-family:inherit}
+.lk-net .lk-net-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:#b42318;color:#fff}
+.lk-net.ok .lk-net-ic{background:#1a8f4c}
+.lk-net .lk-net-tx{display:grid;gap:2px;min-width:0}
+.lk-net strong{font-size:14px;font-weight:700;line-height:1.25}
+.lk-net small{font-size:12.5px;line-height:1.35;color:#c9ccd1}
+@keyframes lk-net-in{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* the loading screens have their own indicator, so the popup stays out of their way */
+body.lk-booting .lk-net{display:none}
+
+/* the offline note on the loading screens */
+.lk-offnote{display:inline-flex;align-items:center;gap:10px;padding:9px 16px 9px 12px;border-radius:999px;background:#fff;color:#b42318;border:1px solid #f4c7c0;box-shadow:0 4px 16px rgba(180,35,24,.12);font:600 13.5px/1.25 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;z-index:10000}
+.lk-offnote small{display:block;font-size:12px;font-weight:500;color:#7a4a45}
+.lk-offnote .lk-net-ic{width:22px;height:22px;display:grid;place-items:center;flex:none}
+/* on the logo screen it sits under the spinner without moving the logo */
+.lk-splash .lk-offnote{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 104px);white-space:nowrap}
+@media(max-width:500px){.lk-splash .lk-offnote{top:calc(50% + 88px)}}
+/* on the app skeleton it floats under the top bar */
+.lk-offnote.float{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 68px);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.lk-net{animation:none}}

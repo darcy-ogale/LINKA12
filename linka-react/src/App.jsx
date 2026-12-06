@@ -6,6 +6,8 @@ import { CountsProvider } from './context/CountsContext';
 import { PresenceProvider } from './context/PresenceContext';
 import { CallProvider } from './context/CallContext';
 import CallOverlay from './components/CallOverlay';
+import NetworkStatus, { OfflineNote } from './components/NetworkStatus';
+import AppSkeleton from './components/AppSkeleton';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import Home from './pages/Home';
@@ -26,7 +28,8 @@ import Help from './pages/Help';
 import PostPage from './pages/PostPage';
 import appCss from './styles/app.css?inline';
 import darkCss from './styles/dark.css?inline';
-import { useStyles } from './hooks/useStyles';
+import networkCss from './styles/network.css?inline';
+import { useBodyClass, useStyles } from './hooks/useStyles';
 import logo from './assets/logo.png';
 
 function NotConfigured() {
@@ -47,18 +50,29 @@ function NotConfigured() {
   );
 }
 
+// First visit: the logo loading screen. A refreshed page: the grey app skeleton that index.html already put on screen
+// (index.html's first script marks a refresh with the `lk-refresh` class on <html>).
+const REFRESHED = typeof document !== 'undefined' && document.documentElement.classList.contains('lk-refresh');
+
 function Splash() {
-  useStyles([appCss, darkCss]);
-  return <div className="lk-splash"><img src={logo} alt="LINKA" /><i className="lk-spin" /></div>;
+  useStyles([appCss, darkCss, networkCss]);
+  useBodyClass('lk-booting'); // the "No network" popup stays out of the way: this screen has its own indicator
+  return (
+    <div className="lk-splash">
+      <img src={logo} alt="LINKA" /><i className="lk-spin" />
+      <OfflineNote detail="Waiting to reconnect…" />
+    </div>
+  );
 }
+const Loading = () => (REFRESHED ? <AppSkeleton /> : <Splash />);
 
 function Protected({ children }) {
   const { session, profile, loading, recovery } = useAuth();
   const loc = useLocation();
-  if (loading) return <Splash />;
+  if (loading) return <Loading />;
   if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   if (recovery) return <Navigate to="/reset-password" replace />;
-  if (!profile) return <Splash />;
+  if (!profile) return <Loading />;
   return children;
 }
 
@@ -115,6 +129,7 @@ export default function App() {
               <CallProvider>
                 <Shell />
                 <CallOverlay />
+                <NetworkStatus />
               </CallProvider>
             </PresenceProvider>
           </CountsProvider>

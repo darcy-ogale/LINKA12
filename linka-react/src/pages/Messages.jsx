@@ -154,29 +154,75 @@ export default function MessagesPage() {
     me.timer = setTimeout(stopTyping, 3500);
   };
 
+  // The newest answer wins. Loads can overlap (a message, then its "seen" mark, then a reaction ...), and a slow older
+  // answer must never overwrite a newer one: that is how an old copy of the chat used to come back until you refreshed.
+  const convTurn = useRef(0);
+  const msgTurn = useRef(0);
+
   const loadConvs = useCallback(async () => {
-    try { setConvs(await fetchConversations(user.id)); setLoadError(null); } catch (e) { setLoadError(e); setConvs((c) => c || []); }
+    const turn = ++convTurn.current;
+    try {
+      const rows = await fetchConversations(user.id);
+      if (turn === convTurn.current) { setConvs(rows); setLoadError(null); }
+    } catch (e) {
+      if (turn === convTurn.current) { setLoadError(e); setConvs((c) => c || []); }
+    }
   }, [user.id]);
 
   const loadMessages = useCallback(async (id, markSeen = true) => {
+    const turn = ++msgTurn.current;
     try {
       const rows = await fetchMessages(id, user.id);
-      if (activeRef.current === id) setMessages(rows);
+      if (activeRef.current !== id) return; // another chat is open now
+      if (turn === msgTurn.current) setMessages(rows);
       if (markSeen && rows.some((m) => !m.read_at && m.sender_id !== user.id)) {
         await markRead(id, user.id);
         loadConvs(); refreshCounts();
       }
-    } catch (e) { toast(friendlyError(e), 'error'); }
-    finally { if (activeRef.current === id) setLoadingMsgs(false); }
+    } catch (e) { if (turn === msgTurn.current) toast(friendlyError(e), 'error'); }
+    finally { if (activeRef.current === id && turn === msgTurn.current) setLoadingMsgs(false); }
   }, [user.id, loadConvs, refreshCounts, toast]);
 
   useEffect(() => { loadConvs(); }, [loadConvs]);
 
-  // live updates
-  useEffect(() => subscribeMessages(user.id, () => {
-    loadConvs();
-    if (activeRef.current) loadMessages(activeRef.current);
-  }), [user.id, loadConvs, loadMessages]);
+  // Look again, quietly (no loading screen): the list and the open chat. A burst of changes becomes one reload.
+  const reloadSoon = useRef(0);
+  const refreshAll = useCallback(() => {
+    if (reloadSoon.current) return;
+    reloadSoon.current = setTimeout(() => {
+      reloadSoon.current = 0;
+      loadConvs();
+      if (activeRef.current) loadMessages(activeRef.current);
+    }, 120);
+  }, [loadConvs, loadMessages]);
+  useEffect(() => () => { clearTimeout(reloadSoon.current); reloadSoon.current = 0; }, []);
+
+  // live updates (and a catch-up when the live connection comes back after a drop)
+  useEffect(() => subscribeMessages(user.id, refreshAll, refreshAll), [user.id, refreshAll]);
+
+  // Back on this page after being away (a phone woken up, another tab, the connection returning): what happened in the
+  // meantime never arrived live, so fetch it now instead of showing the old copy until a manual refresh.
+  useEffect(() => {
+    let last = 0;
+    const back = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - last < 1500) return; // visibilitychange + focus arrive together
+      last = now;
+      refreshAll();
+      setRxTick((t) => t + 1);
+    };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    window.addEventListener('online', back);
+    window.addEventListener('pageshow', back);
+    return () => {
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+      window.removeEventListener('online', back);
+      window.removeEventListener('pageshow', back);
+    };
+  }, [refreshAll]);
 
   // reactions on the messages of the open chat (reloaded when the set of messages or someone's reaction changes)
   const idKey = messages.map((m) => m.id).join(',');

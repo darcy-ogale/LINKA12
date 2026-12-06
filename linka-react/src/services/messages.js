@@ -212,11 +212,17 @@ export async function searchMessages(meId, q) {
 }
 
 /** Live changes to messages I can see. Returns an unsubscribe function. */
-export function subscribeMessages(meId, onChange) {
+export function subscribeMessages(meId, onChange, onRejoin) {
+  let joined = false;
   const ch = supabase
     .channel(`messages-${meId}-${Math.random().toString(36).slice(2, 8)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, onChange)
-    .subscribe();
+    .subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return;
+      // joined again after the connection dropped (a phone asleep, wifi gone): what happened meanwhile was never delivered
+      if (joined && onRejoin) onRejoin();
+      joined = true;
+    });
   return () => supabase.removeChannel(ch);
 }
 

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { unreadNotificationCount, subscribeNotifications } from '../services/notifications';
 import { unreadMessageCount, subscribeMessages } from '../services/messages';
@@ -12,11 +12,14 @@ export function CountsProvider({ children }) {
   const [notifications, setN] = useState(0);
   const [messages, setM] = useState(0);
   const id = user?.id;
+  const turnRef = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!id) return;
+    const turn = ++turnRef.current; // the newest answer wins: a slow older count must not put an old badge back
     try {
       const [n, m] = await Promise.all([unreadNotificationCount(id), unreadMessageCount(id)]);
+      if (turn !== turnRef.current) return;
       setN(n);
       setM(m);
     } catch (e) { console.error('count refresh failed', e); }
@@ -27,9 +30,19 @@ export function CountsProvider({ children }) {
     refresh();
     const offN = subscribeNotifications(id, refresh);
     const offM = subscribeMessages(id, refresh);
-    const onFocus = () => refresh();
-    window.addEventListener('focus', onFocus);
-    return () => { offN(); offM(); window.removeEventListener('focus', onFocus); };
+    // back on the page (tab shown again, phone woken, connection returned): the badges may have changed while away
+    const onBack = () => { if (document.visibilityState !== 'hidden') refresh(); };
+    window.addEventListener('focus', onBack);
+    window.addEventListener('online', onBack);
+    window.addEventListener('pageshow', onBack);
+    document.addEventListener('visibilitychange', onBack);
+    return () => {
+      offN(); offM();
+      window.removeEventListener('focus', onBack);
+      window.removeEventListener('online', onBack);
+      window.removeEventListener('pageshow', onBack);
+      document.removeEventListener('visibilitychange', onBack);
+    };
   }, [id, refresh]);
 
   const value = useMemo(() => ({ notifications, messages, refresh }), [notifications, messages, refresh]);
