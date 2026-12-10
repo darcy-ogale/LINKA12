@@ -25,7 +25,8 @@ body.dark{
 html:has(body.dark){background:#18191a;color-scheme:dark}
 body.dark ::selection{background:#35557f;color:#fff}
 body.dark ::placeholder{color:#a0a3a8;opacity:1}
-body.dark{scrollbar-color:#4e4f50 #18191a}
+/* every scrollbar goes dark, the page's own one too: that one takes its colours from <html>, and the light rule in ui.css is set on every element */
+html:has(body.dark),body.dark,body.dark *{scrollbar-color:#4e4f50 #18191a}
 body.dark ::-webkit-scrollbar-track{background:#18191a}
 body.dark ::-webkit-scrollbar-thumb{background:#4e4f50;border:2px solid #18191a}
 body.dark ::-webkit-scrollbar-thumb:hover{background:#6a6b6d}

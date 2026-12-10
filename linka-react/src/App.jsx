@@ -9,25 +9,11 @@ import CallOverlay from './components/CallOverlay';
 import PushHost from './components/PushHost';
 import NetworkStatus, { OfflineNote } from './components/NetworkStatus';
 import AppSkeleton from './components/AppSkeleton';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import Home from './pages/Home';
-import Profile from './pages/Profile';
-import Messages from './pages/Messages';
-import Connections from './pages/Connections';
-import Notifications from './pages/Notifications';
-import Explore from './pages/Explore';
-import Search from './pages/Search';
-import Saved from './pages/Saved';
-import Settings from './pages/Settings';
-import Create from './pages/Create';
-import Community from './pages/Community';
-import Account from './pages/Account';
-import Privacy from './pages/Privacy';
-import Security from './pages/Security';
-import Blocked from './pages/Blocked';
-import Help from './pages/Help';
-import PostPage from './pages/PostPage';
+import {
+  Login, ForgotPassword, Home, ProfilePage as Profile, MessagesPage as Messages, Connections,
+  Notifications, Explore, SearchPage as Search, SearchResults, Saved, Settings, Create, Community, Account, Privacy,
+  Security, Blocked, Help, PostPage
+} from './pages/Pages';
 import appCss from './styles/app.css?inline';
 import darkCss from './styles/dark.css?inline';
 import networkCss from './styles/network.css?inline';
@@ -106,6 +92,7 @@ function Shell() {
       <Route path="/notifications" element={P(<Notifications />)} />
       <Route path="/explore" element={P(<Explore />)} />
       <Route path="/search" element={P(<Search />)} />
+      <Route path="/search/results" element={P(<SearchResults />)} />
       <Route path="/saved" element={P(<Saved />)} />
       <Route path="/settings" element={P(<Settings />)} />
       <Route path="/create" element={P(<Create />)} />

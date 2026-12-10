@@ -73,7 +73,7 @@ export default function SearchBox({ formClass, inputId }) {
     const t = text.trim();
     if (t) remember({ t: 'q', q: t });
     setQ(text); close(); inputRef.current?.blur();
-    navigate(t ? `/explore?q=${encodeURIComponent(t)}` : '/explore');
+    if (t) navigate(`/search/results?q=${encodeURIComponent(t)}`); // the results page (people and posts), not Explore
   };
   const choose = (row) => {
     if (row.kind === 'person') openPerson(row.p);

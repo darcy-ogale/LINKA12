@@ -13,6 +13,17 @@ export function timeAgo(ts) {
   return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined });
 }
 
+/** Messenger-style "Active 20m ago" from when someone last had LINKA open; '' when unknown or more than a week ago. */
+export function activeAgo(ts) {
+  if (!ts) return '';
+  const m = Math.max(1, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
+  if (m < 60) return `Active ${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `Active ${h}h ago`;
+  const d = Math.floor(h / 24);
+  return d < 7 ? `Active ${d}d ago` : '';
+}
+
 /** Notification-style: "8 min ago", "1 hr ago", "Yesterday" */
 export function timeAgoLong(ts) {
   const t = new Date(ts).getTime();

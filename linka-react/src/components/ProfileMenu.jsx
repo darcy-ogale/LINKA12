@@ -12,8 +12,9 @@ const IconMoon = () => (
 );
 
 /**
- * The profile button in the top bar: `children` is the avatar + name link (goes to the profile page),
- * and the chevron next to it opens an account menu (profile, settings, help, dark mode, log out).
+ * The profile button in the top bar, like Facebook's: tapping ANY part of it (the picture, the name or the arrow) opens the
+ * account menu (see your profile, settings, help, dark mode, log out). `children` is the avatar + name link; it still points
+ * at the profile page, so Ctrl/⌘-click or a middle click opens the profile in a new tab.
  */
 export default function ProfileMenu({ children }) {
   const { user, profile, setProfile, signOut } = useAuth();
@@ -24,16 +25,6 @@ export default function ProfileMenu({ children }) {
   const wrap = useRef(null);
   const caret = useRef(null);
   const menu = useRef(null);
-
-  // on phones the name and arrow are hidden: tapping the avatar opens this menu instead of going to the profile
-  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 800px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 800px)');
-    const on = () => setPhone(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
 
   // close on navigation
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -58,7 +49,7 @@ export default function ProfileMenu({ children }) {
   };
 
   const onLinkClick = (e) => {
-    if (!phone) return;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // "open in a new tab" still works
     const link = e.target.closest('a');
     if (!link || link.closest('.profile-menu')) return; // only the avatar link, not the menu items
     e.preventDefault();
@@ -90,7 +81,7 @@ export default function ProfileMenu({ children }) {
 
   return (
     <div className="profile-wrap" ref={wrap} onClickCapture={onLinkClick}>
-      {phone ? Children.map(children, (ch) => cloneElement(ch, { "aria-haspopup": "menu", "aria-expanded": open, "aria-label": "Account menu" })) : children}
+      {Children.map(children, (ch) => cloneElement(ch, { 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': 'Account menu' }))}
       <button
         type="button"
         ref={caret}

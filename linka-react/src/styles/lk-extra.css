@@ -100,3 +100,116 @@ img.sv-fly{width:72px;height:72px;object-fit:contain;font-size:0}
 /* ===== Notification dot pulse: same effect as Home, on every page ===== */
 @keyframes lk-pulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}70%{box-shadow:0 0 0 7px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
 .lk-bell .notification-dot{animation:lk-pulse 2s infinite!important}
+
+/* Facebook-style: the left menu sits against the LEFT EDGE of the window (computers and tablets). Nothing else moves:
+   the feed, the right column and the section pages stay exactly where they were, because the menu's old column is kept
+   as an empty space (the feed and the right column are told which column is theirs). Phones (900px and narrower) keep
+   their own layout. The menu keeps its old size: 235px (200px on the Home page below 1200px wide, like before). */
+@media (min-width:901px){
+  .page-layout>.sidebar-left,.fb-shell>.sidebar-left{position:fixed;left:24px;top:100px!important;margin-top:0!important;width:235px;max-height:calc(100vh - 112px);overflow-y:auto;z-index:5}
+  .page-layout>.feed,.fb-shell>.fb-main{grid-column:2}
+  .page-layout>.sidebar-right{grid-column:3}
+}
+@media (min-width:901px) and (max-width:1200px){
+  .page-layout>.sidebar-left{width:200px}
+}
+
+/* Facebook-size home feed on computers: the middle column is 680px wide like Facebook's (it was 650), the story tiles are taller,
+   and the text uses Facebook's sizes (names and post text 15px, times 13px, Like / Comment / Share 15px). Only the home feed
+   (.page-layout > .feed) and only screens wider than a phone; phones keep their own sizes. */
+@media (min-width:1201px){
+  .page-layout{grid-template-columns:235px minmax(500px,680px) 290px}
+}
+@media (min-width:901px){
+  .page-layout>.feed .stories-header h2{font-size:17px}
+  .page-layout>.feed .stories-header button{font-size:13px}
+  .page-layout>.feed .story{min-width:120px;width:120px;flex:0 0 120px}
+  .page-layout>.feed .story-image{height:210px}
+  .page-layout>.feed .story span{font-size:13px}
+
+  .page-layout>.feed .create-post .avatar{width:44px;height:44px}
+  .page-layout>.feed .post-input{min-height:44px;font-size:16px}
+  .page-layout>.feed .create-post .post-action{font-size:15px}
+
+  .page-layout>.feed .post.card .post-user .avatar{width:44px;height:44px}
+  .page-layout>.feed .post.card .post-user strong{font-size:15px}
+  .page-layout>.feed .post.card .post-meta{font-size:13px}
+  .page-layout>.feed .post.card .post-content,.page-layout>.feed .post.card .post-content p{font-size:15px;line-height:1.45}
+  .page-layout>.feed .post.card .sh-embed-who b{font-size:15px}
+  .page-layout>.feed .post.card .sh-embed-who{font-size:13px}
+  .page-layout>.feed .post.card .sh-embed-body{font-size:15px;line-height:1.45}
+  .page-layout>.feed .post.card .post-stats{font-size:14px}
+  .page-layout>.feed .post.card .post-actions button{font-size:15px;height:42px}
+  .page-layout>.feed .post.card .lk-comment-form input,.page-layout>.feed .post.card .lk-comment-form button{font-size:15px}
+  .page-layout>.feed .post.card .lk-comment .lk-bub{font-size:15px}
+}
+
+/* Facebook-size left menu on computers: bigger text and icons (menu words 15px like Facebook's, icons 24px), same width and
+   same place, rows a little closer together so the whole menu still fits on the screen. */
+@media (min-width:901px){
+  .page-layout>.sidebar-left .large-avatar,.fb-shell>.sidebar-left .large-avatar{width:48px;height:48px;min-width:48px}
+  .page-layout>.sidebar-left .sidebar-profile strong,.fb-shell>.sidebar-left .sidebar-profile strong{font-size:16px}
+  .page-layout>.sidebar-left .sidebar-profile small,.fb-shell>.sidebar-left .sidebar-profile small{font-size:13px}
+  .page-layout>.sidebar-left .main-navigation,.fb-shell>.sidebar-left .main-navigation{gap:3px}
+  .page-layout>.sidebar-left .nav-item,.fb-shell>.sidebar-left .nav-item{height:50px;gap:14px;font-size:15px}
+  .page-layout>.sidebar-left .nav-item svg,.fb-shell>.sidebar-left .nav-item svg{width:24px;height:24px;flex:none}
+  .page-layout>.sidebar-left .nav-badge,.fb-shell>.sidebar-left .nav-badge{min-width:22px;height:22px;font-size:12px}
+  .page-layout>.sidebar-left .sidebar-section-title,.fb-shell>.sidebar-left .sidebar-section-title{font-size:12px}
+  .page-layout>.sidebar-left .sidebar-link,.fb-shell>.sidebar-left .sidebar-link{font-size:15px;padding:7px 12px}
+  .page-layout>.sidebar-left .space-icon,.fb-shell>.sidebar-left .space-icon{width:40px;height:40px;min-width:40px}
+  .page-layout>.sidebar-left .space-icon svg,.fb-shell>.sidebar-left .space-icon svg{width:22px;height:22px}
+  .page-layout>.sidebar-left .sidebar-footer,.fb-shell>.sidebar-left .sidebar-footer{font-size:12px}
+}
+
+/* Facebook-size right column on the home page (it only shows on wide screens): bigger text, pictures and buttons, same width
+   and same place. Long names end in "…" instead of running into the + button. */
+@media (min-width:1201px){
+  .page-layout>.sidebar-right .cover{height:80px}
+  .page-layout>.sidebar-right .right-profile-avatar{width:64px;height:64px}
+  .page-layout>.sidebar-right .right-profile-info strong{font-size:17px}
+  .page-layout>.sidebar-right .right-profile-info span{font-size:13px}
+  .page-layout>.sidebar-right .profile-numbers strong{font-size:16px}
+  .page-layout>.sidebar-right .profile-numbers span{font-size:13px}
+  .page-layout>.sidebar-right .view-profile{height:40px;font-size:14px}
+  .page-layout>.sidebar-right .right-card-header strong{font-size:16px}
+  .page-layout>.sidebar-right .right-card-header button{font-size:14px}
+  .page-layout>.sidebar-right .trend-category{font-size:12px}
+  .page-layout>.sidebar-right .trend strong{font-size:15px}
+  .page-layout>.sidebar-right .trend small{font-size:13px}
+  .page-layout>.sidebar-right .show-more{font-size:14px}
+  .page-layout>.sidebar-right .suggestion-avatar{width:40px;height:40px;min-width:40px}
+  .page-layout>.sidebar-right .suggestion-info strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .page-layout>.sidebar-right .suggestion-info span{font-size:13px;overflow:hidden;text-overflow:ellipsis}
+  .page-layout>.sidebar-right .connect-btn{width:32px;height:32px;min-width:32px}
+  .page-layout>.sidebar-right .right-footer,.page-layout>.sidebar-right .right-footer a{font-size:13px}
+}
+
+/* The right column stays put when the page scrolls, like the left menu: it sticks where it starts (100px from the top) instead
+   of sliding up 22px first or being pushed up at the end of the feed, and it ends 12px above the bottom of the window. */
+@media (min-width:1201px){
+  .page-layout>.sidebar-right{position:sticky;top:100px;max-height:calc(100vh - 112px)}
+  /* the space under the feed is a margin instead of padding, so the right column has room to stay put all the way to the bottom */
+  .page-layout{padding-bottom:0}
+  .page-layout>.feed{margin-bottom:80px}
+}
+
+/* "© LINKA" sits at the bottom of the left menu, near the bottom of the window (on computers). The menu fills the height of
+   the window and the line is pushed to its end; on a short window it simply comes after the last link (at least 24px below). */
+@media (min-width:901px){
+  .page-layout>.sidebar-left,.fb-shell>.sidebar-left{display:flex;flex-direction:column;height:calc(100vh - 112px)}
+  .page-layout>.sidebar-left .sidebar-footer,.fb-shell>.sidebar-left .sidebar-footer{margin-top:auto;padding-top:24px}
+}
+
+/* Dark mode: when a "Your space" row (Creative Hub, Gaming, Music Lovers) is highlighted, its icon circle turns light, so the
+   icon turns black to stay visible (it was light grey on light grey). Same on every page. */
+body.dark .sidebar-left a.sidebar-link:hover .space-icon,body.dark .sidebar-left a.sidebar-link:focus-visible .space-icon{background:#e4e6eb;color:#050505}
+
+/* Profile cover photo: rounded bottom corners instead of a straight edge. On computers it is almost as wide as the window,
+   with a 16px gap on each side so the rounded corners show; on phones it stays full width. */
+.profile-hero .cover-photo{border-radius:0 0 16px 16px}
+@media (min-width:901px){
+  .profile-hero .cover-photo{width:calc(100% - 32px);margin:0 auto}
+}
+@media (max-width:900px){
+  .profile-hero .cover-photo{border-radius:0 0 14px 14px}
+}

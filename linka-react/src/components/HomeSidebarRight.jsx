@@ -49,7 +49,7 @@ export default function HomeSidebarRight({ postsVersion }) {
 
       <div className="right-card trending-card">
         <div className="right-card-header"><strong>What's happening</strong></div>
-        {trends && !trends.length && <p className="lk-muted" style={{ padding: '4px 4px 12px', margin: 0, fontSize: 13 }}>No trending topics yet. Use a #hashtag in a post to start one.</p>}
+        {trends && !trends.length && <p className="lk-muted" style={{ padding: '4px 4px 12px', margin: 0, fontSize: 15 }}>No trending topics yet.</p>}
         {trends?.map((t) => (
           <Link key={t.tag} className="trend lk-link-reset" to={`/explore?q=${encodeURIComponent(`#${t.tag}`)}`} style={{ display: 'block' }}>
             <span className="trend-category">TRENDING</span>
@@ -65,7 +65,7 @@ export default function HomeSidebarRight({ postsVersion }) {
           <strong>People you may know</strong>
           {people?.length > 0 && <button type="button" onClick={() => navigate('/connections')}>See all</button>}
         </div>
-        {people && !people.length && <p className="lk-muted" style={{ padding: '4px 4px 12px', margin: 0, fontSize: 13 }}>No suggestions yet. They appear as more people join LINKA.</p>}
+        {people && !people.length && <p className="lk-muted" style={{ padding: '4px 4px 12px', margin: 0, fontSize: 15 }}>No suggestions yet.</p>}
         {people?.map((p) => (
           <div className="suggestion" key={p.id}>
             <Link className="suggestion-avatar" to={`/u/${p.username}`}><AvatarImg profile={p} /></Link>
