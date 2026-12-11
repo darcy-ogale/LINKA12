@@ -36,9 +36,26 @@ Without step 3 the app shows a "Connect LINKA to Supabase" screen instead of cra
 ### Auth configuration (Dashboard → Authentication)
 - **URL Configuration**: set *Site URL* to your app URL and add `<your-url>/reset-password` (and `http://localhost:5173/**` for dev) to *Redirect URLs*.
 - **Email**: keep "Confirm email" on for production. Duplicate sign-ups are detected and reported.
-- **Password recovery code**: the app accepts either the emailed link or a 6-digit code. In *Email Templates → Reset password*, include `{{ .Token }}` (e.g. "Your code is {{ .Token }}") next to the link.
+- **Password recovery code**: the app accepts either the emailed link or a 6-digit code, so the *Reset password* email must include `{{ .Token }}`. The LINKA template in `supabase/email-templates/reset-password.html` does (see *Emails from LINKA* below).
 - **Google login**: enable it under *Providers* with your OAuth client ID/secret; the provider callback is `https://<project-ref>.supabase.co/auth/v1/callback`. Until enabled, the button shows the provider's "not enabled" error.
 - **WhatsApp button**: Supabase has no WhatsApp sign-in provider, so the button only shows "WhatsApp sign-in isn't available yet" for now (it replaced the GitHub button).
+
+### Emails from LINKA (not "Supabase Auth")
+Supabase's built-in email sender always shows *Supabase Auth <noreply@mail.app.supabase.io>*, and it only emails people on your Supabase team, at most 2 emails an hour. So for real users, connect your own email account. Then the emails come from **LINKA**:
+1. **Authentication → Emails → SMTP Settings**: turn on custom SMTP. Set **Sender name** to `LINKA`, and the sender email, host, port, username and password from your email provider:
+   - **No domain of your own yet**: make a Gmail account just for LINKA. In that Google account, turn on 2-Step Verification, then create an *App password*. Use host `smtp.gmail.com`, port `465`, username = that Gmail address, password = the app password, sender email = that Gmail address. Gmail sends about 500 emails a day.
+   - **With your own domain** (e.g. `no-reply@yourdomain.com`): use a provider such as Resend, Brevo or Postmark and add the DNS records it asks for (SPF, DKIM, DMARC).
+   - The SMTP password goes only in that Supabase form: never in this repo or in `.env` files.
+2. **Authentication → Emails → Templates**: for each email, set the subject and paste the file's whole contents into the body:
+
+   | Template | Subject | File |
+   |---|---|---|
+   | Confirm sign up | `Confirm your LINKA account` | `supabase/email-templates/confirm-signup.html` |
+   | Reset password | `Reset your LINKA password` | `supabase/email-templates/reset-password.html` |
+   | Change email address | `Confirm your new LINKA email` | `supabase/email-templates/change-email.html` |
+
+   The logo comes from `<Site URL>/icons/icon-192.png`, so set *Site URL* first (see *URL Configuration* above).
+3. **Authentication → Rate Limits**: with custom SMTP the limit becomes 30 emails an hour. Raise it there if many people sign up at once.
 
 ### Optional operations
 - **Story expiry**: stories are hidden from everyone after 24 h by RLS. To also delete expired rows, enable `pg_cron` and schedule `select public.delete_expired_stories();` hourly (snippet at the bottom of `schema.sql`).
