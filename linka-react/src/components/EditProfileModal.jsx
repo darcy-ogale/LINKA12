@@ -3,19 +3,17 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import UiModal from './UiModal';
 import { AvatarImg } from './Avatar';
-import { updateProfile, uploadAvatar, usernameAvailable } from '../services/profiles';
+import { updateProfile, uploadAvatar } from '../services/profiles';
 import { removeByUrls } from '../services/storage';
 import { archiveProfilePhoto } from '../services/photos';
 import { friendlyError } from '../lib/format';
-import { usernameProblem, USERNAME_MAX } from '../lib/username';
 
-/** Edit profile: name, username, bio, location, occupation, website and profile picture. */
+/** Edit profile: name, bio, location, occupation, website and profile picture. The username is shown but fixed. */
 export default function EditProfileModal({ onClose, onSaved }) {
   const { user, profile, setProfile } = useAuth();
   const { toast } = useToast();
   const [f, setF] = useState({
     full_name: profile.full_name || '',
-    username: profile.username || '',
     bio: profile.bio || '',
     location: profile.location || '',
     occupation: profile.occupation || '',
@@ -39,20 +37,14 @@ export default function EditProfileModal({ onClose, onSaved }) {
   const save = async (e) => {
     e.preventDefault();
     const er = {};
-    const username = f.username.trim().replace(/^@/, '').toLowerCase();
     if (!f.full_name.trim()) er.full_name = 'Your name cannot be empty.';
-    const problem = usernameProblem(username, profile.username);
-    if (problem) er.username = problem;
     if (f.website && !/^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/.test(f.website.trim())) er.website = 'Enter a valid website address.';
-    if (!er.username && username !== profile.username) {
-      try { if (!(await usernameAvailable(username))) er.username = 'That username is taken.'; } catch { /* db enforces */ }
-    }
     setErrors(er);
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
       const patch = {
-        full_name: f.full_name.trim(), username,
+        full_name: f.full_name.trim(),
         bio: f.bio.trim() || null, location: f.location.trim() || null,
         occupation: f.occupation.trim() || null, website: f.website.trim() || null,
       };
@@ -90,7 +82,7 @@ export default function EditProfileModal({ onClose, onSaved }) {
           </div>
           <div className="ui-form">
             <div className="ui-field"><label htmlFor="ep-name">Full name</label><input id="ep-name" value={f.full_name} maxLength={80} onChange={set('full_name')} /><Err k="full_name" /></div>
-            <div className="ui-field"><label htmlFor="ep-user">Username</label><input id="ep-user" value={f.username} maxLength={USERNAME_MAX} onChange={set('username')} /><Err k="username" /></div>
+            <div className="ui-field"><label htmlFor="ep-user">Username</label><input id="ep-user" className="lk-fixed" value={`@${profile.username}`} readOnly aria-describedby="ep-user-note" /><p id="ep-user-note" className="lk-fixed-note">Your username can't be changed.</p></div>
             <div className="ui-field"><label htmlFor="ep-bio">Bio</label><textarea id="ep-bio" value={f.bio} maxLength={300} onChange={set('bio')} /></div>
             <div className="ui-field"><label htmlFor="ep-occ">Occupation</label><input id="ep-occ" value={f.occupation} maxLength={80} placeholder="e.g. Digital creator" onChange={set('occupation')} /></div>
             <div className="ui-field"><label htmlFor="ep-loc">Location</label><input id="ep-loc" value={f.location} maxLength={80} placeholder="Add location" onChange={set('location')} /></div>

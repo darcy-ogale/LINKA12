@@ -24,6 +24,28 @@ export function authMessage(error) {
   return m || 'Something went wrong. Please try again.';
 }
 
+/**
+ * Has an admin deactivated this account (supabase/admin.sql)? { deactivated, reason }.
+ * Unknown (admin.sql not run yet, no network) counts as not deactivated.
+ */
+export async function myAccountStatus() {
+  const { data, error } = await supabase.rpc('my_account_status');
+  if (error || !data) return { deactivated: false };
+  return data;
+}
+
+// The login page tells a deactivated person why they were signed out (kept for this tab only).
+const DEACTIVATED_KEY = 'linka_deactivated';
+export function rememberDeactivated(reason) {
+  try { sessionStorage.setItem(DEACTIVATED_KEY, JSON.stringify({ reason: reason || '' })); } catch { /* storage unavailable */ }
+}
+export function deactivatedNotice() {
+  try { return JSON.parse(sessionStorage.getItem(DEACTIVATED_KEY) || 'null'); } catch { return null; }
+}
+export function clearDeactivatedNotice() {
+  try { sessionStorage.removeItem(DEACTIVATED_KEY); } catch { /* storage unavailable */ }
+}
+
 export async function signIn(email, password, remember) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;

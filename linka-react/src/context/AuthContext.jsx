@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { supabase, isConfigured } from '../lib/supabase';
 import { getProfile } from '../services/profiles';
 import { dropPush } from '../lib/push';
+import { myAccountStatus, rememberDeactivated } from '../services/auth';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -37,17 +38,31 @@ export function AuthProvider({ children }) {
 
   const userId = session?.user?.id;
 
+  // An admin deactivated this account (admin control panel, supabase/admin.sql): sign out on this device and let the
+  // login page say why. (The database already refuses everything such an account asks for.)
+  const lockOut = useCallback(async (reason) => {
+    rememberDeactivated(reason);
+    await dropPush().catch(() => {});
+    await supabase.auth.signOut({ scope: 'local' });
+    setProfile(null);
+    document.body.classList.remove('dark');
+  }, []);
+
   useEffect(() => {
     if (!userId) return undefined;
     let alive = true;
     let again = 0;
     (async () => {
       try {
+        // the account check runs alongside the profile, so it costs no extra wait
+        const [status, first] = await Promise.all([myAccountStatus(), getProfile(userId)]);
+        if (!alive) return;
+        if (status.deactivated) { await lockOut(status.reason); return; }
         // The profile row is created by a database trigger at sign-up; retry briefly in case of a race.
-        let p = null;
-        for (let i = 0; i < 4 && !p; i += 1) {
+        let p = first;
+        for (let i = 1; i < 4 && !p; i += 1) {
+          await new Promise((r) => setTimeout(r, 400));
           p = await getProfile(userId);
-          if (!p) await new Promise((r) => setTimeout(r, 400));
         }
         if (alive) setProfile(p);
       } catch (e) {
@@ -58,7 +73,22 @@ export function AuthProvider({ children }) {
       }
     })();
     return () => { alive = false; clearTimeout(again); };
-  }, [userId, attempt]);
+  }, [userId, attempt, lockOut]);
+
+  // deactivated while the app is open: noticed when you come back to it, and every few minutes
+  const signedIn = Boolean(userId && profile);
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try { const s = await myAccountStatus(); if (s.deactivated) await lockOut(s.reason); } finally { busy = false; }
+    };
+    const timer = setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [signedIn, lockOut]);
 
   // the connection came back while the profile is still missing: don't wait for the next timed try
   useEffect(() => {

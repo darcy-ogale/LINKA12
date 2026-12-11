@@ -1,4 +1,4 @@
-/* The username rule, used by Create account, Account settings and Edit profile. */
+/* The username rule, used by Create account. A username can't be changed afterwards (only an admin can, in the control panel). */
 
 export const USERNAME_MAX = 10;
 export const USERNAME_HELP = 'Up to 10 letters, numbers or underscores, with at least one number.';

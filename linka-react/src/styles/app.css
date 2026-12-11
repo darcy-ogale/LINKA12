@@ -375,3 +375,7 @@ body.dark nav.mobile-nav .mobile-nav-item .mobile-badge,body.dark nav.mobile-bot
 @media(max-width:360px){.ui-row-2{grid-template-columns:1fr}}
 
 .lk-hint{margin:4px 0 0;font-size:13px;line-height:1.4;color:#667085}
+
+/* Login: the note a deactivated account sees after being signed out (admin control panel) */
+.lk-deactivated{display:flex;flex-direction:column;gap:4px;margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#fef3f2;border:1px solid #fecdca;color:#912018;font-size:13px;line-height:1.45;text-align:left}
+.lk-deactivated strong{font-size:14px;color:#7a271a}

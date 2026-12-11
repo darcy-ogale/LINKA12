@@ -213,3 +213,67 @@ body.dark .sidebar-left a.sidebar-link:hover .space-icon,body.dark .sidebar-left
 @media (max-width:900px){
   .profile-hero .cover-photo{border-radius:0 0 14px 14px}
 }
+
+/* Chat header (the bar with the person's name, "Active 11h ago" and the call buttons): thinner, like Messenger.
+   60px instead of 74px on computers and tablets, with a 40px picture; phones keep their own header. */
+@media (min-width:701px){
+  .chat-panel .chat-header{height:60px;padding:0 16px}
+  .chat-panel .chat-header .chat-person{gap:10px}
+  .chat-panel .chat-header .chat-avatar .avatar{width:40px;height:40px;min-width:40px}
+  .chat-panel .chat-header .chat-person-info span{display:block;margin-top:1px}
+  .chat-panel .chat-header .chat-action{width:36px;height:36px}
+}
+
+/* Posts: Comment and Share use outline icons (a round speech bubble and an arrow), and the comment / share counts
+   next to the likes are an icon and a number ("💬 8  ↪ 3"), like Facebook. Colours follow the row (light and dark). */
+.lk-ol{fill:none!important;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;display:block;flex:none}
+.post-actions button .lk-actico{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto}
+.post-actions button .lk-actico svg{width:1.15em;height:1.15em;display:block}
+.post-stats .lk-counts{display:inline-flex;align-items:center;gap:14px}
+.post-stats .lk-count{display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:0;font:inherit;color:inherit;line-height:1;cursor:default}
+.post-stats button.lk-count{cursor:pointer}
+.post-stats button.lk-count:hover{text-decoration:underline}
+.post-stats .lk-count svg{width:1.35em;height:1.35em;min-width:14px;min-height:14px}
+
+/* Profile tabs on phones (Posts, About, Connections, Photos, Likes, Saved): every tab is as wide as its word and the
+   leftover room is shared out equally (auto margins), so the gaps between the words are all the same. They used to be
+   the same width each, which made the gaps uneven (short words had big gaps, "Connections" small ones) and pushed
+   "Saved" off the screen. If a very narrow screen still can't fit them, the margins drop to 0 and the row scrolls. */
+@media (max-width:600px){
+  .profile-tabs{gap:0;padding:0 6px}
+  .profile-tabs .profile-tab{flex:none;min-width:0;padding:13px 10px;margin-left:auto}
+  .profile-tabs .profile-tab:last-child{margin-right:auto}
+  .profile-tabs .profile-tab.active::after{left:5px;right:5px}
+}
+@media (max-width:360px){
+  .profile-tabs .profile-tab{padding:13px 8px}
+  .profile-tabs .profile-tab.active::after{left:3px;right:3px}
+}
+
+/* Top bar like Facebook: just the logo (the "LINKA" word is gone) with a short "Search LINKA" box right next to it,
+   on every page. Facebook's box is 240px wide. The logo used to sit in a 230px-wide slot, which pushed a 430px box
+   to the middle. (Phones, 700px and under, still use the magnifier button instead of the box.) */
+header.lk-top .topbar-left,header.lk-top>.brand{min-width:0!important;flex:none}
+body header.lk-top form.sb.search-box,body header.lk-top form.sb.top-search{flex:0 1 240px!important;width:auto!important;max-width:240px!important}
+@media(min-width:801px){ body header.lk-top{gap:16px!important;padding-left:20px!important} } /* logo 20px from the left edge (was 32) */
+
+/* Profile cards: more room between "Connections" and the "2 connections" line under it (it was 2px), and a card that
+   holds only its title (someone else's Connections card) no longer has extra space at the bottom. */
+.profile-card .card-title-row span{margin-top:5px}
+.profile-card .card-title-row:last-child{margin-bottom:0}
+
+/* Badges next to a profile name: the same look as the admin panel. Close together (3px apart), and the badge's own
+   colours with no blue glow around them (it turned the pink Co-Founder badge purple). */
+.profile-badges{display:inline-flex;align-items:center;gap:3px}
+.profile-badges .verified img{filter:none}
+.profile-badges .verified:hover img{filter:none}
+
+/* The username can't be changed after the account is made (Edit profile and Account show it, fixed): its box reads as
+   set, not as one to type in. */
+.ui-field input.lk-fixed,.fb-form input.lk-fixed{background:#f2f4f7;color:#475467;border-color:#e4e7ec;cursor:default}
+.lk-fixed-note{display:block;margin:0;font-size:12.5px;font-weight:500;line-height:1.35;color:#667085}
+body.dark .ui-field input.lk-fixed,body.dark .fb-form input.lk-fixed{background:#2a2b2d;color:#b0b3b8;border-color:#3a3b3c}
+body.dark .lk-fixed-note{color:#b0b3b8}
+/* on the Account page the boxes you can type in are already grey: there the fixed one is see-through with a dashed edge */
+.fb-form input.lk-fixed{background:transparent;border-style:dashed;border-color:#c9d1de}
+body.dark .fb-form input.lk-fixed{background:transparent;border-color:#5a5c60}

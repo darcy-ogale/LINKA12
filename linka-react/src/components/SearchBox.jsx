@@ -106,7 +106,7 @@ export default function SearchBox({ formClass, inputId }) {
         ref={inputRef}
         type="text"
         id={inputId}
-        placeholder="Search"
+        placeholder="Search LINKA"
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}

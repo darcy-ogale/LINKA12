@@ -63,6 +63,15 @@ export function formatDayLabel(ts) {
 
 export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
+/** A count the short way, like Facebook: 8, 950, 1.2K, 12K, 3.4M. */
+export function countShort(n) {
+  const v = Math.max(0, Number(n) || 0);
+  const cut = (x, unit) => `${x < 10 ? Math.floor(x * 10) / 10 : Math.floor(x)}`.replace(/\.0$/, '') + unit;
+  if (v < 1000) return String(v);
+  if (v < 1e6) return cut(v / 1e3, 'K');
+  return cut(v / 1e6, 'M');
+}
+
 export const firstName = (p) => (p?.full_name || p?.username || '').split(' ')[0];
 
 /** Split text into [{t:'text'|'tag'|'mention', v}] so React can render links safely. */

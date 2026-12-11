@@ -127,8 +127,8 @@ begin
   insert into pg_temp.results values ('cannot edit another profile', n=0, '');
   update public.profiles set bio='hi' where id=B; get diagnostics n=row_count;
   insert into pg_temp.results values ('edit own profile', n=1, '');
-  begin update public.profiles set username='ann' where id=B; ok:=false; exception when unique_violation then ok:=true; end;
-  insert into pg_temp.results values ('duplicate username rejected', ok, '');
+  begin update public.profiles set username='bob_new' where id=B; ok:=false; exception when others then ok:=true; end;
+  insert into pg_temp.results values ('cannot change own username', ok, '');
 
   -- messaging
   perform pg_temp.as_user(A);

@@ -21,7 +21,7 @@ export function skeletonView(path) {
   if (path === '/' || path === '') return 'home';
   if (/^\/(profile|u\/)/.test(path)) return 'profile';
   if (/^\/messages/.test(path)) return 'messages';
-  if (/^\/(login|forgot-password|reset-password)/.test(path)) return 'none';
+  if (/^\/(login|forgot-password|reset-password|admin(\/|$))/.test(path)) return 'none'; // the sign-in pages and the admin panel
   return 'page';
 }
 
@@ -32,7 +32,7 @@ const lines = (...bars) => `<span class="lk-sk-lines">${bars.join('')}</span>`;
 
 /* ---------- top bar ---------- */
 const bar = '<div class="lk-sk-bar">'
-  + `<span class="lk-sk-brand">${I('lk-sk-bicon')}${I('lk-sk-bword')}</span>`
+  + `<span class="lk-sk-brand">${I('lk-sk-bicon')}</span>`
   + I('lk-sk-search')
   + `<span class="lk-sk-acts">${I('lk-sk-sq lk-sk-ph')}${I('lk-sk-sq')}${I('lk-sk-sq lk-sk-nph')}`
   + `<span class="lk-sk-me">${I('lk-sk-av36')}${I('lk-sk-ln lk-sk-mename')}${I('lk-sk-chev')}</span></span>`
@@ -183,12 +183,11 @@ html.lk-skv-none .lk-sk{display:none!important}
 html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profile .lk-sk-v-profile,html.lk-skv-messages .lk-sk-v-messages{display:block}
 .lk-sk-card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 
-/* top bar: 72px, logo, search, bell / chat / you */
-.lk-sk-bar{position:relative;z-index:2;height:72px;display:flex;align-items:center;gap:40px;padding:0 32px;background:#fff;box-shadow:0 1px 0 #e4e7ec}
-.lk-sk-brand{display:flex;align-items:center;gap:2px;flex:0 0 230px;min-width:0;height:42px}
+/* top bar: 72px, logo (icon only), a 240px search box right next to it, bell / chat / you */
+.lk-sk-bar{position:relative;z-index:2;height:72px;display:flex;align-items:center;gap:16px;padding:0 32px 0 20px;background:#fff;box-shadow:0 1px 0 #e4e7ec}
+.lk-sk-brand{display:flex;align-items:center;flex:none;height:42px}
 .lk-sk-bicon{width:52px;height:42px;border-radius:12px!important}
-.lk-sk-bword{width:116px;height:22px;margin-top:3px;border-radius:7px!important}
-.lk-sk .lk-sk-search{flex:0 0 430px;min-width:0;height:44px;border-radius:13px!important}
+.lk-sk .lk-sk-search{flex:0 1 240px;min-width:0;height:44px;border-radius:13px!important}
 .lk-sk-acts{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
 .lk-sk-sq{width:42px;height:42px;border-radius:12px!important}
 .lk-sk .lk-sk-ph{display:none}
@@ -278,7 +277,7 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
 .lk-sk-pside{display:flex;flex-direction:column;gap:15px}
 .lk-sk-pcard{background:#fff;border-radius:15px;padding:19px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .lk-sk-pctitle{display:flex;align-items:center;justify-content:space-between;height:20px;margin-bottom:13px}
-.lk-sk-pc2 .lk-sk-pctitle{height:36px}
+.lk-sk-pc2 .lk-sk-pctitle{height:39px}
 .lk-sk-pabout{display:grid;gap:0}
 .lk-sk-about{display:flex;align-items:center;gap:10px;height:28.5px}
 .lk-sk-friends{display:flex;gap:7px}
@@ -307,10 +306,10 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
 .lk-sk-conv{display:flex;align-items:center;gap:12px;height:70px;margin:0 9px;padding:0 12px;flex:none}
 .lk-sk-conv .lk-sk-cav{width:42px;height:42px}
 .lk-sk-chat{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;background:#fbfcfe}
-.lk-sk-chead{display:flex;align-items:center;gap:11px;height:74px;padding:0 23px;background:#fff;border-bottom:1px solid #e7ebf2;flex:none}
-.lk-sk-chead .lk-sk-cav{width:42px;height:42px}
+.lk-sk-chead{display:flex;align-items:center;gap:10px;height:60px;padding:0 16px;background:#fff;border-bottom:1px solid #e7ebf2;flex:none}
+.lk-sk-chead .lk-sk-cav{width:40px;height:40px}
 .lk-sk-chacts{display:flex;gap:4px}
-.lk-sk-chead .lk-sk-av36{width:38px;height:38px}
+.lk-sk-chead .lk-sk-av36{width:36px;height:36px}
 .lk-sk-cbody{flex:1 1 auto;min-height:0;overflow:hidden;padding:28px 7%;display:flex;flex-direction:column;gap:20px}
 .lk-sk-date{align-self:center;margin:5px 0 14px}
 .lk-sk-bub{display:flex;align-items:flex-end;gap:11px}
@@ -336,17 +335,9 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
   .lk-sk-convs{width:320px}
   .lk-sk-info{width:250px;padding:28px 15px}
 }
-@media(max-width:1100px){
-  .lk-sk-brand{flex:0 1 170px}
-  .lk-sk .lk-sk-search{flex:0 1 430px}
-}
 @media(max-width:1000px){
   .lk-sk-pmain,.lk-sk-ptabs{width:calc(100% - 30px)}
   .lk-sk-pcontent{grid-template-columns:280px minmax(0,1fr)}
-}
-@media(min-width:801px) and (max-width:900px){
-  html.lk-skv-home .lk-sk-brand{flex:0 0 170px}
-  html.lk-skv-home .lk-sk .lk-sk-search{flex:0 1 360px}
 }
 @media(max-width:900px){
   .lk-sk-menu,.lk-sk-col1,.lk-sk-info{display:none!important}
@@ -373,8 +364,6 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
 }
 @media(max-width:800px){
   .lk-sk-bar{padding:0 15px;gap:12px}
-  .lk-sk-brand{flex:0 0 170px}
-  .lk-sk .lk-sk-search{flex:1 1 0;max-width:430px}
   .lk-sk-me{width:auto;margin-left:0}
   .lk-sk .lk-sk-mename,.lk-sk .lk-sk-chev{display:none}
   html.lk-skv-page .lk-sk-tabs{display:flex}
@@ -393,9 +382,8 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
   .lk-sk-chat{display:none!important}
 }
 @media(max-width:600px){
-  .lk-sk-brand{flex:0 0 136px;height:36px}
+  .lk-sk-brand{height:36px}
   .lk-sk-bicon{width:44px;height:36px}
-  .lk-sk-bword{width:90px;height:18px}
   .lk-sk-acts{gap:8px}
   .lk-sk .lk-sk-nph{display:none}
   html.lk-skv-profile .lk-sk-tabs{display:flex}
@@ -442,9 +430,6 @@ html.lk-skv-home .lk-sk-v-home,html.lk-skv-page .lk-sk-v-page,html.lk-skv-profil
   .lk-sk-pdet{padding-bottom:0}
   .lk-sk-pbio{margin-top:15px}
   .lk-sk-tile{padding-bottom:2px}
-}
-@media(max-width:360px){
-  .lk-sk-bword{width:84px}
 }
 @media(prefers-reduced-motion:reduce){.lk-sk i::after{animation:none;display:none}}
 

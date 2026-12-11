@@ -56,7 +56,7 @@ import { FloatingPicker, ReactionBadge, ReactionsModal, useLongPress, useReactio
 import Stories from '../components/Stories';
 import StoryCreator from '../components/StoryCreator';
 import UiModal from '../components/UiModal';
-import { authMessage, changePassword, isValidEmail, passwordRules, passwordScore, sendRecoveryEmail, setNewPassword, signIn, signInWithProvider, signUp, verifyRecoveryCode } from '../services/auth';
+import { authMessage, changePassword, clearDeactivatedNotice, deactivatedNotice, isValidEmail, passwordRules, passwordScore, sendRecoveryEmail, setNewPassword, signIn, signInWithProvider, signUp, verifyRecoveryCode } from '../services/auth';
 import { fetchCommunities, fetchCommunity, setMembership } from '../services/communities';
 import { acceptRequest, blockUser, fetchMyConnections, listBlocked, mutualCounts, relationWith, removeConnection, sendRequest, suggestedPeople, unblockUser } from '../services/connections';
 import { deleteForEveryone, fetchConversations, fetchMessages, forwardMessage, hideMessage, joinTyping, markRead as markMessagesRead, openConversation, searchMessages, sendMessage, subscribeMessages } from '../services/messages';
@@ -77,6 +77,7 @@ import { supabase } from '../lib/supabase';
 import { USERNAME_HELP, USERNAME_MAX, usernameProblem } from '../lib/username';
 import alphaImg from '../assets/badge/badge.png';
 import founderImg from '../assets/badge/Fbadge.png';
+import coFounderImg from '../assets/badge/Cbadge.png';
 import verifiedImg from '../assets/badge/Verified.png';
 import logo from '../assets/logo.png';
 import appCss from '../styles/app.css?inline';
@@ -108,6 +109,7 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: '', ok: false });
   const [signup, setSignup] = useState(false);
+  const [deactivated] = useState(deactivatedNotice); // signed out because an admin deactivated the account
 
   if (!loading && session) return <Navigate to="/" replace />;
 
@@ -118,6 +120,7 @@ export function Login() {
     setBusy(true); setMsg({ text: '' });
     try {
       await signIn(email.trim(), password, remember);
+      clearDeactivatedNotice(); // (still deactivated? the app signs out again and says so)
       navigate('/', { replace: true });
     } catch (err) {
       // no connection: a floating popup (components/NetworkStatus.jsx), not red text under the button
@@ -149,6 +152,14 @@ export function Login() {
               <h2>Welcome back</h2>
               <p>Log in to continue to LINKA</p>
             </div>
+
+            {deactivated && (
+              <div className="lk-deactivated" role="alert">
+                <strong>Your account has been deactivated</strong>
+                {deactivated.reason && <span>Reason: {deactivated.reason}</span>}
+                <span>If you think this is a mistake, contact LINKA support.</span>
+              </div>
+            )}
 
             <form id="loginForm" onSubmit={submit} noValidate>
               <div className="input-group">
@@ -559,6 +570,7 @@ export function Home() {
 const BADGES = {
   verified: { img: verifiedImg, label: 'Verified' },
   founder: { img: founderImg, label: 'Founder' },
+  co_founder: { img: coFounderImg, label: 'Co-Founder' },
   alpha_tester: { img: alphaImg, label: 'Alpha Tester' },
 };
 
@@ -813,9 +825,14 @@ export function ProfilePage() {
                 <div>
                   <h1>
                     {profile.full_name}
-                    {(profile.badges || []).filter((b) => BADGES[b]).map((b) => (
-                      <span className="verified" data-tooltip={BADGES[b].label} key={b}><img src={BADGES[b].img} alt={`${BADGES[b].label} badge`} /></span>
-                    ))}
+                    {/* always in the same order as the admin panel (Verified, Founder, Co-Founder, Alpha Tester), not the order they were given */}
+                    {Object.keys(BADGES).some((b) => (profile.badges || []).includes(b)) && (
+                      <span className="profile-badges">
+                        {Object.keys(BADGES).filter((b) => (profile.badges || []).includes(b)).map((b) => (
+                          <span className="verified" data-tooltip={BADGES[b].label} key={b}><img src={BADGES[b].img} alt={`${BADGES[b].label} badge`} /></span>
+                        ))}
+                      </span>
+                    )}
                   </h1>
                   <p className="username">@{profile.username}</p>
                 </div>
@@ -2543,7 +2560,7 @@ export function Settings() {
 export function Account() {
   const { user, profile, setProfile } = useAuth();
   const { toast } = useToast();
-  const [f, setF] = useState({ full_name: profile.full_name || '', username: profile.username || '', email: user.email || '', bio: profile.bio || '' });
+  const [f, setF] = useState({ full_name: profile.full_name || '', email: user.email || '', bio: profile.bio || '' });
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: '' })); };
@@ -2551,19 +2568,15 @@ export function Account() {
   const save = async (e) => {
     e.preventDefault();
     const er = {};
-    const username = f.username.trim().replace(/^@/, '').toLowerCase();
     const email = f.email.trim().toLowerCase();
     if (f.full_name.trim().length < 2) er.full_name = 'Enter your full name.';
-    const problem = usernameProblem(username, profile.username);
-    if (problem) er.username = problem;
     if (!isValidEmail(email)) er.email = 'Enter a valid email address.';
     if (f.bio.length > 300) er.bio = 'Bio can be at most 300 characters.';
     setErr(er);
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      if (username !== profile.username && !(await usernameAvailable(username))) { setErr({ username: 'That username is already taken.' }); setBusy(false); return; }
-      setProfile(await updateProfile(user.id, { full_name: f.full_name.trim(), username, bio: f.bio.trim() }));
+      setProfile(await updateProfile(user.id, { full_name: f.full_name.trim(), bio: f.bio.trim() }));
       if (email !== (user.email || '').toLowerCase()) {
         const { error } = await supabase.auth.updateUser({ email });
         if (error) throw error;
@@ -2578,7 +2591,8 @@ export function Account() {
       <PageHead title="Account" />
       <form className="fb-card fb-form" onSubmit={save} noValidate>
         <label>Full name<input value={f.full_name} onChange={set('full_name')} maxLength={80} />{err.full_name && <small className="lk-ferr">{err.full_name}</small>}</label>
-        <label>Username<input value={f.username} onChange={set('username')} maxLength={USERNAME_MAX} autoCapitalize="none" />{err.username && <small className="lk-ferr">{err.username}</small>}</label>
+        {/* chosen when the account was made; only an admin can change it */}
+        <label>Username<input className="lk-fixed" value={`@${profile.username}`} readOnly aria-describedby="acct-user-note" /><small id="acct-user-note" className="lk-fixed-note">Your username can't be changed.</small></label>
         <label>Email<input type="email" value={f.email} onChange={set('email')} />{err.email && <small className="lk-ferr">{err.email}</small>}</label>
         <label>Bio<textarea value={f.bio} onChange={set('bio')} maxLength={300} rows={4} />{err.bio && <small className="lk-ferr">{err.bio}</small>}</label>
         <button className="ui-btn primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>

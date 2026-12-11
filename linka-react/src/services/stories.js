@@ -214,13 +214,51 @@ export async function saveStoryReactions(meId, storyId, next, prev = {}, order =
 
 /**
  * When somebody else last viewed any of these (your own, still active) stories: an ISO time, or null when nobody has.
- * The Home strip compares it with the time you last opened your My Day to light up your circle, like Facebook does.
+ * Used by the per-device fallback of myDayHasNewViews / markMyDaySeen.
  */
 export async function fetchLatestStoryView(meId, storyIds) {
   if (!storyIds.length) return null;
   const { data, error } = await supabase.from('story_views').select('viewed_at').in('story_id', storyIds).neq('viewer_id', meId).order('viewed_at', { ascending: false }).limit(1);
   if (error) throw error;
   return data?.[0]?.viewed_at || null;
+}
+
+/*
+ * The ring around your own My Day on Home: lit when somebody viewed it after you last opened it.
+ * "Last opened" is kept on the server (supabase/myday-seen.sql), so all your devices agree: open your My Day on
+ * your phone and the ring is gone on your computer too. Until that file has been run, each device remembers on
+ * its own (localStorage); the first "function not found" switches to that for the rest of the session.
+ */
+let seenOnServer = true;
+const noFunction = (e) => Boolean(e) && (['PGRST202', 'PGRST205', '42883', '42P01'].includes(e.code) || /could not find the function|schema cache/i.test(e.message || ''));
+const seenKey = (uid) => `linka.myDayViewsSeen.${uid}`;
+const readSeen = (uid) => { try { return localStorage.getItem(seenKey(uid)) || ''; } catch { return ''; } };
+const saveSeen = (uid, at) => { try { localStorage.setItem(seenKey(uid), at); } catch { /* private mode: the ring just lights up again next time */ } };
+
+/** Did somebody view my (active) My Day since I last opened it? `storyIds` are my active stories. */
+export async function myDayHasNewViews(meId, storyIds) {
+  if (!storyIds.length) return false;
+  if (seenOnServer) {
+    const { data, error } = await supabase.rpc('my_day_has_new_views');
+    if (!error) return Boolean(data);
+    if (!noFunction(error)) throw error;
+    seenOnServer = false;
+  }
+  const latest = await fetchLatestStoryView(meId, storyIds);
+  const seen = readSeen(meId);
+  return Boolean(latest) && (!seen || new Date(latest) > new Date(seen));
+}
+
+/** I opened my own My Day: every view so far counts as seen. */
+export async function markMyDaySeen(meId, storyIds) {
+  if (seenOnServer) {
+    const { error } = await supabase.rpc('mark_my_day_seen');
+    if (!error) return;
+    if (!noFunction(error)) throw error;
+    seenOnServer = false;
+  }
+  const at = await fetchLatestStoryView(meId, storyIds);
+  if (at) saveSeen(meId, at);
 }
 
 /** How many people viewed one of your stories. */

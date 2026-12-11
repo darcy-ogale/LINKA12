@@ -7,12 +7,12 @@ import ProfileMenu from './ProfileMenu';
 import SearchBox from './SearchBox';
 import { IconBell, IconChat, IconBack, IconSearch } from './Icons';
 import brandIcon from '../assets/homelogo.png';
-import brandWord from '../assets/homename.png';
 import { firstName } from '../lib/format';
 
 /**
  * variant "home" / "fb": the Home and section pages
  * variant "app": Messages and Profile pages (they use the .app layout classes)
+ * The logo is the icon only (no "LINKA" word), with the search box right next to it, like Facebook.
  */
 export default function Topbar({ variant = 'home', showBack = false }) {
   const { profile } = useAuth();
@@ -39,7 +39,6 @@ export default function Topbar({ variant = 'home', showBack = false }) {
         )}
         <Link className="brand" to="/" aria-label="LINKA home">
           <img src={brandIcon} alt="LINKA home logo" className="brand-icon" />
-          <img src={brandWord} alt="LINKA" className="brand-wordmark" />
         </Link>
         <SearchBox formClass="top-search" inputId="globalSearch" />
         <div className="top-actions">
@@ -62,7 +61,6 @@ export default function Topbar({ variant = 'home', showBack = false }) {
       <div className="topbar-left">
         <Link to="/" className="brand" aria-label="LINKA home">
           <img src={brandIcon} alt="LINKA home logo" className="brand-icon" />
-          <img src={brandWord} alt="LINKA" className="brand-wordmark" />
         </Link>
       </div>
       <SearchBox formClass="search-box" inputId="searchInput" />

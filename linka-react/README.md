@@ -25,7 +25,7 @@ supabase/
 
 ## Setup
 1. **Create a Supabase project** at supabase.com.
-2. **Run the schema**: Dashboard → SQL Editor → paste `supabase/schema.sql` → Run. (Safe to re-run.) Then do the same with `supabase/calls.sql` (voice and video calls, see *Voice and video calls* below) `supabase/photos.sql` (keeps old profile pictures and cover photos, see *Photos* below), `supabase/shares.sql` (shared posts, see *Sharing posts* below), `supabase/reactions.sql` (reactions on comments and chat messages, see *Reactions* below) and `supabase/story-reactions.sql` (tap a My Day reaction up to 5 times, one notification per person, see *My Day reactions* below) `supabase/message-actions.sql` (delete for everyone as an unsend, reply, forward and delete for me in chats, see *Message actions* below) and `supabase/push.sql` (push notifications on the phone, see *Push notifications* below). If you ever re-run `schema.sql`, run `calls.sql`, `photos.sql`, `shares.sql`, `reactions.sql`, `story-reactions.sql`, `message-actions.sql` and `push.sql` again afterwards.
+2. **Run the schema**: Dashboard → SQL Editor → paste `supabase/schema.sql` → Run. (Safe to re-run.) Then do the same with `supabase/calls.sql` (voice and video calls, see *Voice and video calls* below) `supabase/photos.sql` (keeps old profile pictures and cover photos, see *Photos* below), `supabase/shares.sql` (shared posts, see *Sharing posts* below), `supabase/reactions.sql` (reactions on comments and chat messages, see *Reactions* below) and `supabase/story-reactions.sql` (tap a My Day reaction up to 5 times, one notification per person, see *My Day reactions* below) `supabase/message-actions.sql` (delete for everyone as an unsend, reply, forward and delete for me in chats, see *Message actions* below) and `supabase/push.sql` (push notifications on the phone, see *Push notifications* below), `supabase/active-status.sql` ("Active 20m ago" in chats), `supabase/myday-seen.sql` (the ring around your own My Day, on all your devices, see *My Day: someone viewed your story* below) and, last, `supabase/admin.sql` (the control panel at /admin, see *Admin control panel* below). If you ever re-run `schema.sql`, run `calls.sql`, `photos.sql`, `shares.sql`, `reactions.sql`, `story-reactions.sql`, `message-actions.sql`, `push.sql`, `active-status.sql`, `myday-seen.sql` and `admin.sql` again afterwards.
 3. **Configure the app**: copy `.env.example` to `.env.local` and set
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings → API; the *publishable/anon* key only — never the service-role key),
    - optionally `VITE_SUPPORT_EMAIL` (enables "Contact us" on the Help page).
@@ -96,7 +96,10 @@ A story takes the same seven reactions, and like Facebook you can tap them again
 
 
 ## My Day: someone viewed your story
-When somebody has viewed your My Day since you last opened it, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day clears it. Views are not pushed live, so the app looks again every minute and whenever you come back to the app. "Last opened" is remembered on the device (`linka.myDayViewsSeen.<your id>` in local storage), so another phone or browser lights up once until you open it there too. No SQL is needed: it reads the existing `story_views` table.
+When somebody has viewed your My Day since you last opened it, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day (where you see who viewed and reacted) clears it, and it lights up again only when somebody views your My Day after that. Views are not pushed live, so the app looks again every minute and whenever you come back to the app.
+
+- **Setup**: run `supabase/myday-seen.sql` once (safe to re-run; run it again after re-running `schema.sql`). It remembers "last opened" on the server, so all your devices agree: open your My Day on your phone and the ring is gone on your computer too (within a minute, or as soon as you switch back to it). Nobody can read that time, not even through the API: only the two functions in the file use it.
+- **Without it** each device remembers on its own (`linka.myDayViewsSeen.<your id>` in local storage), so another phone or browser keeps the ring until you open your My Day there too.
 
 On phones (up to 700px wide) the Stories header has no **View all** button; tapping a card opens that My Day, and each one plays on into the next. On a computer it is still there.
 
@@ -135,6 +138,44 @@ Like Messenger and Facebook, an installed LINKA can notify you **on your phone e
 - **If nothing arrives**: Vercel → Deployments → Functions → `/api/push` logs show what the function did (401 = the secret differs, 500 = a variable is missing). In Supabase run `select status_code, content from net._http_response order by created desc limit 5;` to see whether the database reached it, and `select count(*) from push_subscriptions;` to see that a device registered.
 - **Tests I ran**: the SQL against a throwaway Postgres (devices, ownership, the three triggers, never blocking a message); the sender logic with a fake database (who is told, what it says, blocked / read / unsent / old / alerts off, dead devices cleaned up); the service worker's push and tap handlers; Chrome accepting the exact notification options; the app side (card, Settings switch, sign-out, finding a ringing call when the app comes back). Not run: a real push through Google's push service to a real phone, because that needs your keys and your deployed site.
 
+## Admin control panel
+A separate page at **/admin** for running LINKA. It has its own sign-in and is not linked from the app or from anyone's account. Only accounts made admins in the database can open it.
+
+- **Dashboard**: people, new this week, active in the last 24 hours, posts and messages in the last 24 hours, open violations, deactivated accounts, the latest activity and the latest admin actions.
+- **Users**: search by name, @username or email, with filters for new, open violations, deactivated, with badges and admins. Each person has their own page with these sections:
+  - account details (email, sign-in method, birthday, last sign-in) and numbers;
+  - **badges** (Verified, Founder, Co-Founder, Alpha Tester), switched on or off and shown next to their name in LINKA. Founder and Co-Founder are for **one person each**: the database refuses to give either to a second person, and the panel shows who has it now ("Already on …") with a link to take it off them. Alpha Tester is for **5 people at most**: the database refuses a 6th, and once all 5 are given the panel lists who has it, with links;
+  - **activity**, **messages**, **posts** (remove one, with a reason) and **violations**;
+  - the admin log about them.
+- **Deactivate / Reactivate**: needs a reason. A deactivated person:
+  - is signed out on every device;
+  - sees "Your account has been deactivated" and the reason on the login page;
+  - cannot read or change anything;
+  - has their posts, comments and My Day hidden from everyone until you reactivate them.
+
+  Admin accounts cannot be deactivated from the panel.
+- **Violations**: record one on anyone and resolve it later. The sidebar shows how many are open.
+  - Category: spam, harassment, hate, nudity, violence, scam, impersonation, other.
+  - Severity: low, medium or high.
+  - A note that only admins see.
+- **Activity**: what everyone does, newest first, with a filter by kind. It covers sign-ins, posts, edits, deletes, comments, likes, shares, My Day, messages (who to, never the text), unsends, connections, blocks, profile changes, communities and calls.
+- **Messages**: open someone's chats to check a report.
+  - Every chat asks *why* before it opens.
+  - The admin, the time, both people and the reason are saved in the **Admin log**, which every admin can see.
+  - Use it only for reports and violations, and say in your privacy policy that admins may review messages for safety.
+- **Admin log**: everything admins did (badges, deactivations, violations, removed posts, chats opened). Admins cannot edit or delete it from the panel.
+- **Setup**:
+  1. Run `supabase/admin.sql` after `schema.sql` and the other files. Results should say *Done: the admin panel is ready.* If it warns that Founder or Co-Founder is on more than one account, take it off all but one person in the panel and run the file again. If it warns that Alpha Tester is on more than 5 accounts, take it off the extra people in the panel (the ones who already have it keep it until you do). It is safe to re-run; run it again after re-running `schema.sql`.
+  2. Supabase → Authentication → Users → **Add user** → *Create new user*: enter an email and a password for the admin account and tick *Auto Confirm User*. Use a separate account, not your personal LINKA one.
+  3. In the SQL editor run `select private.make_admin('that-email@example.com');`. This also hides the admin account from LINKA search and suggestions. The panel doesn't count admin accounts as people: they're left out of the dashboard numbers, the Users list and Activity, and listed under Users → Admins. Usernames are fixed: people choose theirs when they create their account and can't change it afterwards (the database refuses it). An admin can change one from the person's page (Change username), and it's saved in the admin log. The Status column says whether each person is on LINKA right now (Active now) or not (Offline, with when they last were on hover), or Deactivated. It uses the app's live online list, plus the time `active-status.sql` records every minute. To take admin access away, run `select private.remove_admin('that-email@example.com');`
+  4. Open https://linka-12.vercel.app/admin and sign in. The panel keeps its own session, so being signed in to LINKA in the same browser does not matter.
+- **How it is protected**:
+  - Everything admin-only is in the database's `private` schema, which the API does not expose.
+  - The panel can only call the `admin_*` functions, and each one refuses anyone who is not in `private.admins`.
+  - There is no admin key in the app.
+  - Vercel sends /admin with *noindex* and no-framing headers.
+- **Optional**: keep only the last 180 days of activity with pg_cron: `select cron.schedule('linka-trim-activity', '15 3 * * *', $$select private.trim_activity_log(180)$$);`
+
 ## Install as an app
 LINKA is an installable web app (PWA). On the deployed site (HTTPS) Chrome offers **Install LINKA** in the address bar and under ⋮ → *Cast, save and share* → *Install page as app…* / *Create shortcut…* (tick *Open as window*). On a phone use ⋮ → *Install app* / *Add to Home screen* (Safari: Share → *Add to Home Screen*). It then opens in its own window with the LINKA icon, no browser bars.
 
@@ -154,4 +195,5 @@ Decorative things that had no honest backend were removed rather than faked: per
 ## What has and has not been verified
 - **Tested**: `supabase/tests/rls_test.sql` — 49/49 checks pass on PostgreSQL (audience visibility, impersonation, notification triggers, connections, messaging privacy, story expiry, blocking, badges, anonymous access, trending). Production build succeeds. Every route renders in a headless browser at desktop and mobile widths with no JavaScript errors, showing correct empty states, 404 and the not-configured screen — using a stubbed network, since no live Supabase project was available.
 - **Calls**: the `calls` table, its policies and triggers pass 36 checks on PostgreSQL (who can start, answer, decline, cancel and end a call; blocking; stale rings; chat lines). The call screens were driven between two separate Chrome browsers with real WebRTC audio and video flowing between them (ring, answer, mute, camera off, decline, cancel, busy, microphone denied, no camera, reload while ringing, phone layout), using a stubbed network and a stand-in for the database and Realtime.
+- **Admin panel**: `supabase/admin.sql` passes 121 checks on a throwaway PostgreSQL. They cover: only admins can call the panel functions; admin accounts aren't counted as people; people can't change their own username, even if the column permission comes back, and only an admin can; Founder and Co-Founder stay on one person each; Alpha Tester stays on 5 people at most; a deactivated account can read and change nothing and its posts, comments and My Day are hidden; admins cannot be deactivated; opening a chat needs a reason and is logged; the activity log never holds message text. Every panel screen and the deactivated sign-out were also checked in a headless browser, at desktop and phone widths, with a fake backend.
 - **Not tested against a live project**: real sign-up/e-mail delivery, OAuth, Storage uploads, Realtime delivery and end-to-end flows, and calls across the internet (different networks, TURN). The code for these is implemented; please smoke-test them after configuring your project.

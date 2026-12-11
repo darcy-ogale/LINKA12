@@ -651,7 +651,8 @@ grant select on public.profiles, public.communities, public.community_members, p
                 public.connections, public.blocks, public.conversations, public.messages, public.notifications
   to authenticated;
 
-grant update (full_name, username, bio, location, occupation, website, avatar_url, cover_url,
+-- not username: it is chosen when the account is created and can't be changed afterwards (admin.sql: only an admin can)
+grant update (full_name, bio, location, occupation, website, avatar_url, cover_url,
               searchable, default_audience, dark_mode, notify_activity, notify_messages)
   on public.profiles to authenticated;
 grant insert (author_id, body, images, audience, community, feeling, place) on public.posts to authenticated;

@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { fetchStoryGroups, fetchLatestStoryView, mediaBase, mediaTrim } from '../services/stories';
+import { fetchStoryGroups, myDayHasNewViews, markMyDaySeen, mediaBase, mediaTrim } from '../services/stories';
 import { AvatarImg } from './Avatar';
 import StoryViewer from './StoryViewer';
 import StoryCreator from './StoryCreator';
 import { firstName } from '../lib/format';
 
 const chev = (d) => <svg viewBox="0 0 24 24"><path d={d} /></svg>;
-
-/* When I last opened my own My Day on this device = the time of the newest view I had seen then (server time, so a wrong phone clock cannot matter). */
-const seenKey = (uid) => `linka.myDayViewsSeen.${uid}`;
-const readSeen = (uid) => { try { return localStorage.getItem(seenKey(uid)) || ''; } catch { return ''; } };
-const saveSeen = (uid, at) => { try { localStorage.setItem(seenKey(uid), at); } catch { /* private mode: the circle just lights up again next time */ } };
-const isFresh = (latest, seen) => !!latest && (!seen || new Date(latest) > new Date(seen));
 
 /** "Stories" (My Day) card at the top of the Home feed. Only real, non-expired stories are shown. */
 export default function Stories() {
@@ -21,11 +15,12 @@ export default function Stories() {
   const [viewer, setViewer] = useState(null);
   const [creating, setCreating] = useState(false);
   const [arrows, setArrows] = useState({ prev: false, next: false });
-  const [newViews, setNewViews] = useState(false); // somebody viewed my My Day since I last opened it
+  const [newViews, setNewViews] = useState(false); // somebody viewed my My Day since I last opened it (on any device)
   const boxRef = useRef(null);
   const turn = useRef(0); // the newest load wins
   const ownIds = useRef([]); // my active stories
   const lastLoad = useRef(0);
+  const marking = useRef(Promise.resolve()); // "I opened my My Day" being saved: ask about new views only after it
 
   const load = useCallback(async () => {
     const id = ++turn.current;
@@ -37,8 +32,10 @@ export default function Stories() {
       const mine = list.find((g) => g.author.id === user.id);
       ownIds.current = mine ? mine.stories.map((s) => s.id) : [];
       if (!mine) { setNewViews(false); return; }
-      const latest = await fetchLatestStoryView(user.id, ownIds.current).catch(() => undefined); // could not ask: keep what the circle shows
-      if (id === turn.current && latest !== undefined) setNewViews(isFresh(latest, readSeen(user.id)));
+      await marking.current;
+      if (id !== turn.current) return;
+      const fresh = await myDayHasNewViews(user.id, ownIds.current).catch(() => undefined); // could not ask: keep what the circle shows
+      if (id === turn.current && fresh !== undefined) setNewViews(fresh);
     } catch (e) { console.error('stories', e); }
   }, [user.id]);
   useEffect(() => {
@@ -52,10 +49,12 @@ export default function Stories() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); window.removeEventListener('online', back); };
   }, [load]);
 
-  // I opened my own My Day: everything viewed up to now counts as seen, so the circle goes back to normal
+  // I opened my own My Day (and so can see who viewed and reacted): everything viewed up to now counts as seen,
+  // so the circle goes back to normal, on all my devices. It lights up again only when somebody views it after this.
   const ownShown = useCallback(() => {
     setNewViews(false);
-    fetchLatestStoryView(user.id, ownIds.current).then((at) => { if (at) saveSeen(user.id, at); }).catch(() => {});
+    turn.current += 1; // a check that started before this must not light the circle again
+    marking.current = markMyDaySeen(user.id, ownIds.current).catch(() => {});
   }, [user.id]);
 
   const update = useCallback(() => {

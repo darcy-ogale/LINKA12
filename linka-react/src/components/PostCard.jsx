@@ -13,13 +13,17 @@ import PostEditor from './PostEditor';
 import SharePostModal from './SharePostModal';
 import SharedEmbed from './SharedEmbed';
 import AudienceIcon from './AudienceIcon';
-import { timeAgo, plural, friendlyError } from '../lib/format';
+import { timeAgo, plural, countShort, friendlyError } from '../lib/format';
 
 
 /** The thumbs-up (Facebook's Like): an outline, and a solid one for a post you liked. */
 const THUMB = 'M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z';
 const THUMB_ON = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
 const Thumb = ({ on }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={on ? THUMB_ON : THUMB} /></svg>;
+
+/** Comment (a round speech bubble) and Share (an arrow), outlines in Facebook's newer style. */
+const CommentIcon = () => <svg className="lk-ol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>;
+const ShareIcon = () => <svg className="lk-ol" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5v4.1C8.1 9.2 4.3 12.9 3.5 19.5c2.3-3.6 5.6-5.4 10.5-5.4v4.4l7.5-7z" /></svg>;
 
 /** Little thumbs-up icons (plain blue, like the Like button, not the reaction pictures) float up when you like a post. */
 function burstLikes(el) {
@@ -96,15 +100,27 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
       <button type="button" className={`like-btn${post.liked ? ' liked' : ''}`} onClick={toggleLike} aria-pressed={post.liked}>
         <span className="lk-likeico"><Thumb on={post.liked} /></span> {post.liked ? 'Liked' : 'Like'}
       </button>
-      <button type="button" onClick={() => setShowComments((s) => !s)}><span>○</span> Comment</button>
-      <button type="button" onClick={share}><span>↗</span> Share</button>
+      <button type="button" onClick={() => setShowComments((s) => !s)}><span className="lk-actico"><CommentIcon /></span> Comment</button>
+      <button type="button" onClick={share}><span className="lk-actico"><ShareIcon /></span> Share</button>
     </div>
   );
 
   const stats = (
     <div className="post-stats">
       <span><span className="reaction-icons"><Thumb on /></span> <span className="like-count">{post.likeCount}</span></span>
-      <span><button type="button" className="lk-link-reset" style={{ background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }} onClick={() => setShowComments((s) => !s)}>{plural(post.commentCount, 'comment')}</button>{post.shareCount > 0 && <> · {plural(post.shareCount, 'share')}</>}</span>
+      {/* comments and shares as an icon and a number, like Facebook (nothing when there are none) */}
+      <span className="lk-counts">
+        {post.commentCount > 0 && (
+          <button type="button" className="lk-link-reset lk-count" onClick={() => setShowComments((s) => !s)} aria-label={plural(post.commentCount, 'comment')} title={plural(post.commentCount, 'comment')}>
+            <CommentIcon />{countShort(post.commentCount)}
+          </button>
+        )}
+        {post.shareCount > 0 && (
+          <span className="lk-count" role="img" aria-label={plural(post.shareCount, 'share')} title={plural(post.shareCount, 'share')}>
+            <ShareIcon />{countShort(post.shareCount)}
+          </span>
+        )}
+      </span>
     </div>
   );
 

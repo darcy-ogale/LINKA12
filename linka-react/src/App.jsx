@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { isConfigured } from './lib/supabase';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -19,6 +20,11 @@ import darkCss from './styles/dark.css?inline';
 import networkCss from './styles/network.css?inline';
 import { useBodyClass, useStyles } from './hooks/useStyles';
 import logo from './assets/logo.png';
+
+// The admin control panel (/admin) is a separate thing: its own sign-in and session, none of the app around it
+// (no calls, presence, notifications), and its code is only downloaded when /admin is opened.
+const AdminApp = lazy(() => import('./admin/AdminApp'));
+const IS_ADMIN = typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname);
 
 function NotConfigured() {
   useStyles([appCss]);
@@ -110,6 +116,13 @@ function Shell() {
 
 export default function App() {
   if (!isConfigured) return <NotConfigured />;
+  if (IS_ADMIN) {
+    return (
+      <BrowserRouter>
+        <Suspense fallback={null}><AdminApp /></Suspense>
+      </BrowserRouter>
+    );
+  }
   return (
     <BrowserRouter>
       <AuthProvider>
