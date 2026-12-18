@@ -44,6 +44,13 @@ function CallScreen() {
   useStream(localRef, streams.local);
   const secs = useElapsed(ui.startedAt);
 
+  // the page behind a call must not scroll (or show its own scrollbar) while the call is open
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
   const { peer, phase, kind } = ui;
   const video = kind === 'video';
   const showRemote = video && phase === 'active' && !ui.remoteCamOff;

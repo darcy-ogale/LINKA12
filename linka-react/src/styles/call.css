@@ -3,6 +3,10 @@
 
 .lk-call{position:fixed;inset:0;z-index:10200;display:grid;place-items:center;background:rgba(8,10,16,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:inherit;color:#fff;animation:lk-call-in .18s ease}
 .lk-call *{box-sizing:border-box}
+/* a call fills the screen: dragging on it must not scroll the page behind, and the page's own (blue) scrollbar stays hidden */
+.lk-call{touch-action:none;overscroll-behavior:none}
+html:has(.lk-call){scrollbar-width:none}
+html:has(.lk-call)::-webkit-scrollbar{display:none}
 .lk-call button{font:inherit}
 @keyframes lk-call-in{from{opacity:0}to{opacity:1}}
 
