@@ -4,6 +4,7 @@ import Avatar from './Avatar';
 import UiModal from './UiModal';
 import { ReactionPicker } from './Reactions';
 import { fetchMyConnections } from '../services/connections';
+import { parseCallLine } from '../lib/callLine';
 
 /**
  * Chat message actions, like Facebook / Messenger:
@@ -29,9 +30,11 @@ const PATHS = {
 };
 export const MaIcon = ({ name, size }) => <Glyph d={PATHS[name]} size={size} />;
 
-/** What can be done with this message. `copyable`: it has text. An unsent message can only be deleted for me. */
-export function messageItems({ mine, unsent, copyable }) {
+/** What can be done with this message. `copyable`: it has text. An unsent message can only be deleted for me.
+ *  `call`: a call card ("Voice call, 6 sec"): there is nothing to reply to or unsend, it can only be removed from my side. */
+export function messageItems({ mine, unsent, copyable, call }) {
   const items = [];
+  if (call) return [{ key: 'hide', label: 'Delete for me', icon: 'trash', danger: true }];
   if (!unsent) {
     items.push({ key: 'reply', label: 'Reply', icon: 'reply' });
     items.push({ key: 'forward', label: 'Forward', icon: 'forward' });
@@ -46,7 +49,7 @@ export function messageItems({ mine, unsent, copyable }) {
 export function snippet(m) {
   if (!m) return '';
   if (m.unsent || m.unsent_at) return 'Message unsent';
-  return m.body || (m.image_url ? '📷 Photo' : '');
+  return parseCallLine(m.body)?.preview || m.body || (m.image_url ? '📷 Photo' : '');
 }
 
 function useDismiss(ref, onClose, { scroll = false, ignore = null } = {}) {

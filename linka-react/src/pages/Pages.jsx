@@ -1211,7 +1211,7 @@ export function MessagesPage() {
   const press = useLongPress(openSheet, 450, touchUi);
   const sheetMsg = sheet ? messages.find((m) => m.id === sheet) : null;
   const menuMsg = menu ? messages.find((m) => m.id === menu.id) : null;
-  const itemsFor = (m) => messageItems({ mine: m.sender_id === user.id, unsent: Boolean(m.unsent_at), copyable: Boolean(m.body) });
+  const itemsFor = (m) => messageItems({ mine: m.sender_id === user.id, unsent: Boolean(m.unsent_at), copyable: Boolean(m.body), call: Boolean(parseCallLine(m.body)) });
   const reactTo = async (id, next) => {
     const before = reacts[id];
     setReacts((m) => ({ ...m, [id]: withMine(m[id], next) }));
@@ -1527,8 +1527,18 @@ export function MessagesPage() {
                       return (
                       <div key={m.id}>
                         {call ? (
-                          <CallCard call={call} mine={m.sender_id === user.id} name={firstName} busy={inCall}
-                            onCallBack={() => startCall(other, activeId, call.kind)} />
+                          <div className={`bubble-wrap ma-call${menu?.id === m.id ? ' ma-open' : ''}`} data-id={m.id} {...press}>
+                            <CallCard call={call} mine={m.sender_id === user.id} name={firstName} busy={inCall}
+                              onCallBack={() => startCall(other, activeId, call.kind)} />
+                            {!touchUi && (
+                              <div className="ma-tools">
+                                <button type="button" className={`ma-tool${menu?.id === m.id ? ' open' : ''}`} title="More" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu?.id === m.id}
+                                  onClick={(e) => { e.stopPropagation(); setPicker(null); setMenu(menu?.id === m.id ? null : { id: m.id, el: e.currentTarget }); }}>
+                                  <MaIcon name="more" size={18} />
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         ) : (
                         <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}${!unsent && pos < lastIdx && reacts[m.id]?.total ? ' has-rx' : ''}`} data-id={m.id} {...press}>
                           {unsent ? (
@@ -1644,7 +1654,7 @@ export function MessagesPage() {
 
       {sheetMsg && (
         <MessageSheet mine={sheetMsg.sender_id === user.id} preview={snippet(sheetMsg)} items={itemsFor(sheetMsg)}
-          reactions={canReact && !sheetMsg.unsent_at ? { value: reacts[sheetMsg.id]?.mine || null } : null}
+          reactions={canReact && !sheetMsg.unsent_at && !parseCallLine(sheetMsg.body) ? { value: reacts[sheetMsg.id]?.mine || null } : null}
           onReact={(k) => { const id = sheetMsg.id; setSheet(null); reactTo(id, k === reacts[id]?.mine ? null : k); }}
           onPick={(key) => act(key, sheetMsg)} onClose={closeSheet} />
       )}

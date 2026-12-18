@@ -84,6 +84,11 @@
     height: 18px;
 }
 
+/* a call card ("Voice call, 6 sec") gets the same "..." menu; the card keeps its own spacing */
+.bubble-wrap.ma-call { margin-bottom: 8px; }
+
+.bubble-wrap.ma-call .cc-card { margin-bottom: 0; }
+
 /* no hover on phones: they hold the message instead */
 @media (hover: none), (max-width: 600px) {
 
