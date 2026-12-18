@@ -759,6 +759,51 @@ body.dark .conv-more.open { background: #4e4f50; }
 body.dark .conv-item.menu-open .conversation { background: #3a3b3c; }
 body.dark .conv-item.menu-open .conversation.active { background: #263951; }
 
+/* where the message box was, when one of you has blocked the other */
+.chat-blocked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    padding: 14px 18px 16px;
+
+    border-top: 1px solid #e4e6eb;
+    background: #fff;
+
+    text-align: center;
+}
+
+.chat-blocked p {
+    margin: 0;
+
+    color: #667085;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.chat-unblock {
+    padding: 8px 18px;
+
+    background: #e8f1ff;
+    color: #1264e8;
+
+    border: 0;
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.chat-unblock:hover { background: #d9e8ff; }
+
+body.dark .chat-blocked { background: #242526; border-top-color: #3e4042; }
+body.dark .chat-blocked p { color: #b0b3b8; }
+body.dark .chat-unblock { background: #263951; color: #6aa9ff; }
+body.dark .chat-unblock:hover { background: #2c4666; }
+
 /* the chat's info panel: "Delete chat" above "Block user", icon beside the words */
 .info-panel .danger-option + .danger-option { margin-top: 10px; }
 

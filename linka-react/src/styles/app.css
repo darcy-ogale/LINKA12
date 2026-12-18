@@ -174,9 +174,10 @@ header.lk-top .top-search input,header.lk-top .search-box input{flex:1 1 0;min-w
 @media(max-width:600px){
   header.lk-top{padding:0 15px!important;gap:12px!important}
   header.lk-top .brand{min-width:0!important}
-  body header.lk-top .brand-icon{width:44px!important;max-height:36px!important}
-  body header.lk-top .brand-wordmark{width:90px!important;max-height:28px!important;top:3px}
-  @media(max-width:360px){body header.lk-top .brand-wordmark{width:84px!important}}
+  /* like Facebook: the app's name instead of the icon at the top-left */
+  body header.lk-top .brand-icon{display:none!important}
+  body header.lk-top .brand-wordmark{display:block!important;width:112px!important;max-height:32px!important;top:0}
+  @media(max-width:360px){body header.lk-top .brand-wordmark{width:100px!important}}
   header.lk-top .top-actions{gap:8px}
   header.lk-top .top-actions>a[href="/messages"]{display:none!important}
   body header.lk-top .top-actions .profile-button,body header.lk-top .top-actions .profile-mini{margin-left:0}

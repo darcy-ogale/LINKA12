@@ -96,6 +96,14 @@ Like Facebook / Messenger, every chat message has: **Reply**, **Forward**, **Cop
 - **Setup**: run `supabase/message-actions.sql` once (safe to re-run; run it again after re-running `schema.sql`). It adds `unsent_at`, `reply_to` and `forwarded` columns to `messages`, a `message_hides` table, an `unsend_message` function, and a `chat_clears` table with the `delete_chat` and `my_chat_clears` functions (for Delete chat; one small note per person and chat, so it stays instant however long the chat was, and a `schema.sql` re-run can't bring a deleted chat back), and keeps the "a message needs text or a photo" rule for everything except unsent messages. Existing messages are not touched. Until you run it, chats work as before with Copy and reactions, and Delete for everyone removes the message completely (no "unsent" note); Reply, Forward, Delete for me and Delete chat show a message asking you to run it.
 - **Privacy**: you can only unsend your own messages; a reply can only point at a message of the same conversation; hidden messages and deleted chats are private to the person who hid or deleted them, and only someone in a chat can delete it.
 
+### Blocking
+
+- **Where**: **Block** is in the chat's "..." menu (hold a chat on a phone), in the chat info panel, and on a profile. A confirmation comes first.
+- **The person who blocked**: the chat stays, but the box to write is replaced by "You blocked Jessica. You can't message or call each other." with an **Unblock** button. The call buttons are off. Blocking also removes any connection or pending request between the two of you.
+- **The person who was blocked**: sees "You can't message or call this person." in the same place, the call buttons are off, and their profile shows "You can't connect with or message this person." It appears within about 15 seconds, when the window is focused again, or straight away when a message fails to send. Nobody is told who blocked them anywhere else.
+- **How it is read**: the app asks the database function `block_state` (in `schema.sql`, so it is part of `all.sql`). Until that is run again, the app falls back to showing only the blocks you made yourself.
+- **Enforced in the database**: messages, calls, connection requests, comments, likes and reactions between a blocked pair are refused by the database itself, not only hidden by the app.
+
 ### "Active 20m ago" in chats
 
 - Under the name at the top of a chat (and in the chat info panel): **Active now** while the person has LINKA open, otherwise **Active 20m ago** / **Active 3h ago** / **Active 2d ago**, like Messenger. After a week it says **Last active Dec 8** (the date). It says **Offline** only when no time has been recorded for that person yet, or before this is set up. When you are looking at a chat and the person leaves LINKA, it changes from **Active now** to **Active 1m ago** straight away, even before the database has their time.

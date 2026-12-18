@@ -135,6 +135,32 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function private.is_connected(uuid, uuid), private.is_blocked_either(uuid, uuid) to authenticated;
 
+-- Blocking someone ends any connection or request between you, here in the database, so it can never be left behind.
+create or replace function private.blocks_drop_connection() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.connections
+   where (requester_id = new.blocker_id and addressee_id = new.blocked_id)
+      or (requester_id = new.blocked_id and addressee_id = new.blocker_id);
+  return null;
+end $$;
+drop trigger if exists blocks_drop_connection on public.blocks;
+create trigger blocks_drop_connection after insert on public.blocks
+  for each row execute function private.blocks_drop_connection();
+
+-- Who blocked whom between ME and one other person: 'by_me', 'by_them' or null.
+-- The app uses it to say so in the chat and on the profile (and to switch off Message / Call), for both people.
+-- It only ever answers about the two of you: nobody's list of blocked people can be read through it.
+create or replace function public.block_state(_other uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when exists (select 1 from public.blocks k where k.blocker_id = (select auth.uid()) and k.blocked_id = _other) then 'by_me'
+    when exists (select 1 from public.blocks k where k.blocker_id = _other and k.blocked_id = (select auth.uid())) then 'by_them'
+  end;
+$$;
+revoke all on function public.block_state(uuid) from public, anon;
+grant execute on function public.block_state(uuid) to authenticated;
+
 -- ---------------------------------------------------------------------
 -- COMMUNITIES (the three spaces from the original LINKA sidebar)
 -- ---------------------------------------------------------------------

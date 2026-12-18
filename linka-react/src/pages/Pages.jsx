@@ -58,7 +58,7 @@ import StoryCreator from '../components/StoryCreator';
 import UiModal from '../components/UiModal';
 import { authMessage, changePassword, clearDeactivatedNotice, deactivatedNotice, isValidEmail, passwordRules, passwordScore, sendRecoveryEmail, setNewPassword, signIn, signInWithProvider, signUp, verifyRecoveryCode } from '../services/auth';
 import { fetchCommunities, fetchCommunity, setMembership } from '../services/communities';
-import { acceptRequest, blockUser, fetchMyConnections, listBlocked, mutualCounts, relationWith, removeConnection, sendRequest, suggestedPeople, unblockUser } from '../services/connections';
+import { acceptRequest, blockState, blockUser, fetchMyConnections, listBlocked, mutualCounts, relationWith, removeConnection, sendRequest, suggestedPeople, unblockUser } from '../services/connections';
 import { deleteChat, deleteForEveryone, fetchConversations, fetchMessages, forwardMessage, hideMessage, joinTyping, markRead as markMessagesRead, openConversation, searchMessages, sendMessage, subscribeMessages } from '../services/messages';
 import { fetchNotifications, markAllRead, markRead as markNotificationRead, removeNotification, subscribeNotifications } from '../services/notifications';
 import { lastActiveAt } from '../services/activity';
@@ -590,6 +590,7 @@ export function ProfilePage() {
   const [photoData, setPhotoData] = useState({ items: [], historyOk: true });
   const [viewer, setViewer] = useState(null); // { scope: 'all' | 'avatar' | 'cover' | 'post', start }
   const [rel, setRel] = useState({ state: 'none' });
+  const [blk, setBlk] = useState(null); // 'by_me' | 'by_them' | null: who blocked whom between me and this person
   const [editing, setEditing] = useState(false);
   const [composer, setComposer] = useState(null);
   const [newPost, setNewPost] = useState(null);
@@ -615,12 +616,14 @@ export function ProfilePage() {
       ]);
       setCounts({ connections: c, posts: n });
       setPhotoData(ph);
+      setBlk(null);
       if (p.id === user.id) {
         const mine = await fetchMyConnections(user.id);
         setFriends(mine.accepted.map((r) => r.other));
       } else {
         setFriends([]);
         setRel(await relationWith(user.id, p.id));
+        setBlk(await blockState(user.id, p.id).catch(() => null));
       }
       setState('ready');
     } catch (e) { setError(e); setState('error'); }
@@ -707,6 +710,10 @@ export function ProfilePage() {
     setMenu(false);
     if (!(await confirm({ title: `Block ${profile.full_name}?`, message: 'They will not be able to see your posts or message you, and any connection between you will be removed.', confirmLabel: 'Block', danger: true }))) return;
     try { await blockUser(user.id, profile.id); toast('User blocked'); navigate('/'); } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+  const unblock = async () => {
+    setMenu(false);
+    try { await unblockUser(user.id, profile.id); toast(`${profile.full_name} was unblocked`); load(); } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
   const TAB_LABEL = { friends: 'Connections' }; // the tab key stays `friends`; people here are your connections
@@ -850,10 +857,12 @@ export function ProfilePage() {
                 <button type="button" className="primary-btn" id="editProfileBtn" onClick={() => setEditing(true)}><IconPencil /> Edit profile</button>
               ) : (
                 <>
-                  {rel.state === 'none' && <button type="button" className="primary-btn" onClick={connect}>Connect</button>}
-                  {rel.state === 'pending_out' && <button type="button" className="primary-btn" onClick={cancel}>Request sent · Cancel</button>}
-                  {rel.state === 'pending_in' && <button type="button" className="primary-btn" onClick={accept}>Accept request</button>}
-                  {rel.state === 'connected' && <button type="button" className="primary-btn" onClick={message}>Message</button>}
+                  {blk === 'by_me' && <button type="button" className="primary-btn" onClick={unblock}>Unblock</button>}
+                  {blk === 'by_them' && <span className="profile-blocked-note">You can't connect with or message this person.</span>}
+                  {!blk && rel.state === 'none' && <button type="button" className="primary-btn" onClick={connect}>Connect</button>}
+                  {!blk && rel.state === 'pending_out' && <button type="button" className="primary-btn" onClick={cancel}>Request sent · Cancel</button>}
+                  {!blk && rel.state === 'pending_in' && <button type="button" className="primary-btn" onClick={accept}>Accept request</button>}
+                  {!blk && rel.state === 'connected' && <button type="button" className="primary-btn" onClick={message}>Message</button>}
                 </>
               )}
               <button type="button" className="more-btn" id="moreBtn" aria-label="More options" onClick={() => setMenu(true)}>•••</button>
@@ -945,7 +954,7 @@ export function ProfilePage() {
             ) : (
               <>
                 {rel.state === 'connected' && <button type="button" onClick={() => { setMenu(false); cancel(); }}>Disconnect</button>}
-                <button type="button" className="danger" onClick={block}><IconBlock style={{ width: 16, height: 16, verticalAlign: -3, stroke: 'currentColor', fill: 'none' }} /> Block user</button>
+                <button type="button" className={blk === 'by_me' ? '' : 'danger'} onClick={blk === 'by_me' ? unblock : block}><IconBlock style={{ width: 16, height: 16, verticalAlign: -3, stroke: 'currentColor', fill: 'none' }} /> {blk === 'by_me' ? 'Unblock user' : 'Block user'}</button>
               </>
             )}
             <button type="button" onClick={async () => { setMenu(false); try { await navigator.clipboard.writeText(`${window.location.origin}/u/${profile.username}`); toast('Profile link copied'); } catch { toast('Could not copy the link', 'error'); } }}>🔗 Copy profile link</button>
@@ -978,6 +987,9 @@ const CONFIRM = {
   delete: { title: 'Delete for everyone?', text: (n) => `This removes the message for everyone in this chat. ${n} will see that you unsent it.`, button: 'Delete for everyone' },
   chat: { title: 'Delete chat?', text: (n) => `This deletes your whole chat with ${n} from your side only. ${n} keeps their copy, and you can't get yours back.`, button: 'Delete chat' },
 };
+
+/** A message the database refused on purpose (one of you blocked the other) says so, instead of a vague "not allowed". */
+const sendError = (e) => (/row-level security/i.test(e?.message || '') ? "You can't message this person." : friendlyError(e));
 
 /** What a reply keeps of the message it answers. */
 const quoteOf = (m) => ({ id: m.id, sender_id: m.sender_id, body: m.body, image_url: m.image_url, unsent: Boolean(m.unsent_at) });
@@ -1025,7 +1037,7 @@ function buildItems(messages, meId) {
 
 export function MessagesPage() {
   const { user, profile } = useAuth();
-  const { toast } = useToast();
+  const { toast, confirm: confirmDialog } = useToast();
   const { refresh: refreshCounts } = useCounts();
   const online = useOnline();
   const leftAt = useLeftAt();
@@ -1108,6 +1120,24 @@ export function MessagesPage() {
     if (!me.on || now - me.last > 2500) { typingChan.current?.send(true); me.on = true; me.last = now; }
     me.timer = setTimeout(stopTyping, 3500);
   };
+
+  // Blocked, one way or the other: 'by_me' (I blocked them) or 'by_them' (they blocked me). The chat says so and turns off
+  // writing and calling. The other person's block shows up within seconds (they can't be told live: nobody may read who blocked them).
+  const [blockedState, setBlockedState] = useState(null); // { id: the other person, s: 'by_me' | 'by_them' | null }
+  const lookBlock = useCallback(() => {
+    if (!otherId) return Promise.resolve();
+    return blockState(user.id, otherId).then((s) => setBlockedState({ id: otherId, s })).catch(() => {});
+  }, [otherId, user.id]);
+  useEffect(() => {
+    if (!otherId) return undefined;
+    lookBlock();
+    const every = setInterval(lookBlock, 15000);
+    const back = () => { if (document.visibilityState === 'visible') lookBlock(); };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', lookBlock);
+    return () => { clearInterval(every); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', lookBlock); };
+  }, [otherId, lookBlock]);
+  const blocked = blockedState && blockedState.id === otherId ? blockedState.s : null;
 
   // The newest answer wins. Loads can overlap (a message, then its "seen" mark, then a reaction ...), and a slow older
   // answer must never overwrite a newer one: that is how an old copy of the chat used to come back until you refreshed.
@@ -1316,7 +1346,7 @@ export function MessagesPage() {
       setText('');
       setReplyTo(null);
       loadConvs();
-    } catch (e) { toast(friendlyError(e), 'error'); }
+    } catch (e) { toast(sendError(e), 'error'); lookBlock(); }
     setSending(false);
   };
 
@@ -1386,7 +1416,7 @@ export function MessagesPage() {
       const id = await forwardMessage(user.id, person.id, forwarding);
       loadConvs();
       if (id === activeId) loadMessages(id, false);
-    } catch (e) { toast(friendlyError(e), 'error'); throw e; }
+    } catch (e) { toast(sendError(e), 'error'); throw e; }
   };
 
   const startWith = async (person) => {
@@ -1398,9 +1428,26 @@ export function MessagesPage() {
     } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
-  const block = async () => {
-    if (!active) return;
-    try { await blockUser(user.id, active.other.id); toast(`${active.other.full_name} was blocked`); closeChat(); loadConvs(); } catch (e) { toast(friendlyError(e), 'error'); }
+  /** Block the person of a conversation (from the "..." menu / hold sheet in the list, or the chat's info panel). */
+  const askBlock = async (c) => {
+    setConvMenu(null); setConvSheet(null);
+    if (!c) return;
+    const name = c.other.full_name;
+    if (!(await confirmDialog({ title: `Block ${name}?`, message: 'They will not be able to see your posts or message you, and any connection between you will be removed.', confirmLabel: 'Block', danger: true }))) return;
+    try {
+      await blockUser(user.id, c.other.id);
+      toast(`${name} was blocked`);
+      if (activeRef.current === c.id) setBlockedState({ id: c.other.id, s: 'by_me' }); // the chat stays open and says so
+      loadConvs(); refreshCounts();
+    } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  const unblockPerson = async (c) => {
+    try {
+      await unblockUser(user.id, c.other.id);
+      toast(`${c.other.full_name} was unblocked`);
+      await lookBlock();
+    } catch (e) { toast(friendlyError(e), 'error'); }
   };
 
   const other = active?.other;
@@ -1518,8 +1565,8 @@ export function MessagesPage() {
             </div>
             {other && (
               <div className="chat-actions">
-                <button type="button" className="chat-action" aria-label={`Voice call ${other.full_name}`} title="Start a voice call" disabled={inCall} onClick={() => startCall(other, activeId, 'voice')}><IconPhone /></button>
-                <button type="button" className="chat-action" aria-label={`Video call ${other.full_name}`} title="Start a video call" disabled={inCall} onClick={() => startCall(other, activeId, 'video')}><IconVideo /></button>
+                <button type="button" className="chat-action" aria-label={`Voice call ${other.full_name}`} title="Start a voice call" disabled={inCall || Boolean(blocked)} onClick={() => startCall(other, activeId, 'voice')}><IconPhone /></button>
+                <button type="button" className="chat-action" aria-label={`Video call ${other.full_name}`} title="Start a video call" disabled={inCall || Boolean(blocked)} onClick={() => startCall(other, activeId, 'video')}><IconVideo /></button>
               </div>
             )}
           </div>
@@ -1629,8 +1676,14 @@ export function MessagesPage() {
             )}
           </div>
 
-          {replyTo && <ReplyBar name={replyTo.sender_id === user.id ? 'yourself' : firstName} msg={replyTo} onCancel={() => setReplyTo(null)} />}
+          {replyTo && !blocked && <ReplyBar name={replyTo.sender_id === user.id ? 'yourself' : firstName} msg={replyTo} onCancel={() => setReplyTo(null)} />}
 
+          {blocked ? (
+            <div className="chat-blocked" role="status">
+              <p>{blocked === 'by_me' ? `You blocked ${firstName}. You can't message or call each other.` : "You can't message or call this person."}</p>
+              {blocked === 'by_me' && <button type="button" className="chat-unblock" onClick={() => unblockPerson(active)}>Unblock</button>}
+            </div>
+          ) : (
           <div className="chat-composer">
             <button type="button" className="composer-icon" aria-label="Add photo" disabled={sending} onClick={() => fileRef.current?.click()}><IconCamera /></button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { pickImage(e.target.files[0]); e.target.value = ''; }} />
@@ -1646,6 +1699,7 @@ export function MessagesPage() {
             </div>
             <button type="button" className="send-btn" id="sendBtn" aria-label="Send message" disabled={sending || !text.trim()} onClick={() => send()}><IconSend /></button>
           </div>
+          )}
         </section>
 
         <aside className="info-panel" id="infoPanel">
@@ -1669,7 +1723,9 @@ export function MessagesPage() {
                 </button>
               </div>
               <button type="button" className="danger-option with-icon" onClick={() => askDeleteChat(active)}><MaIcon name="trash" size={16} />Delete chat</button>
-              <button type="button" className="danger-option" onClick={block}><IconBlock /> &nbsp; Block user</button>
+              {blocked === 'by_me'
+                ? <button type="button" className="danger-option with-icon" onClick={() => unblockPerson(active)}><IconBlock />Unblock user</button>
+                : <button type="button" className="danger-option" onClick={() => askBlock(active)}><IconBlock /> &nbsp; Block user</button>}
             </>
           )}
         </aside>
@@ -1698,8 +1754,8 @@ export function MessagesPage() {
           onPick={(key) => act(key, sheetMsg)} onClose={closeSheet} />
       )}
       {menuMsg && <MessageMenu anchor={menu.el} mine={menuMsg.sender_id === user.id} items={itemsFor(menuMsg)} onPick={(key) => act(key, menuMsg)} onClose={closeMenu} />}
-      {menuConv && <MessageMenu anchor={convMenu.el} mine label="Chat options" items={chatItems()} onPick={() => askDeleteChat(menuConv)} onClose={closeConvMenu} />}
-      {sheetConv && <MessageSheet label="Chat options" preview={sheetConv.other.full_name} items={chatItems()} onPick={() => askDeleteChat(sheetConv)} onClose={closeConvSheet} />}
+      {menuConv && <MessageMenu anchor={convMenu.el} mine label="Chat options" items={chatItems()} onPick={(key) => (key === 'blockUser' ? askBlock(menuConv) : askDeleteChat(menuConv))} onClose={closeConvMenu} />}
+      {sheetConv && <MessageSheet label="Chat options" preview={sheetConv.other.full_name} items={chatItems()} onPick={(key) => (key === 'blockUser' ? askBlock(sheetConv) : askDeleteChat(sheetConv))} onClose={closeConvSheet} />}
       {forwarding && <ForwardModal meId={user.id} partners={(convs || []).filter((c) => !c.deleted).map((c) => c.other)} preview={snippet(forwarding)} onSend={forwardTo} onClose={() => setForwarding(null)} />}
 
       {picker && (

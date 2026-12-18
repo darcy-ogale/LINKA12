@@ -71,6 +71,24 @@ export async function listBlocked(meId) {
   return data;
 }
 
+/**
+ * Who blocked whom between me and one other person: 'by_me', 'by_them' or null. Both people use it, so a chat and a profile can
+ * say so (and switch off Message / Call) for the person who was blocked too. It needs the block_state function from
+ * supabase/schema.sql; until that has been run it can only see the blocks I made myself.
+ */
+let blockStateOn = true;
+export async function blockState(meId, otherId) {
+  if (blockStateOn) {
+    const { data, error } = await supabase.rpc('block_state', { _other: otherId });
+    if (!error) return data || null;
+    if (!(error.code === '42883' || error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) throw error;
+    blockStateOn = false;
+  }
+  const { data, error } = await supabase.from('blocks').select('blocked_id').eq('blocker_id', meId).eq('blocked_id', otherId).maybeSingle();
+  if (error) throw error;
+  return data ? 'by_me' : null;
+}
+
 export async function blockUser(meId, otherId) {
   const { error } = await supabase.from('blocks').insert({ blocker_id: meId, blocked_id: otherId });
   if (error && error.code !== '23505') throw error;
