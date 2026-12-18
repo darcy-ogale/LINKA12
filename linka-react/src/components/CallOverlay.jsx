@@ -80,15 +80,15 @@ function CallScreen() {
           </div>
         </div>
 
-        {video && phase === 'active' && (
-          // is the other person's microphone / camera on? (white with a slash = off)
-          <div className="lk-state" role="group" aria-label={`${first}'s microphone and camera`}>
+        {phase === 'active' && (
+          // is the other person's microphone (and, on a video call, camera) on? White with a slash = off
+          <div className="lk-state" role="group" aria-label={video ? `${first}'s microphone and camera` : `${first}'s microphone`}>
             <span className={`lk-st${ui.remoteMuted ? ' off' : ''}`} role="img" title={`${first}'s microphone is ${ui.remoteMuted ? 'off' : 'on'}`} aria-label={`Microphone ${ui.remoteMuted ? 'off' : 'on'}`}>
               {ui.remoteMuted ? <IconMicOff /> : <IconMic />}
             </span>
-            <span className={`lk-st${ui.remoteCamOff ? ' off' : ''}`} role="img" title={`${first}'s camera is ${ui.remoteCamOff ? 'off' : 'on'}`} aria-label={`Camera ${ui.remoteCamOff ? 'off' : 'on'}`}>
+            {video && <span className={`lk-st${ui.remoteCamOff ? ' off' : ''}`} role="img" title={`${first}'s camera is ${ui.remoteCamOff ? 'off' : 'on'}`} aria-label={`Camera ${ui.remoteCamOff ? 'off' : 'on'}`}>
               {ui.remoteCamOff ? <IconVideoOff /> : <IconVideo />}
-            </span>
+            </span>}
           </div>
         )}
 
