@@ -154,7 +154,7 @@ export function Login() {
                 <label htmlFor="email">Email address</label>
                 <div className="input-wrapper">
                   {MailIcon}
-                  <input type="email" id="email" placeholder="Email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input type="email" id="email" placeholder="Enter email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               </div>
 
@@ -163,7 +163,7 @@ export function Login() {
                   <label htmlFor="password">Password</label>
                   <Link to="/forgot-password" className="forgot-password">Forgot password?</Link>
                 </div>
-                <PasswordField id="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordField id="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" />
               </div>
 
               <div className="form-options">
@@ -230,7 +230,7 @@ function SoonModal({ provider, onClose, onSignup }) {
   return (
     <UiModal title={`${name} sign-in is coming soon`} onClose={onClose} className="su-modal soon-modal" headless>
       <div className="soon-hero">
-        <button type="button" className="su-close" aria-label="Close" onClick={onClose}>×</button>
+        <button type="button" className="su-close" onClick={onClose}>Close</button>
         <span className="soon-icon"><ProviderIcon provider={provider} /></span>
       </div>
       <div className="soon-body">
@@ -320,7 +320,7 @@ function SignUpModal({ onClose, onDone }) {
           <h2>Create your LINKA account</h2>
           <p>It only takes a minute.</p>
         </div>
-        <button type="button" className="su-close" aria-label="Close" onClick={onClose}>×</button>
+        <button type="button" className="su-close" onClick={onClose}>Close</button>
       </div>
       <form className="ui-form su-form" onSubmit={submit} noValidate>
         <div className="ui-row-2">

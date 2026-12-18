@@ -708,6 +708,7 @@ body {
 }
 
 @media (max-width: 380px) {
+    .ui-overlay .su-modal .su-top h2 { font-size: 17.5px; }
     .au-page { padding-left: 12px; padding-right: 12px; }
     .login-card { padding-left: 16px; padding-right: 16px; }
 }
@@ -758,23 +759,23 @@ body {
 .ui-overlay .su-modal .su-top > * { position: relative; }
 .ui-overlay .su-modal .su-top h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
 .ui-overlay .su-modal .su-top p { margin: 6px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
+/* the word "Close" in a glass pill (no cross, nothing spins) */
 .ui-overlay .su-modal .su-close {
     flex: none;
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
     color: #fff;
-    font-size: 22px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
     line-height: 1;
     cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
-.ui-overlay .su-modal .su-close:hover { background: rgba(255, 255, 255, 0.3); transform: rotate(90deg); }
+.ui-overlay .su-modal .su-close:hover { background: rgba(255, 255, 255, 0.28); border-color: rgba(255, 255, 255, 0.5); }
 .ui-overlay .su-modal .su-close:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
 
 /* the form */
@@ -822,10 +823,10 @@ body {
 @media (max-width: 640px) {
     .ui-overlay:has(.su-modal) { align-items: center; padding: 14px; }
     .ui-overlay .ui-modal.su-modal { border-radius: 26px; max-height: 94svh; }
-    .ui-overlay .su-modal .su-top { padding: 18px 18px 16px; }
-    .ui-overlay .su-modal .su-top h2 { font-size: 20px; }
+    .ui-overlay .su-modal .su-top { gap: 12px; padding: 18px 18px 16px; }
+    .ui-overlay .su-modal .su-top h2 { font-size: 19px; }
     .ui-overlay .su-modal .su-top p { margin-top: 3px; font-size: 13px; }
-    .ui-overlay .su-modal .su-close { width: 34px; height: 34px; }
+    .ui-overlay .su-modal .su-close { height: 32px; padding: 0 13px; font-size: 13px; }
     .ui-overlay .su-modal .su-form { gap: 11px; padding: 16px 18px 14px; }
     .ui-overlay .su-modal .ui-row-2 { gap: 10px; }
     .ui-overlay .su-modal .ui-field { gap: 5px; }
