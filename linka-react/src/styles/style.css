@@ -50,19 +50,17 @@ body {
         linear-gradient(158deg, #06143f 0%, #0a2c96 55%, #0a55ea 100%);
 }
 
-/* instead of a pattern, one huge faint LINKA mark that bleeds off the corner of the page */
-.au-bgmark {
+/* a faint dot grid, strongest behind the headline */
+.au-page::before {
+    content: "";
     position: absolute;
+    inset: 0;
     z-index: -1;
-    left: 20%;
-    bottom: -42%;
-    height: 140%;
-    width: auto;
     pointer-events: none;
-    user-select: none;
-    -webkit-user-drag: none;
-    filter: brightness(0) invert(1);
-    opacity: 0.055;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.6px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(75% 80% at 28% 45%, #000, transparent);
+    mask-image: radial-gradient(75% 80% at 28% 45%, #000, transparent);
 }
 
 
@@ -642,8 +640,6 @@ body {
     .au-copy h1 { font-size: clamp(16px, 2.4svh, 19px); font-weight: 600; letter-spacing: -0.005em; color: rgba(255, 255, 255, 0.9); }
     .au-copy p, .au-copy .fp-points { display: none; }
 
-    .au-bgmark { left: 50%; translate: -50% 0; top: 18%; bottom: auto; height: 80svh; opacity: 0.05; }
-
     /* the network gets its own band between the name and the card, so the whole design stays in view */
     .au-net {
         --u: 0.5px;
@@ -658,7 +654,14 @@ body {
         height: auto;
         min-height: clamp(76px, 12svh, 120px);
         max-height: 340px;
+        /* soft, a little out of focus, fading out at both sides */
+        opacity: 0.85;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
     }
+    .au-node { filter: blur(0.9px); }
+    .au-node.story { filter: none; } /* the big one in front stays sharp */
+    .au-lines { filter: blur(0.5px); }
     @supports (width: 1cqw) {
         .au-net { --u: min(0.17cqw, 0.4cqh); }
     }
@@ -744,6 +747,16 @@ body {
         radial-gradient(60% 130% at 0% 0%, rgba(8, 169, 255, 0.45), transparent 60%),
         radial-gradient(50% 100% at 100% 100%, rgba(7, 92, 255, 0.7), transparent 65%),
         linear-gradient(158deg, #06143f 0%, #0a2c96 55%, #0a55ea 100%);
+}
+.ui-overlay .su-modal .su-top::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.6px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(80% 120% at 20% 40%, #000, transparent);
+    mask-image: radial-gradient(80% 120% at 20% 40%, #000, transparent);
 }
 .ui-overlay .su-modal .su-top > * { position: relative; }
 .ui-overlay .su-modal .su-top h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; color: #fff; }

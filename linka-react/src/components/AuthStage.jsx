@@ -47,7 +47,7 @@ function Network() {
       <span className="au-ring" style={{ left: `${STORY.x}%`, top: `${STORY.y}%`, '--s': STORY.s + 18 }} />
 
       {NODES.map((n, i) => (
-        <span key={n.id} className={`au-node ${n.hue}`} style={{ left: `${n.x}%`, top: `${n.y}%`, '--s': n.s, '--i': i }}>
+        <span key={n.id} className={`au-node ${n.hue}${n.story ? ' story' : ''}`} style={{ left: `${n.x}%`, top: `${n.y}%`, '--s': n.s, '--i': i }}>
           <img src={n.img} alt="" draggable="false" decoding="async" />
           {n.live && <i className="au-live" />}
         </span>
@@ -87,7 +87,6 @@ export default function AuthStage({ title, text, children }) {
 
   return (
     <section className="au-stage">
-      <img className="au-bgmark" src={markImg} alt="" draggable="false" aria-hidden="true" />
       <div className="au-brand">
         <img className="au-mark" src={markImg} alt="" draggable="false" />
         <img className="au-word" src={wordImg} alt="LINKA" draggable="false" />
