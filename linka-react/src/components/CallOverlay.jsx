@@ -75,7 +75,7 @@ function CallScreen() {
           </div>
           <div className="lk-id-text">
             <h2>{peer.full_name || peer.username}</h2>
-            <p role="status" aria-live="polite">{status}{phase === 'active' && ui.remoteMuted ? ' · Muted' : ''}</p>
+            <p role="status" aria-live="polite">{status}</p>
           </div>
         </div>
 
