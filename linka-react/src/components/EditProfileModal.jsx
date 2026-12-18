@@ -8,7 +8,7 @@ import { removeByUrls } from '../services/storage';
 import { archiveProfilePhoto } from '../services/photos';
 import { friendlyError } from '../lib/format';
 
-/** Edit profile: name, bio, location, occupation, website and profile picture. The username is shown but fixed. */
+/** Edit profile: name, bio, location, occupation, website and profile picture. (The username can't be changed, so it is not here.) */
 export default function EditProfileModal({ onClose, onSaved }) {
   const { user, profile, setProfile } = useAuth();
   const { toast } = useToast();
@@ -82,7 +82,6 @@ export default function EditProfileModal({ onClose, onSaved }) {
           </div>
           <div className="ui-form">
             <div className="ui-field"><label htmlFor="ep-name">Full name</label><input id="ep-name" value={f.full_name} maxLength={80} onChange={set('full_name')} /><Err k="full_name" /></div>
-            <div className="ui-field"><label htmlFor="ep-user">Username</label><input id="ep-user" className="lk-fixed" value={`@${profile.username}`} readOnly aria-describedby="ep-user-note" /><p id="ep-user-note" className="lk-fixed-note">Your username can't be changed.</p></div>
             <div className="ui-field"><label htmlFor="ep-bio">Bio</label><textarea id="ep-bio" value={f.bio} maxLength={300} onChange={set('bio')} /></div>
             <div className="ui-field"><label htmlFor="ep-occ">Occupation</label><input id="ep-occ" value={f.occupation} maxLength={80} placeholder="e.g. Digital creator" onChange={set('occupation')} /></div>
             <div className="ui-field"><label htmlFor="ep-loc">Location</label><input id="ep-loc" value={f.location} maxLength={80} placeholder="Add location" onChange={set('location')} /></div>
