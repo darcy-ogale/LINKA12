@@ -67,11 +67,9 @@ body.dark .lk-empty-ic{background:#263951}
 .sent .bubble .lk-cap{background:var(--gradient);color:#fff;border-bottom-right-radius:5px}
 .received .bubble .lk-cap{background:#fff;border:1px solid #e9edf3;color:#30394a;border-bottom-left-radius:5px}
 body.dark .received .bubble .lk-cap{background:#3a3b3c;border-color:#3a3b3c;color:#e4e6eb}
-/* "Forwarded" and a reply quote above a photo sit on the page, not on a blue bubble, so they use the page's colours */
+/* "Forwarded" above a photo sits on the page, not on a blue bubble, so it uses the page's colours */
 .bubble.has-img .ma-fwd{color:#65676b}
 body.dark .bubble.has-img .ma-fwd{color:#b0b3b8}
-.sent .bubble.has-img .ma-quote{background:#eef2f7;color:#30394a;border-left-color:#1264e8}
-body.dark .sent .bubble.has-img .ma-quote{background:#2d2e30;color:#e4e6eb;border-left-color:#1264e8}
 .msg-error{font-size:12px;color:#b42318;margin-top:2px}
 /* Story text card */
 .story-text-card{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:#fff;font-weight:800;font-size:14px;line-height:1.25;word-break:break-word;overflow:hidden}

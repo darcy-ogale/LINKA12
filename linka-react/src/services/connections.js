@@ -16,6 +16,17 @@ export async function fetchMyConnections(meId) {
   };
 }
 
+/** How many people are waiting for me to confirm their connection request (the number on the Connections menu). */
+export async function pendingRequestCount(meId) {
+  const { count, error } = await supabase
+    .from('connections')
+    .select('id', { count: 'exact', head: true })
+    .eq('addressee_id', meId)
+    .eq('status', 'pending');
+  if (error) throw error;
+  return count || 0;
+}
+
 export async function mutualCounts(ids) {
   if (!ids.length) return {};
   const { data, error } = await supabase.rpc('mutual_counts', { ids });

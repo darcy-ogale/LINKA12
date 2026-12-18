@@ -590,6 +590,7 @@ export function ProfilePage() {
   const [photoData, setPhotoData] = useState({ items: [], historyOk: true });
   const [viewer, setViewer] = useState(null); // { scope: 'all' | 'avatar' | 'cover' | 'post', start }
   const [rel, setRel] = useState({ state: 'none' });
+  const { refresh: refreshCounts } = useCounts();
   const [blk, setBlk] = useState(null); // 'by_me' | 'by_them' | null: who blocked whom between me and this person
   const [editing, setEditing] = useState(false);
   const [composer, setComposer] = useState(null);
@@ -698,10 +699,10 @@ export function ProfilePage() {
     try { await sendRequest(user.id, profile.id); setRel(await relationWith(user.id, profile.id)); toast('Connection request sent'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   const accept = async () => {
-    try { await acceptRequest(rel.id); setRel({ state: 'connected', id: rel.id }); toast(`You and ${profile.full_name} are now connected`); } catch (e) { toast(friendlyError(e), 'error'); }
+    try { await acceptRequest(rel.id); setRel({ state: 'connected', id: rel.id }); refreshCounts(); toast(`You and ${profile.full_name} are now connected`); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   const cancel = async () => {
-    try { await removeConnection(rel.id); setRel({ state: 'none' }); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
+    try { await removeConnection(rel.id); setRel({ state: 'none' }); refreshCounts(); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   const message = async () => {
     try { await openConversation(user.id, profile.id); navigate(`/messages?with=${profile.id}`); } catch (e) { toast(friendlyError(e), 'error'); }
@@ -1625,13 +1626,14 @@ export function MessagesPage() {
                             )}
                           </div>
                         ) : (
+                        <>
+                        {!unsent && m.quote && <Quote quote={m.quote} fromMe={m.sender_id === user.id} meId={user.id} name={firstName} onJump={jumpTo} />}
                         <div className={`bubble-wrap${menu?.id === m.id ? ' ma-open' : ''}${flash === m.id ? ' ma-flash' : ''}${!unsent && pos < lastIdx && reacts[m.id]?.total ? ' has-rx' : ''}`} data-id={m.id} {...press}>
                           {unsent ? (
                             <div className="bubble ma-unsent">{m.sender_id === user.id ? 'You unsent a message' : `${firstName} unsent a message`}</div>
                           ) : (
                             <div className={`bubble${m.image_url ? ' has-img' : ''}`}>
                               {m.forwarded && <div className="ma-fwd"><MaIcon name="forward" size={12} />Forwarded</div>}
-                              {m.quote && <Quote quote={m.quote} who={m.quote.sender_id === user.id ? 'You' : firstName} onJump={jumpTo} />}
                               {m.image_url && <img className="lk-chat-img" src={m.image_url} alt="Shared" loading="lazy" onClick={(e) => { e.stopPropagation(); setLightbox([m.image_url]); }} />}
                               {m.body && (m.image_url ? <div className="lk-cap">{m.body}</div> : m.body)}
                             </div>
@@ -1655,6 +1657,7 @@ export function MessagesPage() {
                           )}
                           {!unsent && <ReactionBadge summary={reacts[m.id]} onClick={(e) => { e.stopPropagation(); setWhoFor(m.id); }} />}
                         </div>
+                        </>
                         )}
                         {pos === seenIdx && pos !== lastIdx && <div className="seen-row" title="Seen">{seenAvatar}</div>}
                       </div>

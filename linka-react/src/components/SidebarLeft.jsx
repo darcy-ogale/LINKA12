@@ -7,7 +7,7 @@ import { IconHome, IconExplore, IconUser, IconChat, IconBell, IconStar, IconSett
 const NAV = [
   { to: '/', label: 'Home', icon: IconHome, end: true },
   { to: '/explore', label: 'Explore', icon: IconExplore },
-  { to: '/connections', label: 'Connections', icon: IconUser },
+  { to: '/connections', label: 'Connections', icon: IconUser, badge: 'connections' },
   { to: '/messages', label: 'Messages', icon: IconChat, badge: 'messages' },
   { to: '/notifications', label: 'Notifications', icon: IconBell, badge: 'notifications' },
   { to: '/saved', label: 'Saved', icon: IconStar },

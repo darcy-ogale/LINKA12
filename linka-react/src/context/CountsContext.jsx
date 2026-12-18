@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from './AuthContext';
 import { unreadNotificationCount, subscribeNotifications } from '../services/notifications';
 import { unreadMessageCount, subscribeMessages } from '../services/messages';
+import { pendingRequestCount } from '../services/connections';
 
-const CountsContext = createContext({ notifications: 0, messages: 0, refresh: () => {} });
+const CountsContext = createContext({ notifications: 0, messages: 0, connections: 0, refresh: () => {} });
 export const useCounts = () => useContext(CountsContext);
 
 /** Unread badges for the sidebar / top bar, kept live with Supabase Realtime. */
@@ -11,6 +12,7 @@ export function CountsProvider({ children }) {
   const { user } = useAuth();
   const [notifications, setN] = useState(0);
   const [messages, setM] = useState(0);
+  const [connections, setC] = useState(0); // connection requests waiting for me to confirm
   const id = user?.id;
   const turnRef = useRef(0);
 
@@ -18,15 +20,16 @@ export function CountsProvider({ children }) {
     if (!id) return;
     const turn = ++turnRef.current; // the newest answer wins: a slow older count must not put an old badge back
     try {
-      const [n, m] = await Promise.all([unreadNotificationCount(id), unreadMessageCount(id)]);
+      const [n, m, c] = await Promise.all([unreadNotificationCount(id), unreadMessageCount(id), pendingRequestCount(id).catch(() => 0)]);
       if (turn !== turnRef.current) return;
       setN(n);
       setM(m);
+      setC(c);
     } catch (e) { console.error('count refresh failed', e); }
   }, [id]);
 
   useEffect(() => {
-    if (!id) { setN(0); setM(0); return undefined; }
+    if (!id) { setN(0); setM(0); setC(0); return undefined; }
     refresh();
     const offN = subscribeNotifications(id, refresh);
     const offM = subscribeMessages(id, refresh);
@@ -45,6 +48,6 @@ export function CountsProvider({ children }) {
     };
   }, [id, refresh]);
 
-  const value = useMemo(() => ({ notifications, messages, refresh }), [notifications, messages, refresh]);
+  const value = useMemo(() => ({ notifications, messages, connections, refresh }), [notifications, messages, connections, refresh]);
   return <CountsContext.Provider value={value}>{children}</CountsContext.Provider>;
 }

@@ -463,7 +463,7 @@ export function CallProvider({ children }) {
       if (auto) { openSignal(s, row.id); watch(s); accept(); return; }
       s.ringStop = startRinger('incoming');
       openSignal(s, row.id); // tells the caller their call reached this phone (their screen goes from "Connecting…" to "Calling…")
-      later(s, () => finish(s, null), (RING_SECONDS + 10) * 1000); // the caller has given up by now
+      s.ringEnd = later(s, () => finish(s, null), (RING_SECONDS + 10) * 1000); // nobody answered and the caller has given up by now (cancelled when this call is answered)
       watch(s);
     }
 
@@ -564,6 +564,7 @@ export function CallProvider({ children }) {
       const s = sess.current;
       if (!s || s.dir !== 'in' || s.accepting || s.closed || !s.peer) return;
       s.accepting = true;
+      if (s.ringEnd) { clearTimeout(s.ringEnd); s.timers.delete(s.ringEnd); s.ringEnd = null; } // answered: the call must not be closed 70 s after it started ringing
       if (s.ringStop) { s.ringStop(); s.ringStop = null; }
       patch(s, { phase: 'connecting', note: 'Connecting…' });
       hum(s, 'connecting');

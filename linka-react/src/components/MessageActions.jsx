@@ -163,17 +163,24 @@ export function ReplyBar({ name, msg, onCancel }) {
 }
 
 /** The message a reply answers, shown at the top of the bubble. Clicking it scrolls to the original. */
-export function Quote({ quote, who, onJump }) {
+export function Quote({ quote, fromMe, meId, name, onJump }) {
   const gone = quote.gone;
+  const ofMine = quote.sender_id === meId;
+  // who answered whom, in Messenger's words
+  const label = fromMe
+    ? (ofMine ? 'You replied to yourself' : `You replied to ${name}`)
+    : (ofMine ? `${name} replied to you` : `${name} replied to themself`);
   const text = gone ? 'Original message is not available' : snippet({ ...quote, unsent_at: quote.unsent });
-  const body = (
-    <>
-      <strong>{gone ? 'Reply' : who}</strong>
-      <span className={gone || quote.unsent ? 'dim' : ''}>{text}</span>
-    </>
+  const cls = `ma-quote${gone || quote.unsent ? ' dim' : ''}`;
+  const inner = <span className="ma-quote-text">{text}</span>;
+  return (
+    <div className="ma-replied">
+      <div className="ma-replied-label"><MaIcon name="reply" size={12} />{label}</div>
+      {gone
+        ? <div className={cls}>{inner}</div>
+        : <button type="button" className={cls} onClick={(e) => { e.stopPropagation(); onJump(quote.id); }}>{inner}</button>}
+    </div>
   );
-  if (gone) return <div className="ma-quote">{body}</div>;
-  return <button type="button" className="ma-quote" onClick={(e) => { e.stopPropagation(); onJump(quote.id); }}>{body}</button>;
 }
 
 /** Pick people to send a message to. `onSend(person)` resolves when it went through. */
