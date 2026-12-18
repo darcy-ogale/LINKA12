@@ -1462,7 +1462,7 @@ export function MessagesPage() {
             {convs === null && <div className="list-empty">Loading…</div>}
             {loadError && <div className="list-empty">Could not load conversations. {friendlyError(loadError)}</div>}
             {convs && list.map((c) => (
-              <div key={c.id} className={`conv-item${convMenu?.id === c.id ? ' menu-open' : ''}`}>
+              <div key={c.id} className={`conv-item${touchUi ? '' : ' has-more'}${convMenu?.id === c.id ? ' menu-open' : ''}`}>
               <div className={`conversation${c.id === activeId ? ' active' : ''}`} role="button" tabIndex={0} data-id={c.id} {...convPress}
                 onClick={() => open(c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(c.id); } }}>
                 <div className="conversation-avatar">

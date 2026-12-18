@@ -699,14 +699,17 @@ body.dark .ma-send.done {
 
 .conv-item { position: relative; }
 
+/* The button has a space of its own at the right end of the row, so it never covers the time or the unread count. */
+.conv-item.has-more .conversation { padding-right: 52px; }
+
 .conv-more {
     position: absolute;
     top: 50%;
     right: 14px;
     transform: translateY(-50%);
 
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     padding: 0;
 
     display: grid;
