@@ -282,8 +282,15 @@ function SignUpModal({ onClose, onDone }) {
   const Err = ({ k }) => (errors[k] ? <p className="lk-field-err" role="alert">{errors[k]}</p> : null);
 
   return (
-    <UiModal title="Create your LINKA account" onClose={onClose}>
-      <form className="ui-form" onSubmit={submit} noValidate>
+    <UiModal title="Create your LINKA account" onClose={onClose} className="su-modal" headless>
+      <div className="su-top">
+        <div>
+          <h2>Create your LINKA account</h2>
+          <p>It only takes a minute.</p>
+        </div>
+        <button type="button" className="su-close" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      <form className="ui-form su-form" onSubmit={submit} noValidate>
         <div className="ui-row-2">
           <div className="ui-field"><label htmlFor="su-first">First name</label><input id="su-first" placeholder="First name" autoComplete="given-name" value={f.firstName} onChange={set('firstName')} /><Err k="firstName" /></div>
           <div className="ui-field"><label htmlFor="su-last">Last name</label><input id="su-last" placeholder="Last name" autoComplete="family-name" value={f.lastName} onChange={set('lastName')} /><Err k="lastName" /></div>
@@ -293,11 +300,14 @@ function SignUpModal({ onClose, onDone }) {
           {!errors.username && avail === 'taken' && <p className="lk-field-err" role="alert">That username is taken.</p>}
           {!errors.username && !avail && <p className="lk-hint">{USERNAME_HELP}</p>}</div>
         <div className="ui-field"><label htmlFor="su-email">Email</label><input id="su-email" type="email" placeholder="you@example.com" autoComplete="email" value={f.email} onChange={set('email')} /><Err k="email" /></div>
+        <div className="ui-row-2 su-pw">
         <div className="ui-field"><label htmlFor="su-pass">Password</label><input id="su-pass" type="password" placeholder="Create a password" autoComplete="new-password" value={f.password} onChange={set('password')} /><Err k="password" /></div>
         <div className="ui-field"><label htmlFor="su-conf">Confirm password</label><input id="su-conf" type="password" placeholder="Re-enter password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} /><Err k="confirm" /></div>
+        </div>
         <div className="ui-field"><label htmlFor="su-dob">Date of birth</label><input id="su-dob" type="date" max={new Date().toISOString().slice(0, 10)} value={f.birthDate} onChange={set('birthDate')} /><Err k="birthDate" /></div>
         {top && <p className="lk-field-err" role="alert">{top}</p>}
         <div className="ui-actions"><button type="submit" className="ui-btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button></div>
+        <p className="su-foot">Already have an account? <button type="button" onClick={onClose}>Log in</button></p>
       </form>
     </UiModal>
   );
