@@ -122,10 +122,37 @@ function CallScreen() {
   );
 }
 
+/** Call waiting: someone else is calling while I am on a call. Decline keeps my call; Answer ends it and picks up the new one. */
+function WaitingBanner({ waiting, onDecline, onAnswer }) {
+  useStyles([callCss]);
+  const { peer } = waiting;
+  const video = waiting.kind === 'video';
+  const name = peer.full_name || peer.username || 'Someone';
+  return createPortal(
+    <div className="lk-wait" role="alertdialog" aria-label={`${name} is calling`}>
+      <div className="lk-wait-av">
+        {peer.avatar_url ? <img src={peer.avatar_url} alt="" draggable="false" /> : <span>{initialOf(peer)}</span>}
+      </div>
+      <div className="lk-wait-text">
+        <strong>{name}</strong>
+        <span>{video ? 'Video call' : 'Voice call'} · answering ends this call</span>
+      </div>
+      <button type="button" className="lk-btn red" onClick={onDecline} aria-label="Decline call"><IconPhoneDown /></button>
+      <button type="button" className="lk-btn green" onClick={onAnswer} aria-label="End this call and answer">{video ? <IconVideo /> : <IconPhone />}</button>
+    </div>,
+    document.body,
+  );
+}
+
 /** The call screen: incoming ring, calling, in-call and "call ended". Renders nothing when there is no call. */
 export default function CallOverlay() {
   const call = useCall();
   const ui = call?.ui;
   if (!ui || !ui.peer) return null;
-  return <CallScreen />;
+  return (
+    <>
+      <CallScreen />
+      {call.waiting && <WaitingBanner waiting={call.waiting} onDecline={call.declineWaiting} onAnswer={call.answerWaiting} />}
+    </>
+  );
 }

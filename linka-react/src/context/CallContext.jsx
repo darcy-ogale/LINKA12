@@ -18,7 +18,6 @@ import { createLink, judgeQuality } from '../lib/callLink';
  */
 
 const RING_SECONDS = 60;    // the caller keeps calling this long (a person who is away can still pick up in time)
-const STILL_MS = 15000;     // after this long the caller's screen says "Still calling…"
 const PLACE_MS = 30000;     // starting a call without internet keeps trying ("Connecting…") this long before giving up
 const GATHER_MS = 2500;     // wait this long at most for network candidates before sending the offer / answer
 const LOST_MS = 40000;      // a dropped connection that does not come back within this time ends the call ("Reconnecting…" until then)
@@ -78,6 +77,12 @@ function waitForIce(pc) {
   });
 }
 
+/** Two people can call each other at the same moment. The call that was made first (by the database clock) is the one that goes on. */
+const madeFirst = (a, b) => {
+  const d = Date.parse(a.created_at) - Date.parse(b.created_at);
+  return d !== 0 ? d < 0 : String(a.id) < String(b.id);
+};
+
 const firstName = (p) => (p?.full_name || p?.username || 'They').split(' ')[0];
 const descOf = (pc) => ({ type: pc.localDescription.type, sdp: pc.localDescription.sdp });
 
@@ -97,6 +102,7 @@ export function CallProvider({ children }) {
   const sess = useRef(null);
   const [ui, setUi] = useState(null);
   const [streams, setStreams] = useState({ local: null, remote: null });
+  const [waiting, setWaiting] = useState(null); // someone else is calling while I am on a call: { id, kind, peer }
 
   const api = useMemo(() => {
     const patch = (s, p) => setUi((u) => (u && u.sid === s.sid ? { ...u, ...p } : u));
@@ -105,6 +111,8 @@ export function CallProvider({ children }) {
       s.timers.add(t);
       return t;
     };
+
+    let wait = null; // call waiting: a second call that came in during this one (see holdOn)
 
     function open(init) {
       const s = { sid: ++counter, closed: false, timers: new Set(), muted: false, camOff: false, ...init };
@@ -126,6 +134,7 @@ export function CallProvider({ children }) {
       clearInterval(s.poll);
       clearInterval(s.retry);
       clearInterval(s.quality);
+      clearInterval(s.announceTimer);
       if (s.chan) { supabase.removeChannel(s.chan); s.chan = null; }
       if (s.ringStop) s.ringStop();
       hush(s);
@@ -133,6 +142,7 @@ export function CallProvider({ children }) {
       stopTracks(s.local);
       if (sess.current === s) sess.current = null;
       setStreams({ local: null, remote: null });
+      if (wait && !wait.closed) setTimeout(promoteWait, 0);
       if (note) {
         setUi((u) => (u && u.sid === s.sid ? { ...u, phase: 'ended', note, startedAt: null } : u));
         setTimeout(() => setUi((u) => (u && u.sid === s.sid ? null : u)), NOTE_MS);
@@ -176,9 +186,36 @@ export function CallProvider({ children }) {
     function openSignal(s, callId) {
       if (s.chan || !callId) return;
       const ch = supabase.channel(`lk-call-${callId}`, { config: { broadcast: { self: false } } });
-      ch.on('broadcast', { event: 'sig' }, ({ payload }) => { if (!s.closed) s.link?.handle(payload).catch(() => {}); });
-      ch.subscribe();
+      ch.on('broadcast', { event: 'sig' }, ({ payload }) => {
+        if (s.closed) return;
+        if (payload?.kind === 'ringing') { rung(s); return; }
+        s.link?.handle(payload).catch(() => {});
+      });
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') announce(s); });
       s.chan = ch;
+    }
+
+    /**
+     * The person being called tells the caller "your call reached my phone". It repeats every 2 s until they answer, because
+     * the caller's side of the channel may not have been open yet. Someone who is not on LINKA never sends it.
+     */
+    function announce(s) {
+      if (s.closed || s.dir !== 'in' || s.accepting || s.announceTimer) return;
+      const say = () => {
+        if (s.closed || s.accepting) { clearInterval(s.announceTimer); return; }
+        signal(s, { kind: 'ringing' });
+      };
+      say();
+      s.announceTimer = setInterval(say, 2000);
+    }
+
+    /** The caller hears that the call reached the other person's phone: "Connecting…" turns into "Calling…" and the ring starts. */
+    function rung(s) {
+      if (s.closed || s.dir !== 'out' || s.reached || s.answered) return;
+      s.reached = true;
+      hush(s);
+      if (!s.ringStop) s.ringStop = startRinger('outgoing');
+      patch(s, { note: '' }); // the screen says "Calling…" again
     }
 
     function signal(s, message) {
@@ -367,15 +404,19 @@ export function CallProvider({ children }) {
         await pc.setLocalDescription(await pc.createOffer());
         await waitForIce(pc);
         if (s.closed) return;
+        // Did they call me a moment ago? Then answer that call instead of starting a second one (we were calling each other).
+        try {
+          const theirs = (await fetchRingingCalls(me)).find((r) => r.caller_id === peer.id);
+          if (theirs && !s.closed) { answerCrossed(s, theirs); return; }
+        } catch { /* place the call anyway */ }
         const row = await untilOnline(s, () => createCall({ conversationId, callerId: me, calleeId: peer.id, kind: s.kind, offer: descOf(pc) }), PLACE_MS);
         s.row = row;
         if (s.closed) { setCallStatus(row.id, 'canceled').catch(() => {}); return; }
-        hush(s);
-        patch(s, { note: '' });
+        // Like Messenger: "Connecting…" (with its own sound) until the call reaches the other person's phone, then "Calling…" and
+        // the ring. Someone who is not on LINKA never answers that, so the caller keeps connecting until the time is up.
+        patch(s, { note: 'Connecting…' });
+        hum(s, 'connecting');
         openSignal(s, row.id);
-        s.ringStop = startRinger('outgoing');
-        // the person may be away from LINKA: keep calling, and say so, instead of giving up early
-        later(s, () => { if (!s.answered) patch(s, { note: 'Still calling…' }); }, STILL_MS);
         later(s, () => {
           if (s.answered) return;
           setCallStatus(row.id, 'missed').catch(() => {});
@@ -384,6 +425,7 @@ export function CallProvider({ children }) {
         watch(s);
         const early = s.early?.[row.id];
         if (early) status(s, early);
+        if (s.crossed && !s.closed) resolveCross(s);
       } catch (e) {
         fail(s, e);
       }
@@ -391,25 +433,131 @@ export function CallProvider({ children }) {
 
     const shown = new Set(); // calls already put on screen (a late look-up must not ring a declined call again)
 
-    async function incoming(row) {
+    /**
+     * Someone is calling me. `known` is their profile when it is already loaded; `auto` answers straight away
+     * (used by "Answer" on the call-waiting banner).
+     */
+    async function incoming(row, known, auto) {
       if (!row || row.status !== 'ringing') return;
       if (Date.now() - Date.parse(row.created_at) > RING_STALE_MS) return;
       const cur = sess.current;
       if (cur) {
-        if (cur.row?.id !== row.id && !shown.has(row.id)) { shown.add(row.id); setCallStatus(row.id, 'busy').catch(() => {}); }
+        if (cur.row?.id === row.id) return;
+        // we are calling each other at the same moment: one call goes on, the other is dropped
+        if (cur.dir === 'out' && !cur.answered && !cur.live && cur.peer?.id === row.caller_id) {
+          cur.crossed = row;
+          if (cur.row) resolveCross(cur);
+          return;
+        }
+        holdOn(row);
         return;
       }
       if (shown.has(row.id)) return;
       shown.add(row.id);
-      const s = open({ dir: 'in', kind: row.kind, peer: null, phase: 'ringing', row });
-      let peer = null;
-      try { peer = await getProfile(row.caller_id); } catch { /* shown as "Someone" */ }
+      const s = open({ dir: 'in', kind: row.kind, peer: known || null, phase: 'ringing', row });
+      let peer = known || null;
+      if (!peer) { try { peer = await getProfile(row.caller_id); } catch { /* shown as "Someone" */ } }
       if (s.closed) return;
       s.peer = peer || { id: row.caller_id, full_name: 'Someone', username: '', avatar_url: null };
       patch(s, { peer: s.peer });
+      if (auto) { openSignal(s, row.id); watch(s); accept(); return; }
       s.ringStop = startRinger('incoming');
+      openSignal(s, row.id); // tells the caller their call reached this phone (their screen goes from "Connecting…" to "Calling…")
       later(s, () => finish(s, null), (RING_SECONDS + 10) * 1000); // the caller has given up by now
       watch(s);
+    }
+
+    /** I was about to call them, but they already called me: answer their call. */
+    function answerCrossed(s, theirs) {
+      const peer = s.peer;
+      finish(s, null);
+      shown.delete(theirs.id);
+      incoming(theirs, peer, true);
+    }
+
+    /**
+     * My call and their call to me are both ringing. The one made first goes on; if that is theirs, I drop mine and answer it
+     * (they do the same on their side, so both of us end up on the same call).
+     */
+    function resolveCross(s) {
+      const mine = s.row;
+      const theirs = s.crossed;
+      if (!mine || !theirs || s.closed || s.answered || s.live) return;
+      if (madeFirst(mine, theirs)) return;
+      s.crossed = null;
+      setCallStatus(mine.id, 'canceled').catch(() => {});
+      answerCrossed(s, theirs);
+    }
+
+    /**
+     * Call waiting: someone calls while I am on a call. A small banner (Decline / Answer) and a soft sound tell me, the caller's
+     * screen says "Calling…" like for any other call, and nothing about my current call changes until I choose.
+     * Answer ends my current call and answers the new one. If my call ends first, the new one rings normally.
+     */
+    async function holdOn(row) {
+      if (shown.has(row.id)) return;
+      shown.add(row.id);
+      if (wait && !wait.closed) { setCallStatus(row.id, 'busy').catch(() => {}); return; } // one waiting call at a time
+      const w = { row, closed: false };
+      wait = w;
+      let peer = null;
+      try { peer = await getProfile(row.caller_id); } catch { /* shown as "Someone" */ }
+      if (w.closed) return;
+      w.peer = peer || { id: row.caller_id, full_name: 'Someone', username: '', avatar_url: null };
+      setWaiting({ id: row.id, kind: row.kind, peer: w.peer });
+      w.stop = startRinger('waiting');
+      // tell the caller their call reached this phone, the same way the ringing screen does
+      const ch = supabase.channel(`lk-call-${row.id}`, { config: { broadcast: { self: false } } });
+      ch.subscribe((st) => {
+        if (st !== 'SUBSCRIBED' || w.closed || w.say) return;
+        const say = () => { if (!w.closed) Promise.resolve(ch.send({ type: 'broadcast', event: 'sig', payload: { kind: 'ringing' } })).catch(() => {}); };
+        say();
+        w.say = setInterval(say, 2000);
+      });
+      w.chan = ch;
+      w.poll = setInterval(async () => { // the caller may have given up
+        try { const r = await fetchCall(row.id); if (r && r.status !== 'ringing') endWait(w); } catch { /* try again next time */ }
+      }, POLL_MS);
+      w.timer = setTimeout(() => endWait(w), (RING_SECONDS + 10) * 1000);
+    }
+
+    /** Take the banner away. `status` (optional) is what to tell the caller: 'declined'. */
+    function endWait(w, status) {
+      if (!w || w.closed) return;
+      w.closed = true;
+      if (w.stop) w.stop();
+      clearInterval(w.say);
+      clearInterval(w.poll);
+      clearTimeout(w.timer);
+      if (w.chan) supabase.removeChannel(w.chan);
+      if (wait === w) { wait = null; setWaiting(null); }
+      if (status) setCallStatus(w.row.id, status).catch(() => {});
+    }
+
+    const declineWaiting = () => endWait(wait, 'declined');
+    const clearWaiting = () => endWait(wait);
+
+    function answerWaiting() {
+      const w = wait;
+      if (!w || w.closed) return;
+      const { row, peer } = w;
+      endWait(w);
+      const cur = sess.current;
+      if (cur && !cur.closed) {
+        if (cur.row) setCallStatus(cur.row.id, cur.dir === 'in' && !cur.accepting ? 'declined' : 'ended').catch(() => {});
+        finish(cur, null);
+      }
+      shown.delete(row.id);
+      incoming(row, peer, true);
+    }
+
+    function promoteWait() {
+      const w = wait;
+      if (!w || w.closed || sess.current) return;
+      const { row, peer } = w;
+      endWait(w);
+      shown.delete(row.id);
+      incoming(row, peer);
     }
 
     async function accept() {
@@ -470,6 +618,7 @@ export function CallProvider({ children }) {
       const me = meRef.current;
       if (!row || !me) return;
       if (type === 'INSERT') { if (row.callee_id === me) incoming(row); return; }
+      if (wait && !wait.closed && wait.row.id === row.id && row.status !== 'ringing') { endWait(wait); return; } // they gave up
       const s = sess.current;
       if (!s) return;
       if (s.row?.id === row.id) { status(s, row); return; }
@@ -479,7 +628,7 @@ export function CallProvider({ children }) {
       }
     }
 
-    return { startCall, accept, hangup, toggleMute, toggleCam, incoming, event, nudge };
+    return { startCall, accept, hangup, toggleMute, toggleCam, incoming, event, nudge, declineWaiting, answerWaiting, clearWaiting };
   }, []);
 
   // listen for calls while signed in
@@ -498,7 +647,7 @@ export function CallProvider({ children }) {
     window.addEventListener('online', online);
     navigator.serviceWorker?.addEventListener('message', fromNotification);
     return () => {
-      off(); api.hangup();
+      off(); api.hangup(); api.clearWaiting();
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('focus', back);
       window.removeEventListener('online', online);
@@ -507,9 +656,10 @@ export function CallProvider({ children }) {
   }, [user?.id, api]);
 
   const value = useMemo(() => ({
-    ui, streams, inCall: Boolean(ui),
+    ui, streams, waiting, inCall: Boolean(ui),
     startCall: api.startCall, accept: api.accept, hangup: api.hangup, toggleMute: api.toggleMute, toggleCam: api.toggleCam,
-  }), [ui, streams, api]);
+    declineWaiting: api.declineWaiting, answerWaiting: api.answerWaiting,
+  }), [ui, streams, waiting, api]);
 
   return <CallContext.Provider value={value}>{children}</CallContext.Provider>;
 }

@@ -931,6 +931,13 @@ declare
   seen boolean := false;
 begin
   if new.status in ('missed', 'canceled', 'busy') then
+    -- two people calling each other at the same moment: one call is dropped on purpose and the other goes on, so no "Missed call"
+    if exists (select 1 from public.calls o
+                where o.caller_id = new.callee_id and o.callee_id = new.caller_id
+                  and abs(extract(epoch from (o.created_at - new.created_at))) < 5
+                  and o.status in ('ringing', 'accepted', 'ended')) then
+      return null;
+    end if;
     line := icon || ' Missed ' || noun;
   elsif new.status = 'declined' then
     line := icon || ' ' || title || ' declined';

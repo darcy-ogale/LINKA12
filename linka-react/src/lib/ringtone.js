@@ -3,6 +3,7 @@
  *   startRinger('incoming') — a double ring every 3 s, like a phone
  *   startRinger('outgoing') — the long "ringing…" tone the caller hears
  *   startRinger('connecting') — two soft rising chirps every 1.8 s while a call is being set up (not a ring on purpose)
+ *   startRinger('waiting') — one soft two-note "bing-bong" every 3.5 s while someone else calls during a call (call waiting)
  *   startRinger('reconnecting') — two soft falling notes every 2.4 s while a call in progress is looking for a new connection
  * Returns stop(). Browsers keep audio locked until the page has had a click or key press;
  * if it is still locked the ringer simply stays silent (the incoming-call card is still shown).
@@ -47,6 +48,9 @@ export function startRinger(kind = 'incoming') {
     } else if (kind === 'connecting') {
       burst(c, t, 0.09, [587], 0.05, 'triangle');
       burst(c, t + 0.13, 0.12, [784], 0.05, 'triangle');
+    } else if (kind === 'waiting') {
+      burst(c, t, 0.2, [523], 0.07);
+      burst(c, t + 0.26, 0.3, [659], 0.07);
     } else if (kind === 'reconnecting') {
       burst(c, t, 0.14, [392], 0.05, 'triangle');
       burst(c, t + 0.2, 0.18, [311], 0.05, 'triangle');
@@ -55,7 +59,7 @@ export function startRinger(kind = 'incoming') {
     }
   };
   pattern();
-  const every = { incoming: 3000, connecting: 1800, reconnecting: 2400 }[kind] || 4000;
+  const every = { incoming: 3000, connecting: 1800, reconnecting: 2400, waiting: 3500 }[kind] || 4000;
   const timer = setInterval(pattern, every);
   return () => { stopped = true; clearInterval(timer); };
 }
