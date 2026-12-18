@@ -41,7 +41,33 @@ async function myHides(meId, convIds) {
   return new Set(data.map((h) => h.message_id));
 }
 
-/** Conversation list: [{ id, other, last, unread, last_message_at }] newest first. */
+/**
+ * "Delete chat" (supabase/message-actions.sql): the chats I deleted for myself and when, as conversation id -> time in ms.
+ * Everything in such a chat up to that moment is gone for me; the other person keeps all of it. If the update has not
+ * been run yet nothing counts as deleted.
+ */
+let clearsOn = true;
+const missingRpc = (e) => Boolean(e) && (e.code === '42883' || e.code === 'PGRST202' || /could not find the function|does not exist/i.test(e.message || ''));
+async function myClears() {
+  if (!clearsOn) return new Map();
+  const { data, error } = await supabase.rpc('my_chat_clears');
+  if (error) {
+    if (missingRpc(error)) { clearsOn = false; return new Map(); }
+    throw error;
+  }
+  return new Map((data || []).map((r) => [r.conversation_id, new Date(r.cleared_at).getTime()]));
+}
+/** Is this message gone for me because I deleted its chat after it was sent? */
+const cleared = (clears, m) => {
+  const at = clears.get(m.conversation_id);
+  return at !== undefined && new Date(m.created_at).getTime() <= at;
+};
+
+/**
+ * Conversation list: [{ id, other, last, unread, deleted }] newest first.
+ * `deleted` is a chat I deleted that has nothing new since: the page keeps it out of the list (it is still here so a chat
+ * you open on purpose, from someone's profile or "New message", can be shown).
+ */
 export async function fetchConversations(meId) {
   const { data: convs, error } = await supabase
     .from('conversations')
@@ -51,14 +77,16 @@ export async function fetchConversations(meId) {
   if (!convs.length) return [];
 
   const ids = convs.map((c) => c.id);
-  const [{ data: msgs, error: e2 }, hidden] = await Promise.all([
+  const [{ data: msgs, error: e2 }, hidden, clears] = await Promise.all([
     withCols((c) => supabase.from('messages').select(c).in('conversation_id', ids).order('created_at', { ascending: false }).limit(600)),
     myHides(meId, ids),
+    myClears(),
   ]);
   if (e2) throw e2;
 
   const last = {}, unread = {};
   for (const m of msgs) {
+    if (cleared(clears, m)) continue; // from before I deleted this chat
     if (!last[m.conversation_id] && !hidden.has(m.id)) last[m.conversation_id] = m; // the preview skips what I deleted for me
     if (!m.read_at && m.sender_id !== meId && !m.unsent_at) unread[m.conversation_id] = (unread[m.conversation_id] || 0) + 1;
   }
@@ -69,6 +97,7 @@ export async function fetchConversations(meId) {
     unread: unread[c.id] || 0,
     sortTs: last[c.id]?.created_at || c.created_at,
     hasMessages: Boolean(last[c.id]),
+    deleted: clears.has(c.id) && !last[c.id],
   })).sort((x, y) => new Date(y.sortTs) - new Date(x.sortTs));
 }
 
@@ -91,17 +120,19 @@ export async function openConversation(meId, otherId) {
  * message it answers ({ id, sender_id, body, image_url, unsent } or { id, gone: true } when that one is out of reach).
  */
 export async function fetchMessages(conversationId, meId) {
-  const [{ data, error }, hidden] = await Promise.all([
+  const [{ data: all, error }, hidden, clears] = await Promise.all([
     withCols((c) => supabase.from('messages').select(c).eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(500)),
     myHides(meId, [conversationId]),
+    myClears(),
   ]);
   if (error) throw error;
+  const data = all.filter((m) => !cleared(clears, m)); // a chat I deleted starts empty again
   const byId = new Map(data.map((m) => [m.id, m]));
   // a message I replied to / was replied to about can be older than the 500 loaded: fetch just those
   const need = [...new Set(data.map((m) => m.reply_to).filter((id) => id && !byId.has(id)))];
   if (need.length) {
-    const { data: older } = await supabase.from('messages').select('id, sender_id, body, image_url, unsent_at').in('id', need.slice(0, 200));
-    for (const m of older || []) byId.set(m.id, m);
+    const { data: older } = await supabase.from('messages').select('id, conversation_id, created_at, sender_id, body, image_url, unsent_at').in('id', need.slice(0, 200));
+    for (const m of older || []) if (!cleared(clears, m)) byId.set(m.id, m); // what I deleted is not quoted back to me
   }
   return data.filter((m) => !hidden.has(m.id)).map((m) => {
     if (!m.reply_to) return m;
@@ -183,6 +214,19 @@ export async function hideMessage(meId, conversationId, id) {
   }
 }
 
+/**
+ * "Delete chat" for me, like Messenger: the chat leaves my list and starts empty again; the other person keeps everything.
+ * Needs supabase/message-actions.sql.
+ */
+export async function deleteChat(conversationId) {
+  const { error } = await supabase.rpc('delete_chat', { _conv: conversationId });
+  if (error) {
+    if (missingRpc(error)) { clearsOn = false; throw new Error(SETUP_HINT); }
+    throw error;
+  }
+  clearsOn = true;
+}
+
 export async function markRead(conversationId, meId) {
   const { error } = await supabase
     .from('messages')
@@ -198,24 +242,30 @@ export async function markRead(conversationId, meId) {
  * Ten unread messages from one person count as 1.
  */
 export async function unreadMessageCount(meId) {
-  const { data, error } = await supabase
-    .from('messages')
-    .select('conversation_id')
-    .neq('sender_id', meId)
-    .is('read_at', null)
-    .is('unsent_at', null)
-    .order('created_at', { ascending: false })
-    .limit(1000);
+  const [{ data, error }, clears] = await Promise.all([
+    supabase
+      .from('messages')
+      .select('conversation_id, created_at')
+      .neq('sender_id', meId)
+      .is('read_at', null)
+      .is('unsent_at', null)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    myClears(),
+  ]);
   if (error) throw error;
-  return new Set((data || []).map((m) => m.conversation_id)).size;
+  return new Set((data || []).filter((m) => !cleared(clears, m)).map((m) => m.conversation_id)).size; // a chat I deleted does not count
 }
 
 export async function searchMessages(meId, q) {
   const term = q.trim().replace(/[%_]/g, ' ');
   if (!term) return new Set();
-  const { data, error } = await supabase.from('messages').select('conversation_id').ilike('body', `%${term}%`).limit(200);
+  const [{ data, error }, clears] = await Promise.all([
+    supabase.from('messages').select('conversation_id, created_at').ilike('body', `%${term}%`).limit(200),
+    myClears(),
+  ]);
   if (error) throw error;
-  return new Set(data.map((m) => m.conversation_id));
+  return new Set(data.filter((m) => !cleared(clears, m)).map((m) => m.conversation_id)); // not what I deleted
 }
 
 /** Live changes to messages I can see. Returns an unsubscribe function. */

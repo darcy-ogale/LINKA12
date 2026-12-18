@@ -43,7 +43,7 @@ import Feed from '../components/Feed';
 import { Lightbox } from '../components/Gallery';
 import HomeSidebarRight from '../components/HomeSidebarRight';
 import { IconAccount, IconBack, IconBell, IconBlock, IconBookmark, IconCamera, IconChat, IconCompose, IconGamepad, IconHelp, IconLock, IconLogout, IconMail, IconMessengerSmile, IconMusic, IconPalette, IconPencil, IconPeople, IconPhone, IconPhoto, IconPin, IconSearch, IconSend, IconSettings, IconShield, IconSmile, IconStar, IconUser, IconVideo } from '../components/Icons';
-import { ForwardModal, MaIcon, messageItems, MessageMenu, MessageSheet, Quote, ReplyBar, snippet } from '../components/MessageActions';
+import { chatItems, ForwardModal, MaIcon, messageItems, MessageMenu, MessageSheet, Quote, ReplyBar, snippet } from '../components/MessageActions';
 import PasswordField, { MailIcon } from '../components/PasswordField';
 import PeopleModal from '../components/PeopleModal';
 import PersonCard from '../components/PersonCard';
@@ -59,7 +59,7 @@ import UiModal from '../components/UiModal';
 import { authMessage, changePassword, clearDeactivatedNotice, deactivatedNotice, isValidEmail, passwordRules, passwordScore, sendRecoveryEmail, setNewPassword, signIn, signInWithProvider, signUp, verifyRecoveryCode } from '../services/auth';
 import { fetchCommunities, fetchCommunity, setMembership } from '../services/communities';
 import { acceptRequest, blockUser, fetchMyConnections, listBlocked, mutualCounts, relationWith, removeConnection, sendRequest, suggestedPeople, unblockUser } from '../services/connections';
-import { deleteForEveryone, fetchConversations, fetchMessages, forwardMessage, hideMessage, joinTyping, markRead as markMessagesRead, openConversation, searchMessages, sendMessage, subscribeMessages } from '../services/messages';
+import { deleteChat, deleteForEveryone, fetchConversations, fetchMessages, forwardMessage, hideMessage, joinTyping, markRead as markMessagesRead, openConversation, searchMessages, sendMessage, subscribeMessages } from '../services/messages';
 import { fetchNotifications, markAllRead, markRead as markNotificationRead, removeNotification, subscribeNotifications } from '../services/notifications';
 import { lastActiveAt } from '../services/activity';
 import { changeProfilePhoto, currentPhotos, deleteProfilePhoto, fetchProfilePhotos, setCurrentPhoto } from '../services/photos';
@@ -976,6 +976,7 @@ const EMOJIS = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😢', '😡', 
 const CONFIRM = {
   hide: { title: 'Delete for you?', text: (n) => `This removes the message from your side of the chat only. ${n} can still see it.`, button: 'Delete for me' },
   delete: { title: 'Delete for everyone?', text: (n) => `This removes the message for everyone in this chat. ${n} will see that you unsent it.`, button: 'Delete for everyone' },
+  chat: { title: 'Delete chat?', text: (n) => `This deletes your whole chat with ${n} from your side only. ${n} keeps their copy, and you can't get yours back.`, button: 'Delete chat' },
 };
 
 /** What a reply keeps of the message it answers. */
@@ -1040,7 +1041,9 @@ export function MessagesPage() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [emoji, setEmoji] = useState(false);
-  const [confirm, setConfirm] = useState(null); // { kind: 'hide' | 'delete', msg }
+  const [confirm, setConfirm] = useState(null); // { kind: 'hide' | 'delete', msg } or { kind: 'chat', conv }
+  const [convMenu, setConvMenu] = useState(null); // { id, el }: the "..." menu of a conversation in the list (a computer)
+  const [convSheet, setConvSheet] = useState(null); // id of the conversation whose sheet is open (a phone: hold a conversation)
   const [sheet, setSheet] = useState(null); // id of the message whose action sheet is open (a phone: hold a message)
   const [menu, setMenu] = useState(null); // { id, el }: the "..." menu of a message (a computer)
   const [replyTo, setReplyTo] = useState(null); // the message my next message answers
@@ -1211,6 +1214,19 @@ export function MessagesPage() {
   const press = useLongPress(openSheet, 450, touchUi);
   const sheetMsg = sheet ? messages.find((m) => m.id === sheet) : null;
   const menuMsg = menu ? messages.find((m) => m.id === menu.id) : null;
+  // the same two ways for a whole conversation in the list: "..." on a computer, hold on a phone
+  const closeConvMenu = useCallback(() => setConvMenu(null), []);
+  const closeConvSheet = useCallback(() => setConvSheet(null), []);
+  const holdConv = (el) => {
+    const id = el?.dataset?.id;
+    if (!convs?.some((c) => c.id === id)) return;
+    navigator.vibrate?.(10);
+    setConvMenu(null); setConvSheet(id);
+  };
+  const convPress = useLongPress(holdConv, 450, touchUi);
+  const sheetConv = convSheet ? convs?.find((c) => c.id === convSheet) : null;
+  const menuConv = convMenu ? convs?.find((c) => c.id === convMenu.id) : null;
+  const askDeleteChat = (c) => { setConvMenu(null); setConvSheet(null); setConfirm({ kind: 'chat', conv: c }); };
   const itemsFor = (m) => messageItems({ mine: m.sender_id === user.id, unsent: Boolean(m.unsent_at), copyable: Boolean(m.body), call: Boolean(parseCallLine(m.body)) });
   const reactTo = async (id, next) => {
     const before = reacts[id];
@@ -1244,9 +1260,10 @@ export function MessagesPage() {
   // On a computer the list and a chat sit side by side, so opening Messages shows your latest conversation straight
   // away instead of an empty pane. A phone starts on the list (a chat would cover it), and a ?with= link opens its own.
   const sideBySide = useMediaQuery('(min-width: 701px)');
-  const waiting = !activeId && !loadError && (convs === null || Boolean(params.get('with')) || (sideBySide && convs.length > 0)); // a chat is about to show: never flash "No conversation selected"
+  const waiting = !activeId && !loadError && (convs === null || Boolean(params.get('with')) || (sideBySide && convs.some((c) => !c.deleted))); // a chat is about to show: never flash "No conversation selected"
   useEffect(() => {
-    if (sideBySide && !activeId && convs?.length && !params.get('with')) open(convs[0].id);
+    const first = convs?.find((c) => !c.deleted);
+    if (sideBySide && !activeId && first && !params.get('with')) open(first.id);
   }, [sideBySide, activeId, convs, params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // search inside message text
@@ -1280,12 +1297,13 @@ export function MessagesPage() {
   }, [theirTyping]);
 
   const list = useMemo(() => (convs || []).filter((c) => {
+    if (c.deleted && c.id !== activeId) return false; // a chat I deleted, with nothing new since
     if (filter === 'unread' && !c.unread) return false;
     if (filter === 'groups') return false;
     const q = query.toLowerCase().trim();
     if (!q) return true;
     return c.other.full_name.toLowerCase().includes(q) || c.other.username.includes(q) || hitIds?.has(c.id);
-  }), [convs, filter, query, hitIds]);
+  }), [convs, filter, query, hitIds, activeId]);
 
   const send = async (file) => {
     const body = text.trim();
@@ -1336,8 +1354,17 @@ export function MessagesPage() {
   };
 
   const runConfirm = async () => {
-    const { kind, msg } = confirm; setConfirm(null);
+    const { kind, msg, conv } = confirm; setConfirm(null);
     try {
+      if (kind === 'chat') {
+        await deleteChat(conv.id);
+        // gone from the list right now (not after the next load), and leave it if it is the one open
+        setConvs((l) => (l || []).map((c) => (c.id === conv.id ? { ...c, deleted: true, last: null, unread: 0, hasMessages: false } : c)));
+        if (activeRef.current === conv.id) closeChat();
+        refreshCounts(); loadConvs();
+        toast('Chat deleted');
+        return;
+      }
       if (kind === 'hide') {
         await hideMessage(user.id, activeId, msg.id);
         setMessages((l) => l.filter((x) => x.id !== msg.id));
@@ -1435,7 +1462,8 @@ export function MessagesPage() {
             {convs === null && <div className="list-empty">Loading…</div>}
             {loadError && <div className="list-empty">Could not load conversations. {friendlyError(loadError)}</div>}
             {convs && list.map((c) => (
-              <div key={c.id} className={`conversation${c.id === activeId ? ' active' : ''}`} role="button" tabIndex={0}
+              <div key={c.id} className={`conv-item${convMenu?.id === c.id ? ' menu-open' : ''}`}>
+              <div className={`conversation${c.id === activeId ? ' active' : ''}`} role="button" tabIndex={0} data-id={c.id} {...convPress}
                 onClick={() => open(c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(c.id); } }}>
                 <div className="conversation-avatar">
                   <Avatar profile={c.other} />
@@ -1452,10 +1480,18 @@ export function MessagesPage() {
                   </div>
                 </div>
               </div>
+              {!touchUi && (
+                <button type="button" className={`conv-more${convMenu?.id === c.id ? ' open' : ''}`} aria-label={`More options for your chat with ${c.other.full_name}`}
+                  aria-haspopup="menu" aria-expanded={convMenu?.id === c.id}
+                  onClick={(e) => { const el = e.currentTarget; setConvSheet(null); setConvMenu((m) => (m?.id === c.id ? null : { id: c.id, el })); }}>
+                  <MaIcon name="more" size={20} />
+                </button>
+              )}
+              </div>
             ))}
             {convs && !list.length && !loadError && (
               <div className="list-empty">
-                {filter === 'groups' ? 'Group chats are not available yet.' : !convs.length ? 'No conversations yet. Tap the new message icon to start one.' : 'No conversations found.'}
+                {filter === 'groups' ? 'Group chats are not available yet.' : !convs.some((c) => !c.deleted) ? 'No conversations yet. Tap the new message icon to start one.' : 'No conversations found.'}
               </div>
             )}
           </div>
@@ -1630,6 +1666,7 @@ export function MessagesPage() {
                   <span className="option-icon"><IconChat /></span>View profile<span>›</span>
                 </button>
               </div>
+              <button type="button" className="danger-option with-icon" onClick={() => askDeleteChat(active)}><MaIcon name="trash" size={16} />Delete chat</button>
               <button type="button" className="danger-option" onClick={block}><IconBlock /> &nbsp; Block user</button>
             </>
           )}
@@ -1642,8 +1679,8 @@ export function MessagesPage() {
         <div className="modal-overlay show" onClick={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}>
           <div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
             <h2 id="deleteTitle">{CONFIRM[confirm.kind].title}</h2>
-            <p>{CONFIRM[confirm.kind].text(firstName)}</p>
-            <div className="confirm-preview">{snippet(confirm.msg)}</div>
+            <p>{CONFIRM[confirm.kind].text(confirm.kind === 'chat' ? confirm.conv.other.full_name.split(' ')[0] : firstName)}</p>
+            <div className="confirm-preview">{confirm.kind === 'chat' ? confirm.conv.other.full_name : snippet(confirm.msg)}</div>
             <div className="confirm-actions">
               <button type="button" className="confirm-cancel" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
               <button type="button" className="confirm-delete" onClick={runConfirm}>{CONFIRM[confirm.kind].button}</button>
@@ -1659,7 +1696,9 @@ export function MessagesPage() {
           onPick={(key) => act(key, sheetMsg)} onClose={closeSheet} />
       )}
       {menuMsg && <MessageMenu anchor={menu.el} mine={menuMsg.sender_id === user.id} items={itemsFor(menuMsg)} onPick={(key) => act(key, menuMsg)} onClose={closeMenu} />}
-      {forwarding && <ForwardModal meId={user.id} partners={(convs || []).map((c) => c.other)} preview={snippet(forwarding)} onSend={forwardTo} onClose={() => setForwarding(null)} />}
+      {menuConv && <MessageMenu anchor={convMenu.el} mine label="Chat options" items={chatItems()} onPick={() => askDeleteChat(menuConv)} onClose={closeConvMenu} />}
+      {sheetConv && <MessageSheet label="Chat options" preview={sheetConv.other.full_name} items={chatItems()} onPick={() => askDeleteChat(sheetConv)} onClose={closeConvSheet} />}
+      {forwarding && <ForwardModal meId={user.id} partners={(convs || []).filter((c) => !c.deleted).map((c) => c.other)} preview={snippet(forwarding)} onSend={forwardTo} onClose={() => setForwarding(null)} />}
 
       {picker && (
         <FloatingPicker anchor={picker.el} align={picker.mine ? 'end' : 'start'} value={reacts[picker.id]?.mine || null} onClose={closePicker}

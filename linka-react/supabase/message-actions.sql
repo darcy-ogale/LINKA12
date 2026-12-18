@@ -10,6 +10,9 @@
 --   * messages.forwarded   shows the little "Forwarded" label
 --   * message_hides        "delete for me": a message you hid only for yourself
 --   * public.unsend_message(msg uuid)   what "Delete for everyone" calls (you can only do it to your own)
+--   * chat_clears          "Delete chat" in the Messages list, like Messenger: the chat disappears from
+--                          YOUR list and starts empty again; the other person keeps everything
+--   * public.delete_chat(conv uuid) / public.my_chat_clears()   what the app calls for that
 --
 -- Nothing here changes or removes existing messages.
 --
@@ -129,3 +132,51 @@ grant insert (user_id, message_id, conversation_id) on public.message_hides to a
 
 -- (adds to the columns schema.sql already allows: conversation_id, sender_id, body, image_url)
 grant insert (reply_to, forwarded) on public.messages to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 6. delete a whole chat (for me), like Messenger's "Delete chat"
+--    Only YOUR side changes: the other person keeps the chat and every message in it. What you
+--    deleted never comes back; if either of you writes again the chat returns to your list
+--    showing only the new messages.
+--    It is one small note per person and chat ("hide everything up to this moment"), not a copy of
+--    every message, so it is instant and it stays tiny however long the chat was.
+--    The table is closed to the app: it can only go through the two functions below, so a later
+--    schema.sql run (which resets table permissions) cannot make a deleted chat reappear.
+-- ---------------------------------------------------------------------
+create table if not exists public.chat_clears (
+  user_id         uuid not null references public.profiles(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  cleared_at      timestamptz not null default now(),
+  primary key (user_id, conversation_id)
+);
+
+alter table public.chat_clears enable row level security;   -- no policies on purpose: nobody reads it directly
+revoke all on public.chat_clears from anon, authenticated;
+
+-- Delete this chat for me. Returns the moment it was cleared. Only a person in the chat can do it.
+create or replace function public.delete_chat(_conv uuid) returns timestamptz
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  at timestamptz := clock_timestamp();
+begin
+  if me is null then raise exception 'Not signed in' using errcode = '28000'; end if;
+
+  insert into public.chat_clears (user_id, conversation_id, cleared_at)
+  select me, c.id, at from public.conversations c
+   where c.id = _conv and me in (c.user_a, c.user_b)
+  on conflict (user_id, conversation_id) do update set cleared_at = excluded.cleared_at;
+  if not found then raise exception 'That chat was not found' using errcode = '42501'; end if;
+  return at;
+end $$;
+
+-- The chats I deleted and when (only my own).
+create or replace function public.my_chat_clears() returns table (conversation_id uuid, cleared_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select k.conversation_id, k.cleared_at from public.chat_clears k where k.user_id = (select auth.uid());
+$$;
+
+revoke all on function public.delete_chat(uuid)  from public, anon;
+revoke all on function public.my_chat_clears()   from public, anon;
+grant execute on function public.delete_chat(uuid)  to authenticated;
+grant execute on function public.my_chat_clears()   to authenticated;

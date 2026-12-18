@@ -45,6 +45,9 @@ export function messageItems({ mine, unsent, copyable, call }) {
   return items;
 }
 
+/** What can be done with a whole conversation in the Messages list (like Messenger): delete it from my side. */
+export const chatItems = () => [{ key: 'deleteChat', label: 'Delete chat', icon: 'trash', danger: true }];
+
 /** What a message says in one line (for previews, quotes and the reply bar). */
 export function snippet(m) {
   if (!m) return '';
@@ -88,7 +91,7 @@ function Items({ items, onPick }) {
 }
 
 /** Phone: the sheet that slides up when a message is held. */
-export function MessageSheet({ preview, mine, items, reactions, onReact, onPick, onClose }) {
+export function MessageSheet({ preview, mine, items, reactions, onReact, onPick, onClose, label = 'Message actions' }) {
   const born = useRef(Date.now());
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -98,7 +101,7 @@ export function MessageSheet({ preview, mine, items, reactions, onReact, onPick,
 
   return createPortal(
     <div className="ma-backdrop" onClick={(e) => { if (e.target === e.currentTarget && Date.now() - born.current > 350) onClose(); }}>
-      <div className="ma-sheet" role="dialog" aria-modal="true" aria-label="Message actions">
+      <div className="ma-sheet" role="dialog" aria-modal="true" aria-label={label}>
         <span className="ma-grab" aria-hidden="true" />
         {reactions && (
           <div className="ma-react-row"><ReactionPicker value={reactions.value} onPick={onReact} /></div>
@@ -111,8 +114,9 @@ export function MessageSheet({ preview, mine, items, reactions, onReact, onPick,
   );
 }
 
-/** Computer: the "..." menu, floating next to the button that opened it. */
-export function MessageMenu({ anchor, mine, items, onPick, onClose }) {
+/** Computer: the "..." menu, floating next to the button that opened it. `mine` lines its right edge up with the button's
+ *  (a button at the right edge of a list); `label` names the menu for screen readers. */
+export function MessageMenu({ anchor, mine, items, onPick, onClose, label = 'Message actions' }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
   useDismiss(ref, onClose, { scroll: true, ignore: anchor }); // the button that opened it toggles it itself
@@ -133,7 +137,7 @@ export function MessageMenu({ anchor, mine, items, onPick, onClose }) {
   useEffect(() => { if (pos) ref.current?.querySelector('button.ma-item')?.focus({ preventScroll: true }); }, [pos]); // keyboard users land on the first action
 
   return createPortal(
-    <div ref={ref} className="ma-menu" role="menu" aria-label="Message actions" onKeyDown={arrowKeys}
+    <div ref={ref} className="ma-menu" role="menu" aria-label={label} onKeyDown={arrowKeys}
       style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }}>
       <Items items={items} onPick={onPick} />
     </div>,

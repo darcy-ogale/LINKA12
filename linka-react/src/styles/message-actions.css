@@ -693,6 +693,78 @@ body.dark .ma-send.done {
 
 
 /* =========================================================
+   MESSAGES LIST: "..." on a conversation  ->  Delete chat
+   A computer shows the round button when you hover the row (or tab to it), like Messenger; a phone holds the row instead.
+========================================================= */
+
+.conv-item { position: relative; }
+
+.conv-more {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    display: grid;
+    place-items: center;
+
+    background: #fff;
+    color: #4a5568;
+
+    border: 1px solid #e4e6eb;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .16);
+
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity .12s ease, background .12s ease;
+}
+
+.conv-item:hover .conv-more,
+.conv-item:focus-within .conv-more,
+.conv-more.open { opacity: 1; }
+
+.conv-more:hover,
+.conv-more.open { background: #f0f2f5; }
+
+.conv-more:focus-visible {
+    outline: 2px solid #1264e8;
+    outline-offset: 2px;
+}
+
+/* while the menu is open the row keeps its hover look */
+.conv-item.menu-open .conversation { background: #f6f8fb; }
+.conv-item.menu-open .conversation.active { background: #edf4ff; }
+
+body.dark .conv-more {
+    background: #3a3b3c;
+    color: #e4e6eb;
+    border-color: #4e4f50;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+
+body.dark .conv-more:hover,
+body.dark .conv-more.open { background: #4e4f50; }
+
+body.dark .conv-item.menu-open .conversation { background: #3a3b3c; }
+body.dark .conv-item.menu-open .conversation.active { background: #263951; }
+
+/* the chat's info panel: "Delete chat" above "Block user", icon beside the words */
+.info-panel .danger-option + .danger-option { margin-top: 10px; }
+
+.danger-option.with-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+
+/* =========================================================
    PHONES
 ========================================================= */
 
