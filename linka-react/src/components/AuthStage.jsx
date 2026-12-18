@@ -2,22 +2,31 @@ import { useEffect } from 'react';
 import heartImg from '../assets/reactions/heart.png';
 import markImg from '../assets/homelogo.png';
 import wordImg from '../assets/homename.png';
+import guy1 from '../assets/people/guy-1.jpg';
+import guy2 from '../assets/people/guy-2.jpg';
+import guy3 from '../assets/people/guy-3.jpg';
+import guy4 from '../assets/people/guy-4.jpg';
+import girl1 from '../assets/people/girl-1.jpg';
+import girl2 from '../assets/people/girl-2.jpg';
+import girl3 from '../assets/people/girl-3.jpg';
+import girl4 from '../assets/people/girl-4.jpg';
 import { IconMic, IconPhoneDown, IconVideo } from './Icons';
 
 /**
  * The left side of the log in / forgot password pages: the LINKA name, a headline and a small "network" of people
  * linked together (the idea behind the name). The network is only decoration, so it is hidden from screen readers.
  * Positions are in percent of the network box; sizes scale with the box (see auth styles in style.css).
+ * Each circle holds a small profile photo (src/assets/people, 240px squares); the coloured gradient only shows while it loads.
  */
 const NODES = [
-  { id: 'a', x: 30, y: 54, s: 80, t: 'A', hue: 'coral', story: true },
-  { id: 'm', x: 63, y: 31, s: 60, t: 'M', hue: 'mint', live: true },
-  { id: 'j', x: 85, y: 63, s: 68, t: 'J', hue: 'gold' },
-  { id: 's', x: 53, y: 85, s: 50, t: 'S', hue: 'violet' },
-  { id: 'r', x: 10, y: 20, s: 44, t: 'R', hue: 'sky' },
-  { id: 'k', x: 92, y: 15, s: 40, t: 'K', hue: 'coral', live: true },
-  { id: 't', x: 9, y: 84, s: 38, t: 'T', hue: 'mint' },
-  { id: 'l', x: 71, y: 53, s: 30, t: 'L', hue: 'violet' },
+  { id: 'a', x: 30, y: 54, s: 80, img: girl2, hue: 'coral', story: true },
+  { id: 'm', x: 63, y: 31, s: 60, img: guy1, hue: 'mint', live: true },
+  { id: 'j', x: 85, y: 63, s: 68, img: guy2, hue: 'gold' },
+  { id: 's', x: 53, y: 85, s: 50, img: girl4, hue: 'violet' },
+  { id: 'r', x: 10, y: 20, s: 44, img: guy3, hue: 'sky' },
+  { id: 'k', x: 92, y: 15, s: 40, img: girl1, hue: 'coral', live: true },
+  { id: 't', x: 9, y: 84, s: 38, img: girl3, hue: 'mint' },
+  { id: 'l', x: 71, y: 53, s: 30, img: guy4, hue: 'violet' },
 ];
 // the first link is the busy one: a little message travels along it
 const LINKS = [['a', 'm'], ['a', 's'], ['a', 'r'], ['a', 't'], ['m', 'j'], ['m', 'k'], ['m', 'l'], ['j', 's'], ['j', 'l'], ['s', 'l']];
@@ -39,7 +48,7 @@ function Network() {
 
       {NODES.map((n, i) => (
         <span key={n.id} className={`au-node ${n.hue}`} style={{ left: `${n.x}%`, top: `${n.y}%`, '--s': n.s, '--i': i }}>
-          <b>{n.t}</b>
+          <img src={n.img} alt="" draggable="false" decoding="async" />
           {n.live && <i className="au-live" />}
         </span>
       ))}
