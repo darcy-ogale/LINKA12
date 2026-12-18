@@ -41,6 +41,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
   const writing = useRef(0);
   const burst = useRef(null); // { id, base, baseOrder, taps }: what the reactions were before the current run of taps (what Undo goes back to)
   const undoTimer = useRef(0);
+  const confirming = useRef(false); // the delete box is open: the story stays put
   const seq = useRef(0);
   const barRef = useRef(null);
   const videoRef = useRef(null);
@@ -139,6 +140,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
 
   useEffect(() => {
     const onKey = (e) => {
+      if (confirming.current) return; // the delete box handles Escape itself
       const typing = document.activeElement?.tagName === 'INPUT';
       if (e.key === 'Escape') finish();
       else if (typing) return;
@@ -223,11 +225,15 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
   };
 
   const remove = async () => {
+    if (confirming.current) return;
+    confirming.current = true;
     state.current.paused = true;
-    const ok = await confirm({ title: 'Delete this story?', message: 'It will be removed for everyone.', confirmLabel: 'Delete', danger: true });
-    state.current.paused = false;
-    if (!ok) return;
-    try { await deleteStory(story); toast('Story deleted'); onChanged?.(); finish(); } catch (err) { toast(friendlyError(err), 'error'); }
+    try {
+      const ok = await confirm({ title: 'Delete this story?', message: 'It will be removed for everyone.', confirmLabel: 'Delete', danger: true });
+      if (!ok) return;
+      await deleteStory(story); toast('Story deleted'); onChanged?.(); finish();
+    } catch (err) { toast(friendlyError(err), 'error'); }
+    finally { confirming.current = false; state.current.paused = false; }
   };
 
   const openSheet = async () => {
@@ -235,7 +241,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
     try { setSheet({ loading: false, items: await fetchStoryViewers(story.id) }); } catch (err) { toast(friendlyError(err), 'error'); setSheet(null); }
   };
 
-  const hold = (v) => () => { if (!sheet) state.current.paused = v; };
+  const hold = (v) => () => { if (!sheet && !confirming.current) state.current.paused = v; };
 
   return createPortal(
     <div id="lk-sv" className="open" onClick={(e) => { if (e.target.id === 'lk-sv') finish(); }}>

@@ -121,6 +121,12 @@ A story takes the same seven reactions, and like Facebook you can tap them again
 - **Setup**: run `supabase/story-reactions.sql` once (safe to re-run; run it again if you ran an earlier version, to get the 5-in-total rule). It adds the per-reaction count and a `tapped_at` time (which kind was sent last), allows several reactions per person per story, enforces 5 in total in the database, trims anyone who went past 5 before to their newest 5, installs the one-notification trigger and tidies old duplicate "reacted to your story" notifications (keeps the newest per person and story). Until you run it, a story keeps taking one reaction per person, as before.
 
 
+## Log in page
+Log in, forgot password and reset password share one look: a deep blue page with the LINKA name, the headline and a small network of linked people on the left (a story ring, an online dot, a chat bubble with a reaction, the green and red call buttons, a message travelling along one link), and a white card on the right. The network is decoration only: it is hidden from screen readers and stands still for people who turn on "reduce motion". On a phone the blue becomes a header and the form a white sheet at the bottom that fits the whole screen, and the browser's top bar takes the header's colour while these pages are open. The look is in `src/styles/style.css` and `src/components/AuthStage.jsx`; the form itself is unchanged.
+
+## Deleting a story
+The trash button in your own story opens a "Delete this story?" box right on top of the story (dialog boxes now sit above the story viewer, the photo viewer and the story editor, and below calls). While it is open the story stays paused and ignores the arrow keys, so it can't move on or close behind the box. Cancel keeps the story; Delete removes it, closes the viewer and takes it out of the Stories row straight away.
+
 ## My Day: someone viewed your story
 When somebody has viewed your My Day since you last opened it, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day (where you see who viewed and reacted) clears it, and it lights up again only when somebody views your My Day after that. Views are not pushed live, so the app looks again every minute and whenever you come back to the app.
 

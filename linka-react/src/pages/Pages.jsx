@@ -79,7 +79,7 @@ import alphaImg from '../assets/badge/badge.png';
 import founderImg from '../assets/badge/Fbadge.png';
 import coFounderImg from '../assets/badge/Cbadge.png';
 import verifiedImg from '../assets/badge/Verified.png';
-import logo from '../assets/logo.png';
+import AuthStage from '../components/AuthStage';
 import appCss from '../styles/app.css?inline';
 import forgotCss from '../styles/forgot.css?inline';
 import actionsCss from '../styles/message-actions.css?inline';
@@ -90,14 +90,6 @@ import uiCss from '../styles/ui.css?inline';
 /* ==========================================================================
    Login (/login)
    ========================================================================== */
-
-function Backdrop() {
-  return (
-    <div className="background">
-      <div className="glow glow-one" /><div className="glow glow-two" /><div className="glow glow-three" />
-    </div>
-  );
-}
 
 export function Login() {
   useStyles([styleCss, uiCss, appCss]);
@@ -136,17 +128,10 @@ export function Login() {
 
   return (
     <>
-      <Backdrop />
-      <main className="login-page">
-        <section className="brand-section">
-          <div className="brand-logo"><img className="brand-logo-image" src={logo} alt="LINKA" /></div>
-          <div className="brand-text">
-            <h1>Stay Close. Stay Connected.</h1>
-            <p>Connect with the people who matter, share your moments, and build meaningful connections.</p>
-          </div>
-        </section>
+      <main className="au-page">
+        <AuthStage title="Stay Close. Stay Connected." text="Connect with the people who matter, share your moments, and build meaningful connections." />
 
-        <section className="login-section">
+        <section className="au-panel">
           <div className="login-card">
             <div className="login-header">
               <h2>Welcome back</h2>
@@ -411,22 +396,16 @@ export function ForgotPassword({ fromLink = false }) {
 
   return (
     <>
-      <div className="background"><div className="glow glow-one" /><div className="glow glow-two" /><div className="glow glow-three" /></div>
-      <main className="login-page">
-        <section className="brand-section">
-          <div className="brand-logo"><img className="brand-logo-image" src={logo} alt="LINKA" /></div>
-          <div className="brand-text">
-            <h1>Account recovery</h1>
-            <p>Regain access to your account in three quick, secure steps. We will never ask for your current password.</p>
-            <ul className="fp-points">
-              <li><span>✓</span> Verification sent to your email</li>
-              <li><span>✓</span> Links and codes expire for your safety</li>
-              <li><span>✓</span> Strong password required</li>
-            </ul>
-          </div>
-        </section>
+      <main className="au-page">
+        <AuthStage title="Account recovery" text="Regain access to your account in three quick, secure steps. We will never ask for your current password.">
+          <ul className="fp-points">
+            <li><span>✓</span> Verification sent to your email</li>
+            <li><span>✓</span> Links and codes expire for your safety</li>
+            <li><span>✓</span> Strong password required</li>
+          </ul>
+        </AuthStage>
 
-        <section className="login-section">
+        <section className="au-panel">
           <div className="login-card fp-card">
             <ol className="fp-steps" aria-label="Progress">
               <li className={stepCls(0)} data-s="1"><i>1</i><span>Find account</span></li>
