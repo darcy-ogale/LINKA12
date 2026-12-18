@@ -132,7 +132,7 @@ export function CallProvider({ children }) {
 
     function fail(s, e) {
       if (callsMissing(e)) toastRef.current('Calls are not set up yet. Run supabase/calls.sql in your Supabase SQL editor.', 'error');
-      else if (callsNoAccess(e)) toastRef.current('Calls lost their permissions (schema.sql was run again). Run supabase/all.sql in the Supabase SQL Editor, then reload.', 'error');
+      else if (callsNoAccess(e)) toastRef.current("Calls can't start: their permissions are missing in your database. Run supabase/all.sql (the whole file) in the Supabase SQL Editor, then reload.", 'error');
       else if (callsRefused(e)) toastRef.current("You can't call this person.", 'error');
       else toastRef.current(e?.callMsg || friendlyError(e), 'error');
       finish(s, null);

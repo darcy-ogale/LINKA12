@@ -755,3 +755,7 @@ end $$;
 -- VOICE / VIDEO CALLS: run supabase/calls.sql after this file (and again after
 -- any re-run of this file, because the grants and policies above are reset).
 -- ---------------------------------------------------------------------
+
+-- What the SQL editor shows under Results when only this file was run.
+select 'Done. This file resets the permissions of everything added after it (calls, reactions, delete for me, profile pictures ...). '
+    || 'If you use any of them, run supabase/all.sql instead: it contains this file and gives them back.' as result;

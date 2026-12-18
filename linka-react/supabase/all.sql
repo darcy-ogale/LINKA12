@@ -785,6 +785,10 @@ end $$;
 -- any re-run of this file, because the grants and policies above are reset).
 -- ---------------------------------------------------------------------
 
+-- What the SQL editor shows under Results when only this file was run.
+select 'Done. This file resets the permissions of everything added after it (calls, reactions, delete for me, profile pictures ...). '
+    || 'If you use any of them, run supabase/all.sql instead: it contains this file and gives them back.' as result;
+
 
 -- =====================================================================
 -- >>> calls.sql
@@ -2844,6 +2848,16 @@ grant execute on function private.me_deactivated(), private.deactivated_ids() to
 revoke all on private.admins, private.deactivated, private.violations, private.activity_log, private.admin_log
   from public, anon, authenticated;
 
+-- "Is this add-on installed but without its permissions?" (used by the line below; never called from the app)
+create or replace function private.addon_lost(_tbl text) returns boolean
+language sql stable set search_path = '' as $$
+  select to_regclass(_tbl) is not null
+     and (not has_table_privilege('authenticated', to_regclass(_tbl), 'select')
+          or not exists (select 1 from pg_policies p
+                          where p.schemaname = 'public' and p.tablename = split_part(_tbl, '.', 2)));
+$$;
+revoke execute on function private.addon_lost(text) from public, anon, authenticated;
+
 -- ---------------------------------------------------------------------
 -- 9. DONE  (this is the line the SQL editor shows under Results)
 -- ---------------------------------------------------------------------
@@ -2873,4 +2887,17 @@ select concat_ws(E'\n',
       or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'last_active'
                                                  and policyname = 'last_active_select') then
       'Warning: "Active 20m ago" in chats can''t be read right now, so chats say "Offline" (re-running schema.sql removes its permissions). Run supabase/active-status.sql again.'
-  end) as result;
+  end,
+  -- the same for the other add-on features: running schema.sql on its own takes away their permissions and their policies,
+  -- and then calls, reactions, "delete for me" and profile pictures fail with "You are not allowed to do that" until
+  -- the file that belongs to each one is run again. all.sql does all of them in one go.
+  (select 'Warning: ' || string_agg(f.label, ', ' order by f.label) || ' lost their permissions (running schema.sql on its own removes them). '
+          || 'Run supabase/all.sql (the whole file) in the SQL Editor to give them back.'
+     from (values
+       ('voice and video calls',       private.addon_lost('public.calls')),
+       ('reactions on comments',       private.addon_lost('public.comment_reactions')),
+       ('reactions in chats',          private.addon_lost('public.message_reactions')),
+       ('delete for me in chats',      private.addon_lost('public.message_hides')),
+       ('profile picture history',     private.addon_lost('public.profile_photos'))
+     ) f(label, lost)
+    where f.lost)) as result;
