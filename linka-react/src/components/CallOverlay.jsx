@@ -82,7 +82,7 @@ function CallScreen() {
         </div>
 
         {phase === 'active' && (
-          // is the other person's microphone (and, on a video call, camera) on? White with a slash = off
+          // is the other person's microphone (and, on a video call, camera) on? green = on, red with a slash = off
           <div className="lk-state" role="group" aria-label={video ? `${first}'s microphone and camera` : `${first}'s microphone`}>
             <span className={`lk-st${ui.remoteMuted ? ' off' : ''}`} role="img" title={`${first}'s microphone is ${ui.remoteMuted ? 'off' : 'on'}`} aria-label={`Microphone ${ui.remoteMuted ? 'off' : 'on'}`}>
               {ui.remoteMuted ? <IconMicOff /> : <IconMic />}

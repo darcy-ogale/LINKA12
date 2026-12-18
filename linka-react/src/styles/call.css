@@ -34,7 +34,7 @@
 @keyframes lk-pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
 
 /* once the other person's video is showing there is no picture or name on top, on any screen: just their mic/camera icons in the
-   corner (.lk-state) and the call time in a dark pill right under them, so it stays readable over a bright picture */
+   corner (.lk-state), and a notice (Reconnecting…, Weak connection) in a dark pill right under them, readable over a bright picture */
 .has-remote .lk-id{position:absolute;top:0;left:0;right:0;flex:none;flex-direction:row;justify-content:flex-start;padding:max(66px,calc(env(safe-area-inset-top) + 48px)) 20px 20px;text-align:left}
 .has-remote .lk-av{display:none}
 .has-remote .lk-id-text h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* still read aloud */
@@ -61,11 +61,11 @@
 
 .ph-ended .lk-av{opacity:.7}
 .ph-ended .lk-id-text p{color:#fff;font-weight:600}
-/* the other person's microphone and camera, upper left under their name: white with a slash means off */
+/* the other person's microphone and camera, upper left: green when on, red with a slash when off */
 .lk-state{position:absolute;z-index:3;top:18px;left:20px;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.lk-st{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16)}
+.lk-st{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#16a34a}
 .lk-st svg{width:16px;height:16px}
-.lk-st.off{background:#fff;color:#1c1e21}
+.lk-st.off{background:#f02849;color:#fff}
 .has-remote .lk-state{top:max(18px,env(safe-area-inset-top))} /* the time pill sits right under the icons */
 
 /* phones: the call fills the whole screen */
