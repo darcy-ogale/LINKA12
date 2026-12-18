@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { watchForNewVersion } from './lib/appUpdate';
+import { saveSwConfig } from './lib/swConfig';
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
 
@@ -14,4 +15,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 // Coming back to the app (or opening it) on an old copy: reload once onto the newest published version.
-if (import.meta.env.PROD) watchForNewVersion();
+if (import.meta.env.PROD) { watchForNewVersion(); saveSwConfig(); }

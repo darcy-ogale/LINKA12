@@ -5,6 +5,7 @@
 const VERSION = 'linka-v3'; // bumping this empties every older cache the next time the app opens
 const SHELL = `${VERSION}-shell`;     // the page itself (index.html)
 const FILES = `${VERSION}-files`;     // scripts, styles, icons
+const CONFIG = 'linka-config';        // where the page leaves the (public) Supabase address, so a push can tell a caller "it reached this phone"
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>LINKA</title>
@@ -21,7 +22,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL, FILES]);
+    const keep = new Set([SHELL, FILES, CONFIG]);
     for (const name of await caches.keys()) if (!keep.has(name)) await caches.delete(name);
     await self.clients.claim();
   })());
@@ -123,10 +124,30 @@ async function showPush(d) {
   });
 }
 
+/**
+ * A call reached this phone while LINKA was closed or asleep: tell the caller, so their screen goes from "Connecting…" to
+ * "Calling…" and rings. The app does the same itself when it is open; this is the same message (`ringing` on the call's
+ * channel), sent as one web request because a service worker has no live connection. It repeats a few times in case the
+ * caller's side of the channel was not open yet. The page leaves the address and the public key in the CONFIG cache.
+ */
+async function tellCaller(d) {
+  if (d.kind !== 'call' || !d.callId) return;
+  if (d.expires && Date.now() > d.expires) return; // the caller gave up already
+  let cfg = null;
+  try { const hit = await caches.match('/__lk-config', { cacheName: CONFIG }); cfg = hit ? await hit.json() : null; } catch { cfg = null; }
+  if (!cfg || !cfg.url || !cfg.key) return;
+  const body = JSON.stringify({ messages: [{ topic: `lk-call-${d.callId}`, event: 'sig', payload: { kind: 'ringing' }, private: false }] });
+  for (const wait of [0, 1500, 2500]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try { await fetch(`${cfg.url}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body }); } catch { /* offline: the caller keeps waiting */ }
+  }
+}
+
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(showPush(d));
+  // the app on screen answers for itself; otherwise the notification is shown and the caller is told at the same time
+  event.waitUntil(Promise.all([showPush(d), appIsOnScreen().then((on) => (on ? null : tellCaller(d)))]));
 });
 
 self.addEventListener('notificationclick', (event) => {

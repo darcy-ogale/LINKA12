@@ -1454,7 +1454,7 @@ export function MessagesPage() {
   const firstName = other ? other.full_name.split(' ')[0] : '';
   const isOnline = other && online.has(other.id);
 
-  // Messenger-style status under the name: "Active now" while they are on LINKA, otherwise "Active 20m ago"
+  // Messenger-style status under the name: "Active" while they are on LINKA, otherwise "Active 20m ago"
   const [activeAt, setActiveAt] = useState(null);
   const [, setClockTick] = useState(0);
   useEffect(() => {
@@ -1470,7 +1470,7 @@ export function MessagesPage() {
   // the newer of the database's time and the moment we saw them leave
   const seenLeaving = other ? leftAt(other.id) : null;
   const lastOn = seenLeaving && (!activeAt || seenLeaving > new Date(activeAt).getTime()) ? new Date(seenLeaving).toISOString() : activeAt;
-  const status = isOnline ? 'Active now' : (activeAgo(lastOn) || 'Offline');
+  const status = isOnline ? 'Active' : (activeAgo(lastOn) || 'Offline');
   const items = buildItems(messages, user.id);
   const lastSeen = [...messages].reverse().find((m) => m.sender_id === user.id && m.read_at);
   const sharedImages = messages.filter((m) => m.image_url).map((m) => m.image_url);
