@@ -699,8 +699,11 @@ body.dark .ma-send.done {
 
 .conv-item { position: relative; }
 
-/* The button has a space of its own at the right end of the row, so it never covers the time or the unread count. */
-.conv-item.has-more .conversation { padding-right: 52px; }
+/* A row looks as it always did. Only while you point at it does the time slide left to make room for the button, so the
+   button never covers the time or the unread count. (.conversation already animates its padding.) */
+.conv-item.has-more:hover .conversation,
+.conv-item.has-more:focus-within .conversation,
+.conv-item.has-more.menu-open .conversation { padding-right: 52px; }
 
 .conv-more {
     position: absolute;
