@@ -939,7 +939,8 @@ revoke all on private.admins, private.deactivated, private.violations, private.a
 -- ---------------------------------------------------------------------
 -- 9. DONE  (this is the line the SQL editor shows under Results)
 -- ---------------------------------------------------------------------
-select coalesce(
+select concat_ws(E'\n',
+  coalesce(
   (select string_agg(w.line, E'\n') from (
      select format('Warning: %s is on %s accounts (%s). Only one person may have it: take it off the others '
                    '(control panel → Users → open them → Badges), then run this file again.', d.label, d.n, d.who) as line
@@ -954,4 +955,14 @@ select coalesce(
        from (select count(*) as n, string_agg('@' || p.username, ', ' order by p.username) as who
                from public.profiles p where p.badges @> '{alpha_tester}') a
       where a.n > private.alpha_tester_max()) w),
-  'Done: the admin panel is ready.') as result;
+  'Done: the admin panel is ready.'),
+  -- "Active 20m ago" in chats comes from active-status.sql: say so if it is missing, or if a re-run of schema.sql
+  -- took its permissions away (chats would then say "Offline" for everyone, and nothing else would tell you)
+  case
+    when to_regclass('public.last_active') is null then
+      'Note: "Active 20m ago" in chats is not set up yet (chats say "Offline"). Run supabase/active-status.sql.'
+    when not has_table_privilege('authenticated', 'public.last_active', 'select')
+      or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'last_active'
+                                                 and policyname = 'last_active_select') then
+      'Warning: "Active 20m ago" in chats can''t be read right now, so chats say "Offline" (re-running schema.sql removes its permissions). Run supabase/active-status.sql again.'
+  end) as result;

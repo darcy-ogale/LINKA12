@@ -13,7 +13,7 @@ export function timeAgo(ts) {
   return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined });
 }
 
-/** Messenger-style "Active 20m ago" from when someone last had LINKA open; '' when unknown or more than a week ago. */
+/** Messenger-style "Active 20m ago" from when someone last had LINKA open ("Last active Dec 8" after a week); '' when unknown. */
 export function activeAgo(ts) {
   if (!ts) return '';
   const m = Math.max(1, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
@@ -21,7 +21,8 @@ export function activeAgo(ts) {
   const h = Math.floor(m / 60);
   if (h < 24) return `Active ${h}h ago`;
   const d = Math.floor(h / 24);
-  return d < 7 ? `Active ${d}d ago` : '';
+  if (d < 7) return `Active ${d}d ago`;
+  return `Last active ${new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined })}`;
 }
 
 /** Notification-style: "8 min ago", "1 hr ago", "Yesterday" */

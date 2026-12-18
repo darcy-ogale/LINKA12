@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
  * simply says "Offline".
  */
 let available = true;
+let warned = false;
 const missing = (e) => Boolean(e) && (['PGRST202', 'PGRST205', '42P01', '42883'].includes(e.code) || /could not find|does not exist|schema cache/i.test(e.message || ''));
 
 /** "I am here now" (the database uses its own clock, and only ever for you). */
@@ -22,6 +23,8 @@ export async function lastActiveAt(userId) {
   const { data, error } = await supabase.from('last_active').select('at').eq('user_id', userId).maybeSingle();
   if (error) {
     if (missing(error)) { available = false; return null; }
+    // e.g. "permission denied": a re-run of schema.sql took the table's permissions away (run active-status.sql again)
+    if (!warned) { warned = true; console.warn('LINKA: could not read when people were last active:', error.message, '- run supabase/active-status.sql'); }
     throw error;
   }
   return data?.at || null;
