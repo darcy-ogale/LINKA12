@@ -1,7 +1,7 @@
 /* ==========================================================================
    Log in + forgot password (the two pages that share this look)
    The page is one deep blue canvas: on the left the LINKA name and a small network of linked people,
-   on the right a white card. On a phone the LINKA name and the tagline sit at the top and the white card floats in the middle of the blue.
+   on the right a white card. On a phone the LINKA name and the tagline sit at the top, then the network of people, then the white card.
    ========================================================================== */
 
 :root {
@@ -50,17 +50,19 @@ body {
         linear-gradient(158deg, #06143f 0%, #0a2c96 55%, #0a55ea 100%);
 }
 
-/* a faint dot grid, strongest behind the headline */
-.au-page::before {
-    content: "";
+/* instead of a pattern, one huge faint LINKA mark that bleeds off the corner of the page */
+.au-bgmark {
     position: absolute;
-    inset: 0;
     z-index: -1;
+    left: 20%;
+    bottom: -42%;
+    height: 140%;
+    width: auto;
     pointer-events: none;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.6px);
-    background-size: 26px 26px;
-    -webkit-mask-image: radial-gradient(75% 80% at 28% 45%, #000, transparent);
-    mask-image: radial-gradient(75% 80% at 28% 45%, #000, transparent);
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: brightness(0) invert(1);
+    opacity: 0.055;
 }
 
 
@@ -640,31 +642,35 @@ body {
     .au-copy h1 { font-size: clamp(16px, 2.4svh, 19px); font-weight: 600; letter-spacing: -0.005em; color: rgba(255, 255, 255, 0.9); }
     .au-copy p, .au-copy .fp-points { display: none; }
 
-    /* the network stays as a faint background behind the name */
+    .au-bgmark { left: 50%; translate: -50% 0; top: 18%; bottom: auto; height: 80svh; opacity: 0.05; }
+
+    /* the network gets its own band between the name and the card, so the whole design stays in view */
     .au-net {
-        position: absolute;
-        inset: 0;
-        align-self: auto;
+        --u: 0.5px;
+        position: relative;
+        z-index: 1;
+        flex: 1 1 0;
+        align-self: stretch;
         justify-self: auto;
         width: 100%;
-        max-width: none;
-        height: 100%;
-        min-height: 0;
-        opacity: 0.6;
-        /* nothing behind the name and the tagline, only around the edges */
-        -webkit-mask-image: radial-gradient(ellipse 70% 40% at 50% 30%, transparent 55%, #000 100%);
-        mask-image: radial-gradient(ellipse 70% 40% at 50% 30%, transparent 55%, #000 100%);
-        z-index: 0;
+        max-width: 480px;
+        margin: 0 auto;
+        height: auto;
+        min-height: clamp(76px, 12svh, 120px);
+        max-height: 340px;
+    }
+    @supports (width: 1cqw) {
+        .au-net { --u: min(0.17cqw, 0.4cqh); }
     }
     .au-bubble, .au-typing, .au-call { display: none; }
 
     .au-panel {
-        flex: 1 0 auto;
+        flex: none;
         width: 100%;
         max-width: 440px;
         align-items: center;
         justify-content: center;
-        padding: clamp(12px, 2.4svh, 24px) 0 0;
+        padding: clamp(6px, 1.4svh, 14px) 0 0;
     }
     .login-card {
         max-width: 440px;
@@ -694,6 +700,11 @@ body {
     .signup { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; margin-top: clamp(8px, 1.8svh, 18px); font-size: 12.5px; }
     .signup a { display: inline; height: auto; background: none; padding: 9px 4px; margin: -9px 0; border-radius: 0; font-size: inherit; }
     .signup a:hover { background: none; opacity: 0.75; transform: none; }
+}
+
+@media (max-width: 900px) and (max-height: 700px) {
+    .au-copy { display: none; }
+    .au-net { min-height: 0; }
 }
 
 @media (max-width: 380px) {
@@ -733,16 +744,6 @@ body {
         radial-gradient(60% 130% at 0% 0%, rgba(8, 169, 255, 0.45), transparent 60%),
         radial-gradient(50% 100% at 100% 100%, rgba(7, 92, 255, 0.7), transparent 65%),
         linear-gradient(158deg, #06143f 0%, #0a2c96 55%, #0a55ea 100%);
-}
-.ui-overlay .su-modal .su-top::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.6px);
-    background-size: 22px 22px;
-    -webkit-mask-image: radial-gradient(80% 120% at 20% 40%, #000, transparent);
-    mask-image: radial-gradient(80% 120% at 20% 40%, #000, transparent);
 }
 .ui-overlay .su-modal .su-top > * { position: relative; }
 .ui-overlay .su-modal .su-top h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; color: #fff; }

@@ -87,6 +87,7 @@ export default function AuthStage({ title, text, children }) {
 
   return (
     <section className="au-stage">
+      <img className="au-bgmark" src={markImg} alt="" draggable="false" aria-hidden="true" />
       <div className="au-brand">
         <img className="au-mark" src={markImg} alt="" draggable="false" />
         <img className="au-word" src={wordImg} alt="LINKA" draggable="false" />
