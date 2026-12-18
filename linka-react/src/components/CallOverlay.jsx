@@ -49,6 +49,7 @@ function CallScreen() {
   const showRemote = video && phase === 'active' && !ui.remoteCamOff;
   const showLocal = video && ui.hasCam && !ui.camOff && Boolean(streams.local);
   const kindWord = video ? 'video' : 'voice';
+  const first = (peer.full_name || peer.username || 'They').split(' ')[0];
 
   let status;
   if (phase === 'ringing') status = `Incoming ${kindWord} call…`;
@@ -78,6 +79,18 @@ function CallScreen() {
             <p role="status" aria-live="polite">{status}</p>
           </div>
         </div>
+
+        {video && phase === 'active' && (
+          // is the other person's microphone / camera on? (white with a slash = off)
+          <div className="lk-state" role="group" aria-label={`${first}'s microphone and camera`}>
+            <span className={`lk-st${ui.remoteMuted ? ' off' : ''}`} role="img" title={`${first}'s microphone is ${ui.remoteMuted ? 'off' : 'on'}`} aria-label={`Microphone ${ui.remoteMuted ? 'off' : 'on'}`}>
+              {ui.remoteMuted ? <IconMicOff /> : <IconMic />}
+            </span>
+            <span className={`lk-st${ui.remoteCamOff ? ' off' : ''}`} role="img" title={`${first}'s camera is ${ui.remoteCamOff ? 'off' : 'on'}`} aria-label={`Camera ${ui.remoteCamOff ? 'off' : 'on'}`}>
+              {ui.remoteCamOff ? <IconVideoOff /> : <IconVideo />}
+            </span>
+          </div>
+        )}
 
         <div className="lk-bar">
           {phase === 'ringing' && (
