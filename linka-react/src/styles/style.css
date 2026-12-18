@@ -1,7 +1,7 @@
 /* ==========================================================================
    Log in + forgot password (the two pages that share this look)
    The page is one deep blue canvas: on the left the LINKA name and a small network of linked people,
-   on the right a white card. On a phone the blue becomes a header and the card a white sheet over it.
+   on the right a white card. On a phone the LINKA name and the tagline sit at the top and the white card floats in the middle of the blue.
    ========================================================================== */
 
 :root {
@@ -78,22 +78,25 @@ body {
     color: #fff;
 }
 
+/* the real LINKA logo and name, in their own colours, on a white pill so they stand out from the blue */
 .au-brand {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: fit-content;
+    padding: 10px 22px 10px 16px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 14px 30px -12px rgba(2, 8, 40, 0.55);
     animation: au-fade 0.7s ease backwards;
 }
-
-/* the logo, all white on the blue */
 .au-mark, .au-word {
     display: block;
     width: auto;
-    filter: brightness(0) invert(1);
     -webkit-user-drag: none;
 }
-.au-mark { height: 44px; }
-.au-word { height: 25px; }
+.au-mark { height: 38px; }
+.au-word { height: 22px; }
 
 .au-copy {
     max-width: 520px;
@@ -310,7 +313,6 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-top: 40px; /* room for the badge on the card's top edge */
     animation: au-rise 0.75s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
@@ -318,29 +320,13 @@ body {
     position: relative;
     width: 100%;
     max-width: 480px;
-    padding: 52px 38px 26px;
+    padding: 40px 38px 30px;
     background: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #f2f7ff 100%);
     border-radius: 32px;
     box-shadow: 0 50px 100px -30px rgba(2, 8, 40, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
-/* the LINKA badge, half over the top edge */
-.au-badge {
-    position: absolute;
-    top: -40px;
-    left: 34px;
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: #fff;
-    box-shadow: 0 14px 30px -8px rgba(7, 40, 140, 0.45), 0 0 0 1px rgba(7, 92, 255, 0.06);
-}
-/* the real LINKA logo, in its own colours */
-.au-badge img { height: 50px; width: auto; display: block; -webkit-user-drag: none; }
-
-.login-header { margin-bottom: 18px; }
+.login-header { margin-bottom: 22px; }
 .login-header h2 {
     font-size: 32px;
     font-weight: 800;
@@ -631,7 +617,7 @@ body {
 
 
 /* =========================
-   PHONES AND TABLETS: blue header, white sheet
+   PHONES AND TABLETS: blue page, the white card floats in the middle
    (everything is sized from the screen height so the whole form fits on one phone screen)
 ========================= */
 
@@ -639,23 +625,19 @@ body {
     .au-page {
         display: flex;
         flex-direction: column;
-        padding: 0;
+        align-items: center;
         column-gap: 0;
+        padding: clamp(18px, 4svh, 44px) 16px max(clamp(16px, 3svh, 32px), env(safe-area-inset-bottom));
     }
 
-    /* the blue header takes whatever height the form leaves, so the white sheet always sits at the bottom */
+    /* the name and the tagline sit at the top; the card gets all the room under them and sits in the middle of it */
     .au-stage {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        flex: 1 0 auto;
+        display: contents;
         text-align: center;
-        padding: clamp(20px, 4.4svh, 48px) 24px clamp(48px, 7.6svh, 84px);
     }
-    .au-brand { position: relative; z-index: 1; justify-content: center; gap: 11px; }
-    .au-mark { height: clamp(38px, 7svh, 62px); }
-    .au-word { height: clamp(21px, 3.9svh, 33px); }
+    .au-brand { position: relative; z-index: 1; justify-content: center; gap: 10px; margin: 0 auto; padding: clamp(6px, 1.2svh, 10px) clamp(14px, 2.2svh, 20px); border-radius: clamp(14px, 2.4svh, 18px); }
+    .au-mark { height: clamp(30px, 5.4svh, 46px); }
+    .au-word { height: clamp(17px, 3.1svh, 26px); }
     .au-copy { position: relative; z-index: 1; margin: clamp(8px, 1.6svh, 16px) auto 0; max-width: 340px; }
     .au-copy h1 { font-size: clamp(16px, 2.4svh, 19px); font-weight: 600; letter-spacing: -0.005em; color: rgba(255, 255, 255, 0.9); }
     .au-copy p, .au-copy .fp-points { display: none; }
@@ -672,28 +654,26 @@ body {
         min-height: 0;
         opacity: 0.6;
         /* nothing behind the name and the tagline, only around the edges */
-        -webkit-mask-image: radial-gradient(ellipse 66% 46% at 50% 44%, transparent 58%, #000 100%);
-        mask-image: radial-gradient(ellipse 66% 46% at 50% 44%, transparent 58%, #000 100%);
+        -webkit-mask-image: radial-gradient(ellipse 70% 40% at 50% 30%, transparent 55%, #000 100%);
+        mask-image: radial-gradient(ellipse 70% 40% at 50% 30%, transparent 55%, #000 100%);
+        z-index: 0;
     }
     .au-bubble, .au-typing, .au-call { display: none; }
 
     .au-panel {
-        flex: none;
-        align-items: flex-start;
-        margin-top: -26px;
-        padding: clamp(20px, 3.4svh, 34px) 22px max(24px, env(safe-area-inset-bottom));
-        background: #fff;
-        border-radius: 28px 28px 0 0;
-        box-shadow: 0 -20px 50px -22px rgba(2, 8, 40, 0.55);
-        animation-name: au-sheet;
+        flex: 1 0 auto;
+        width: 100%;
+        max-width: 440px;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(12px, 2.4svh, 24px) 0 0;
     }
-    .au-badge { display: none; }
     .login-card {
         max-width: 440px;
-        padding: 0;
-        background: transparent;
-        border-radius: 0;
-        box-shadow: none;
+        padding: clamp(18px, 3svh, 30px) 20px;
+        background: #fff;
+        border-radius: 26px;
+        box-shadow: 0 30px 60px -24px rgba(2, 8, 40, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.6);
     }
     .input-icon { left: 8px; width: 32px; height: 32px; padding: 8px; border-radius: 10px; }
     .input-wrapper input { padding-left: 50px; }
@@ -718,9 +698,7 @@ body {
     .signup a:hover { background: none; opacity: 0.75; transform: none; }
 }
 
-@keyframes au-sheet { from { opacity: 0; transform: translateY(40px); } }
-
 @media (max-width: 380px) {
-    .au-stage { padding-left: 16px; padding-right: 16px; }
-    .au-panel { padding-left: 16px; padding-right: 16px; }
+    .au-page { padding-left: 12px; padding-right: 12px; }
+    .login-card { padding-left: 16px; padding-right: 16px; }
 }
