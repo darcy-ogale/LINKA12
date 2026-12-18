@@ -101,6 +101,7 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: '', ok: false });
   const [signup, setSignup] = useState(false);
+  const [soon, setSoon] = useState(''); // 'google' | 'whatsapp' while the "coming soon" window is open
   const [deactivated] = useState(deactivatedNotice); // signed out because an admin deactivated the account
 
   if (!loading && session) return <Navigate to="/" replace />;
@@ -121,8 +122,10 @@ export function Login() {
     }
   };
 
+  // Google and WhatsApp are not set up yet, so they open a friendly "coming soon" window instead of the raw error page
+  // the browser would show. To turn Google on later: enable it in Supabase and set VITE_GOOGLE_LOGIN=true (see the README).
   const social = async (provider) => {
-    if (provider === 'whatsapp') { setMsg({ text: "WhatsApp sign-in isn't available yet. Please log in with your email or Google." }); return; }
+    if (provider !== 'google' || import.meta.env.VITE_GOOGLE_LOGIN !== 'true') { setSoon(provider); return; }
     try { await signInWithProvider(provider); } catch (err) { if (isNetworkError(err)) reportNetworkProblem(); else setMsg({ text: authMessage(err) }); }
   };
 
@@ -182,18 +185,11 @@ export function Login() {
 
             <div className="social-login">
               <button className="social-button" type="button" onClick={() => social('google')}>
-                <svg viewBox="0 0 24 24">
-                  <path d="M21.35 12.23c0-.79-.07-1.55-.23-2.27H12v4.3h5.23a4.47 4.47 0 0 1-1.94 2.93v2.43h3.14c1.84-1.69 2.92-4.18 2.92-7.39Z" fill="#4285F4" />
-                  <path d="M12 21.5c2.63 0 4.84-.87 6.45-2.35l-3.14-2.43c-.87.58-1.98.92-3.31.92-2.55 0-4.72-1.72-5.5-4.04H3.25v2.51A9.74 9.74 0 0 0 12 21.5Z" fill="#34A853" />
-                  <path d="M6.5 13.6a5.86 5.86 0 0 1 0-3.2V7.89H3.25a9.73 9.73 0 0 0 0 8.22L6.5 13.6Z" fill="#FBBC05" />
-                  <path d="M12 6.36c1.43 0 2.71.49 3.73 1.46l2.8-2.8C16.84 3.46 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.75 5.39L6.5 10.4C7.28 8.08 9.45 6.36 12 6.36Z" fill="#EA4335" />
-                </svg>
+                <ProviderIcon provider="google" />
                 Google
               </button>
               <button className="social-button" type="button" onClick={() => social('whatsapp')}>
-                <svg viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-                </svg>
+                <ProviderIcon provider="whatsapp" />
                 WhatsApp
               </button>
             </div>
@@ -207,7 +203,43 @@ export function Login() {
       </main>
 
       {signup && <SignUpModal onClose={() => setSignup(false)} onDone={(text) => { setSignup(false); setMsg({ text, ok: true }); }} />}
+      {soon && <SoonModal provider={soon} onClose={() => setSoon('')} onSignup={() => { setSoon(''); setSignup(true); }} />}
     </>
+  );
+}
+
+/** The Google and WhatsApp marks, used on the log in buttons and in the "coming soon" window. */
+function ProviderIcon({ provider }) {
+  return provider === 'whatsapp' ? (
+    <svg viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                </svg>
+  ) : (
+    <svg viewBox="0 0 24 24">
+                  <path d="M21.35 12.23c0-.79-.07-1.55-.23-2.27H12v4.3h5.23a4.47 4.47 0 0 1-1.94 2.93v2.43h3.14c1.84-1.69 2.92-4.18 2.92-7.39Z" fill="#4285F4" />
+                  <path d="M12 21.5c2.63 0 4.84-.87 6.45-2.35l-3.14-2.43c-.87.58-1.98.92-3.31.92-2.55 0-4.72-1.72-5.5-4.04H3.25v2.51A9.74 9.74 0 0 0 12 21.5Z" fill="#34A853" />
+                  <path d="M6.5 13.6a5.86 5.86 0 0 1 0-3.2V7.89H3.25a9.73 9.73 0 0 0 0 8.22L6.5 13.6Z" fill="#FBBC05" />
+                  <path d="M12 6.36c1.43 0 2.71.49 3.73 1.46l2.8-2.8C16.84 3.46 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.75 5.39L6.5 10.4C7.28 8.08 9.45 6.36 12 6.36Z" fill="#EA4335" />
+                </svg>
+  );
+}
+
+/** What Google and WhatsApp open until they are set up: a LINKA window instead of a raw error page. */
+function SoonModal({ provider, onClose, onSignup }) {
+  const name = provider === 'whatsapp' ? 'WhatsApp' : 'Google';
+  return (
+    <UiModal title={`${name} sign-in is coming soon`} onClose={onClose} className="su-modal soon-modal" headless>
+      <div className="soon-hero">
+        <button type="button" className="su-close" aria-label="Close" onClick={onClose}>×</button>
+        <span className="soon-icon"><ProviderIcon provider={provider} /></span>
+      </div>
+      <div className="soon-body">
+        <h2>{name} sign-in is coming soon</h2>
+        <p>We are still setting it up. Until then, log in with your email and password, or create a LINKA account in a minute.</p>
+        <div className="ui-actions"><button type="button" className="ui-btn primary" autoFocus onClick={onClose}>Got it</button></div>
+        <p className="su-foot">New to LINKA? <button type="button" onClick={onSignup}>Create account</button></p>
+      </div>
+    </UiModal>
   );
 }
 

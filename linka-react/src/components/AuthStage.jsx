@@ -47,7 +47,7 @@ function Network() {
       <span className="au-ring" style={{ left: `${STORY.x}%`, top: `${STORY.y}%`, '--s': STORY.s + 18 }} />
 
       {NODES.map((n, i) => (
-        <span key={n.id} className={`au-node ${n.hue}${n.story ? ' story' : ''}`} style={{ left: `${n.x}%`, top: `${n.y}%`, '--s': n.s, '--i': i }}>
+        <span key={n.id} className={`au-node ${n.hue}`} style={{ left: `${n.x}%`, top: `${n.y}%`, '--s': n.s, '--i': i }}>
           <img src={n.img} alt="" draggable="false" decoding="async" />
           {n.live && <i className="au-live" />}
         </span>
