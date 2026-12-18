@@ -33,12 +33,12 @@
 .ph-calling .lk-av::after,.ph-ringing .lk-av::after,.ph-connecting .lk-av::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:lk-pulse 1.7s ease-out infinite}
 @keyframes lk-pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
 
-/* once the other person's video is showing, the name moves to a bar on top */
-.has-remote .lk-id{position:absolute;top:0;left:0;right:0;flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:18px 20px 40px;text-align:left;background:linear-gradient(rgba(0,0,0,.6),transparent)}
-.has-remote .lk-av{width:42px;height:42px;box-shadow:none}
-.has-remote .lk-av .lk-initial{font-size:18px}
-.has-remote .lk-id-text h2{font-size:17px}
-.has-remote .lk-id-text p{margin-top:2px;font-size:13px}
+/* once the other person's video is showing there is no picture or name on top, on any screen: just their mic/camera icons in the
+   corner (.lk-state) and the call time in a dark pill right under them, so it stays readable over a bright picture */
+.has-remote .lk-id{position:absolute;top:0;left:0;right:0;flex:none;flex-direction:row;justify-content:flex-start;padding:max(66px,calc(env(safe-area-inset-top) + 48px)) 20px 20px;text-align:left}
+.has-remote .lk-av{display:none}
+.has-remote .lk-id-text h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* still read aloud */
+.has-remote .lk-id-text p{display:block;width:fit-content;margin:0;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:15px;font-weight:600;line-height:20px;color:#fff;text-shadow:none}
 
 /* buttons */
 .lk-bar{position:absolute;z-index:4;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:22px;padding:60px 20px 30px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
@@ -61,11 +61,11 @@
 .ph-ended .lk-av{opacity:.7}
 .ph-ended .lk-id-text p{color:#fff;font-weight:600}
 /* the other person's microphone and camera, upper left under their name: white with a slash means off */
-.lk-state{position:absolute;z-index:3;top:18px;left:20px;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.lk-state{position:absolute;z-index:3;top:18px;left:20px;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lk-st{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16)}
 .lk-st svg{width:16px;height:16px}
 .lk-st.off{background:#fff;color:#1c1e21}
-.has-remote .lk-state{top:72px} /* on a video call the name and time sit at the very top: the icons go right under them */
+.has-remote .lk-state{top:max(18px,env(safe-area-inset-top))} /* the time pill sits right under the icons */
 
 /* phones: the call fills the whole screen */
 @media (max-width:700px){
@@ -74,12 +74,6 @@
   .lk-local{right:14px;bottom:128px;width:104px}
   .lk-bar{padding-bottom:max(34px,env(safe-area-inset-bottom))}
   .lk-id{padding-bottom:170px}
-  /* video call on a phone: no small picture or name up top. Only the other person's mic/camera icons in the corner, with the call time right under them */
-  .has-remote .lk-av{display:none}
-  .has-remote .lk-id-text h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* still read aloud */
-  .has-remote .lk-state{top:max(18px,env(safe-area-inset-top))}
-  .has-remote .lk-id{padding-top:max(66px,calc(env(safe-area-inset-top) + 48px))}
-  .has-remote .lk-id-text p{margin-top:0;font-size:15px;font-weight:600;color:#fff}
 }
 @media (max-height:520px){
   .lk-av{width:84px;height:84px}
