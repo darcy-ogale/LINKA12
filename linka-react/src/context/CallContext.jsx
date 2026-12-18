@@ -5,6 +5,9 @@ import { createCall, setCallStatus, fetchRingingCalls, fetchCall, subscribeCalls
 import { getProfile } from '../services/profiles';
 import { startRinger, blip } from '../lib/ringtone';
 import { friendlyError } from '../lib/format';
+import { isNetworkError } from '../lib/network';
+import { supabase } from '../lib/supabase';
+import { createLink, judgeQuality } from '../lib/callLink';
 
 /**
  * One-to-one voice and video calls (WebRTC).
@@ -14,9 +17,14 @@ import { friendlyError } from '../lib/format';
  * Only one call at a time. A second person calling while you are on a call hears "busy".
  */
 
-const RING_SECONDS = 45;    // the caller gives up after this long
+const RING_SECONDS = 60;    // the caller keeps calling this long (a person who is away can still pick up in time)
+const STILL_MS = 15000;     // after this long the caller's screen says "Still calling…"
+const PLACE_MS = 30000;     // starting a call without internet keeps trying ("Connecting…") this long before giving up
 const GATHER_MS = 2500;     // wait this long at most for network candidates before sending the offer / answer
-const LOST_MS = 8000;       // a dropped connection that does not come back within this time ends the call
+const LOST_MS = 40000;      // a dropped connection that does not come back within this time ends the call ("Reconnecting…" until then)
+const RETRY_MS = 5000;      // while reconnecting, ask the other side for a new network path this often
+const FIRST_RETRY_MS = 2500; // a "disconnected" call often heals by itself: wait a moment before the first new path
+const QUALITY_MS = 3000;    // how often the call quality is looked at
 const CONNECT_MS = 25000;   // once answered, the two browsers must be connected within this time
 const NOTE_MS = 1800;       // how long "Call ended" stays on screen
 const POLL_MS = 4000;       // safety net in case a realtime message is missed
@@ -104,7 +112,7 @@ export function CallProvider({ children }) {
       setStreams({ local: null, remote: null });
       setUi({
         sid: s.sid, dir: init.dir, kind: init.kind, peer: init.peer || null, phase: init.phase, note: '',
-        muted: false, camOff: false, remoteMuted: false, remoteCamOff: false, hasCam: init.kind === 'video', startedAt: null,
+        muted: false, camOff: false, remoteMuted: false, remoteCamOff: false, hasCam: init.kind === 'video', startedAt: null, weak: false,
       });
       return s;
     }
@@ -116,7 +124,11 @@ export function CallProvider({ children }) {
       s.timers.forEach(clearTimeout);
       s.timers.clear();
       clearInterval(s.poll);
+      clearInterval(s.retry);
+      clearInterval(s.quality);
+      if (s.chan) { supabase.removeChannel(s.chan); s.chan = null; }
       if (s.ringStop) s.ringStop();
+      hush(s);
       try { s.dc?.close(); s.pc?.close(); } catch { /* already closed */ }
       stopTracks(s.local);
       if (sess.current === s) sess.current = null;
@@ -144,6 +156,101 @@ export function CallProvider({ children }) {
       finish(s, note);
     }
 
+    /** The soft "connecting" / "reconnecting" sound: different from the ring on purpose. One at a time; hush() stops it. */
+    function hum(s, kind) {
+      if (s.closed || s.humKind === kind) return;
+      if (s.humStop) s.humStop();
+      s.humKind = kind;
+      s.humStop = startRinger(kind);
+    }
+    function hush(s) {
+      if (s.humStop) s.humStop();
+      s.humStop = null;
+      s.humKind = null;
+    }
+
+    /**
+     * A small Realtime channel named after the call carries the messages that set up a new network path when the old one breaks
+     * (see lib/callLink.js). It is only used for that; the first offer and answer still travel through the database.
+     */
+    function openSignal(s, callId) {
+      if (s.chan || !callId) return;
+      const ch = supabase.channel(`lk-call-${callId}`, { config: { broadcast: { self: false } } });
+      ch.on('broadcast', { event: 'sig' }, ({ payload }) => { if (!s.closed) s.link?.handle(payload).catch(() => {}); });
+      ch.subscribe();
+      s.chan = ch;
+    }
+
+    function signal(s, message) {
+      if (!s.chan || s.closed) return;
+      Promise.resolve(s.chan.send({ type: 'broadcast', event: 'sig', payload: message })).catch(() => {});
+    }
+
+    const retryLink = (s) => { if (!s.closed && s.unhealthy && s.link) s.link.restart().catch(() => {}); };
+
+    /** The connection dropped during a call: say so, keep trying to find a new path, and only give up after LOST_MS. */
+    function lost(s, failedNow) {
+      if (s.closed) return;
+      s.unhealthy = true;
+      s.weak = false;
+      patch(s, { note: navigator.onLine === false ? 'No internet. Reconnecting…' : 'Reconnecting…', weak: false });
+      hum(s, 'reconnecting');
+      if (!s.lostTimer) s.lostTimer = later(s, () => drop(s, 'Connection lost'), LOST_MS);
+      if (!s.retry) {
+        s.retry = setInterval(() => retryLink(s), RETRY_MS);
+        s.firstRetry = later(s, () => retryLink(s), failedNow ? 0 : FIRST_RETRY_MS);
+      }
+    }
+
+    function recovered(s) {
+      if (!s.unhealthy) return;
+      s.unhealthy = false;
+      if (s.lostTimer) { clearTimeout(s.lostTimer); s.lostTimer = null; }
+      clearInterval(s.retry);
+      clearTimeout(s.firstRetry);
+      s.retry = null;
+      hush(s);
+      patch(s, { note: '' });
+    }
+
+    /** The phone came back online or to the front: do not wait for the next try. */
+    function nudge() {
+      const s = sess.current;
+      if (!s || s.closed || !s.live) return;
+      if (s.unhealthy) { patch(s, { note: navigator.onLine === false ? 'No internet. Reconnecting…' : 'Reconnecting…' }); retryLink(s); }
+    }
+
+    /** Looks at the call quality now and then and shows "Weak connection" next to the timer when it is poor. */
+    function startQuality(s) {
+      let prev = null;
+      s.quality = setInterval(async () => {
+        if (s.closed || s.unhealthy || !s.pc) return;
+        try {
+          const reports = [];
+          (await s.pc.getStats()).forEach((r) => reports.push(r));
+          const { weak, next } = judgeQuality(prev, reports);
+          prev = next;
+          if (weak !== Boolean(s.weak)) { s.weak = weak; patch(s, { weak }); }
+        } catch { /* statistics are not available in this browser */ }
+      }, QUALITY_MS);
+    }
+
+    /** Runs `fn` again every few seconds while the problem is "no internet", up to `limit` ms. Any other error is thrown at once. */
+    async function untilOnline(s, fn, limit) {
+      const t0 = Date.now();
+      for (;;) {
+        try {
+          return await fn();
+        } catch (e) {
+          if (!isNetworkError(e) || s.closed || Date.now() - t0 > limit) throw e;
+          patch(s, { note: 'Connecting…' });
+          hum(s, 'connecting');
+          await new Promise((r) => setTimeout(r, 3000));
+          if (s.closed) throw e;
+        }
+      }
+    }
+
     function sendState(s) {
       const noCam = s.camOff || !s.local?.getVideoTracks().length;
       if (s.dc?.readyState === 'open') s.dc.send(JSON.stringify({ muted: s.muted, camOff: noCam }));
@@ -163,22 +270,24 @@ export function CallProvider({ children }) {
         const st = e.streams[0];
         if (st) setStreams((p) => (p.remote === st ? p : { ...p, remote: st }));
       };
+      s.link = createLink({ pc, caller: s.dir === 'out', send: (m) => signal(s, m), gather: waitForIce });
       const check = () => {
         if (s.closed) return;
         const st = pc.connectionState && pc.connectionState !== 'new' ? pc.connectionState : pc.iceConnectionState;
         if (st === 'connected' || st === 'completed') {
-          if (s.lostTimer) { clearTimeout(s.lostTimer); s.lostTimer = null; }
+          recovered(s);
           if (!s.live) {
             s.live = true;
             if (s.ringStop) { s.ringStop(); s.ringStop = null; }
+            hush(s);
             patch(s, { phase: 'active', note: '', startedAt: Date.now() });
             blip(true);
-          } else patch(s, { note: '' });
-        } else if (st === 'disconnected') {
-          patch(s, { note: 'Reconnecting…' });
-          if (!s.lostTimer) s.lostTimer = later(s, () => drop(s, 'Connection lost'), LOST_MS);
-        } else if (st === 'failed') {
-          drop(s, s.live ? 'Connection lost' : 'Could not connect. Check your network.');
+            startQuality(s);
+          }
+        } else if (st === 'disconnected' || st === 'failed') {
+          // during a call: "Reconnecting…" and keep trying (Messenger does the same); before it connected: only a failure ends it
+          if (s.live) lost(s, st === 'failed');
+          else if (st === 'failed') drop(s, 'Could not connect. Check your network.');
         }
       };
       pc.addEventListener('connectionstatechange', check);
@@ -225,6 +334,7 @@ export function CallProvider({ children }) {
       giveUpIfNotLive(s);
       if (s.ringStop) { s.ringStop(); s.ringStop = null; }
       patch(s, { phase: 'connecting', note: 'Connecting…' });
+      hum(s, 'connecting');
       try { await s.pc.setRemoteDescription(row.answer); } catch (e) { fail(s, e); }
     }
 
@@ -257,10 +367,15 @@ export function CallProvider({ children }) {
         await pc.setLocalDescription(await pc.createOffer());
         await waitForIce(pc);
         if (s.closed) return;
-        const row = await createCall({ conversationId, callerId: me, calleeId: peer.id, kind: s.kind, offer: descOf(pc) });
+        const row = await untilOnline(s, () => createCall({ conversationId, callerId: me, calleeId: peer.id, kind: s.kind, offer: descOf(pc) }), PLACE_MS);
         s.row = row;
         if (s.closed) { setCallStatus(row.id, 'canceled').catch(() => {}); return; }
+        hush(s);
+        patch(s, { note: '' });
+        openSignal(s, row.id);
         s.ringStop = startRinger('outgoing');
+        // the person may be away from LINKA: keep calling, and say so, instead of giving up early
+        later(s, () => { if (!s.answered) patch(s, { note: 'Still calling…' }); }, STILL_MS);
         later(s, () => {
           if (s.answered) return;
           setCallStatus(row.id, 'missed').catch(() => {});
@@ -303,18 +418,20 @@ export function CallProvider({ children }) {
       s.accepting = true;
       if (s.ringStop) { s.ringStop(); s.ringStop = null; }
       patch(s, { phase: 'connecting', note: 'Connecting…' });
+      hum(s, 'connecting');
       try {
         const offer = s.row.offer;
         const wantVideo = s.row.kind === 'video' && /m=video/.test(offer?.sdp || '');
         const { stream } = await getMedia(wantVideo);
         if (s.closed) { stopTracks(stream); return; }
+        openSignal(s, s.row.id);
         const pc = connect(s);
         await pc.setRemoteDescription(offer);
         attachLocal(s, stream);
         await pc.setLocalDescription(await pc.createAnswer());
         await waitForIce(pc);
         if (s.closed) return;
-        const done = await setCallStatus(s.row.id, 'accepted', descOf(pc));
+        const done = await untilOnline(s, () => setCallStatus(s.row.id, 'accepted', descOf(pc)), PLACE_MS);
         if (!done && !s.closed) finish(s, 'This call has already ended');
         else giveUpIfNotLive(s);
       } catch (e) {
@@ -362,7 +479,7 @@ export function CallProvider({ children }) {
       }
     }
 
-    return { startCall, accept, hangup, toggleMute, toggleCam, incoming, event };
+    return { startCall, accept, hangup, toggleMute, toggleCam, incoming, event, nudge };
   }, []);
 
   // listen for calls while signed in
@@ -373,17 +490,18 @@ export function CallProvider({ children }) {
     // a phone that was asleep, or an app opened by tapping a call notification, finds the ringing call that way.
     const catchUp = () => { fetchRingingCalls(uid).then((rows) => rows.forEach((r) => api.incoming(r))).catch(() => {}); };
     const off = subscribeCalls(uid, ({ type, row }) => api.event(type, row), catchUp);
-    const back = () => { if (document.visibilityState !== 'hidden') catchUp(); };
+    const back = () => { if (document.visibilityState !== 'hidden') { catchUp(); api.nudge(); } };
+    const online = () => { catchUp(); api.nudge(); };
     const fromNotification = (e) => { if (e.data?.type === 'lk-open' && e.data.kind === 'call') catchUp(); };
     document.addEventListener('visibilitychange', back);
     window.addEventListener('focus', back);
-    window.addEventListener('online', back);
+    window.addEventListener('online', online);
     navigator.serviceWorker?.addEventListener('message', fromNotification);
     return () => {
       off(); api.hangup();
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('focus', back);
-      window.removeEventListener('online', back);
+      window.removeEventListener('online', online);
       navigator.serviceWorker?.removeEventListener('message', fromNotification);
     };
   }, [user?.id, api]);

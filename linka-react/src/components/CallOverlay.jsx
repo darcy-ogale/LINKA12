@@ -52,13 +52,14 @@ function CallScreen() {
 
   let status;
   if (phase === 'ringing') status = `Incoming ${kindWord} call…`;
-  else if (phase === 'calling') status = 'Calling…';
+  else if (phase === 'calling') status = ui.note || 'Calling…';
   else if (phase === 'connecting') status = ui.note || 'Connecting…';
-  else if (phase === 'active') status = ui.note || clock(secs);
+  else if (phase === 'active') status = ui.note || `${clock(secs)}${ui.weak ? ' · Weak connection' : ''}`;
   else status = ui.note;
 
   const bg = peer.avatar_url ? { backgroundImage: `url(${JSON.stringify(peer.avatar_url)})` } : undefined;
-  const cls = ['lk-call', `ph-${phase}`, `k-${kindWord}`, showRemote ? 'has-remote' : '', showLocal && phase !== 'active' && phase !== 'ended' ? 'self-main' : ''].filter(Boolean).join(' ');
+  const reconnecting = phase === 'active' && /reconnecting/i.test(ui.note || '');
+  const cls = ['lk-call', `ph-${phase}`, `k-${kindWord}`, showRemote ? 'has-remote' : '', reconnecting ? 'is-lost' : '', showLocal && phase !== 'active' && phase !== 'ended' ? 'self-main' : ''].filter(Boolean).join(' ');
   const label = phase === 'ringing' ? `Incoming ${kindWord} call from ${peer.full_name}` : `${video ? 'Video' : 'Voice'} call with ${peer.full_name}`;
 
   return createPortal(

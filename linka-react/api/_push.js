@@ -11,9 +11,9 @@
 export const TYPES = ['message', 'call', 'notification'];
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A call stops ringing for the caller after 45 s; the phone gives up a little before that. */
-export const CALL_RING_MS = 45 * 1000;
-const CALL_PUSH_TTL = 30;        // seconds the push service holds a ringing call: an offline phone must not ring later
+/** A call keeps ringing for the caller for 60 s (src/context/CallContext.jsx); the phone gives up a little before that. */
+export const CALL_RING_MS = 60 * 1000;
+const CALL_PUSH_TTL = 45;        // seconds the push service holds a ringing call: a phone that is back online within this time still rings, a later one must not
 const DAY = 24 * 60 * 60;        // seconds
 const OLD_MS = 10 * 60 * 1000;   // a message/notification this old is not news any more (never push a backlog)
 

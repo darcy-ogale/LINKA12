@@ -74,6 +74,10 @@
   .lk-id{padding-bottom:110px;gap:10px}
   .lk-btn{width:52px;height:52px}
 }
+/* the connection dropped during the call: the picture dims and the line under the name breathes while LINKA looks for a new path */
+@keyframes lk-breathe{0%,100%{opacity:1}50%{opacity:.45}}
+.is-lost .lk-remote{filter:brightness(.5) blur(3px)}
+.is-lost .lk-id-text p{animation:lk-breathe 1.6s ease-in-out infinite;font-weight:600}
 @media (prefers-reduced-motion:reduce){
-  .lk-call,.ph-calling .lk-av::after,.ph-ringing .lk-av::after,.ph-connecting .lk-av::after,.ph-ringing .lk-btn.green{animation:none}
+  .lk-call,.ph-calling .lk-av::after,.ph-ringing .lk-av::after,.ph-connecting .lk-av::after,.ph-ringing .lk-btn.green,.is-lost .lk-id-text p{animation:none}
 }

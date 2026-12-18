@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 const COLS = 'id, conversation_id, caller_id, callee_id, kind, status, offer, answer, created_at';
 
 /** A call older than this is not "ringing" any more, even if its row says so. */
-export const RING_STALE_MS = 60 * 1000;
+export const RING_STALE_MS = 75 * 1000;
 
 /** True when the error means "supabase/calls.sql has not been run yet". */
 export const callsMissing = (error) =>
