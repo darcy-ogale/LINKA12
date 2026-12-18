@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
-import { createCall, setCallStatus, fetchRingingCalls, fetchCall, subscribeCalls, callsMissing, RING_STALE_MS } from '../services/calls';
+import { createCall, setCallStatus, fetchRingingCalls, fetchCall, subscribeCalls, callsMissing, callsNoAccess, callsRefused, RING_STALE_MS } from '../services/calls';
 import { getProfile } from '../services/profiles';
 import { startRinger, blip } from '../lib/ringtone';
 import { friendlyError } from '../lib/format';
@@ -132,6 +132,8 @@ export function CallProvider({ children }) {
 
     function fail(s, e) {
       if (callsMissing(e)) toastRef.current('Calls are not set up yet. Run supabase/calls.sql in your Supabase SQL editor.', 'error');
+      else if (callsNoAccess(e)) toastRef.current('Calls lost their permissions (schema.sql was run again). Run supabase/all.sql in the Supabase SQL Editor, then reload.', 'error');
+      else if (callsRefused(e)) toastRef.current("You can't call this person.", 'error');
       else toastRef.current(e?.callMsg || friendlyError(e), 'error');
       finish(s, null);
     }

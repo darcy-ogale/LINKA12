@@ -14,6 +14,15 @@ export const RING_STALE_MS = 60 * 1000;
 export const callsMissing = (error) =>
   Boolean(error) && (error.code === 'PGRST205' || error.code === '42P01' || /public\.calls|relation .*calls/i.test(error.message || ''));
 
+/**
+ * "permission denied for table calls": the table's permissions were wiped (running supabase/schema.sql again resets them) and
+ * supabase/calls.sql was not run after it. Nobody can start or answer a call until it is.
+ */
+export const callsNoAccess = (error) => Boolean(error) && /permission denied for (table )?calls/i.test(error.message || '');
+
+/** The database refused this call on purpose: you can't call this person (one of you blocked the other, or there is no chat between you). */
+export const callsRefused = (error) => Boolean(error) && error.code === '42501' && /row-level security/i.test(error.message || '');
+
 export async function createCall({ conversationId, callerId, calleeId, kind, offer }) {
   const row = { conversation_id: conversationId, caller_id: callerId, callee_id: calleeId, kind, offer };
   let res = await supabase.from('calls').insert(row).select(COLS).single();

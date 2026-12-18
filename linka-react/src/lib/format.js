@@ -92,6 +92,9 @@ export function tokenize(text = '') {
 export function friendlyError(err) {
   const msg = (err && (err.message || err.error_description)) || String(err || '');
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Network problem. Check your connection and try again.';
+  // "permission denied for table ...": the database lost the permissions of a feature (running schema.sql on its own does that).
+  // That is a setup problem, not something the person did wrong, and one file puts it right.
+  if (/permission denied for (table|relation|function) /i.test(msg)) return 'Part of LINKA\'s database setup is missing. Run supabase/all.sql in the Supabase SQL Editor, then reload.';
   if (/row-level security|permission denied/i.test(msg)) return 'You are not allowed to do that.';
   if (/duplicate key|already exists/i.test(msg)) return 'That already exists.';
   return msg || 'Something went wrong. Please try again.';

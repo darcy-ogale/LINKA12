@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "push:keys": "node scripts/push-keys.mjs"
+    "push:keys": "node scripts/push-keys.mjs",
+    "sql:build": "node scripts/build-sql.mjs",
+    "sql:check": "node scripts/build-sql.mjs --check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
