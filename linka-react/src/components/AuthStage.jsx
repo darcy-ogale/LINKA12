@@ -58,6 +58,15 @@ function Network() {
   );
 }
 
+/** The round LINKA badge that sits half over the top edge of the log in / recovery card (not shown on a phone). */
+export function CardBadge() {
+  return (
+    <div className="au-badge" aria-hidden="true">
+      <img src={markImg} alt="" draggable="false" />
+    </div>
+  );
+}
+
 export default function AuthStage({ title, text, children }) {
   // on a phone the browser's top bar takes the colour of the blue header while these pages are open
   useEffect(() => {

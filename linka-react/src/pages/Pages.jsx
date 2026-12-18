@@ -79,7 +79,7 @@ import alphaImg from '../assets/badge/badge.png';
 import founderImg from '../assets/badge/Fbadge.png';
 import coFounderImg from '../assets/badge/Cbadge.png';
 import verifiedImg from '../assets/badge/Verified.png';
-import AuthStage from '../components/AuthStage';
+import AuthStage, { CardBadge } from '../components/AuthStage';
 import appCss from '../styles/app.css?inline';
 import forgotCss from '../styles/forgot.css?inline';
 import actionsCss from '../styles/message-actions.css?inline';
@@ -133,6 +133,7 @@ export function Login() {
 
         <section className="au-panel">
           <div className="login-card">
+            <CardBadge />
             <div className="login-header">
               <h2>Welcome back</h2>
               <p>Log in to continue to LINKA</p>
@@ -165,7 +166,7 @@ export function Login() {
 
               <div className="form-options">
                 <label className="remember">
-                  <input type="checkbox" id="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                  <input type="checkbox" role="switch" id="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                   <span className="custom-checkbox" />
                   <span>Remember me</span>
                 </label>
@@ -407,6 +408,7 @@ export function ForgotPassword({ fromLink = false }) {
 
         <section className="au-panel">
           <div className="login-card fp-card">
+            <CardBadge />
             <ol className="fp-steps" aria-label="Progress">
               <li className={stepCls(0)} data-s="1"><i>1</i><span>Find account</span></li>
               <li className={stepCls(1)} data-s="2"><i>2</i><span>Verify</span></li>

@@ -310,21 +310,38 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding-top: 36px; /* room for the badge on the card's top edge */
     animation: au-rise 0.75s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .login-card {
+    position: relative;
     width: 100%;
     max-width: 480px;
-    padding: 40px 38px 34px;
-    background: #fff;
-    border-radius: 28px;
+    padding: 50px 38px 28px;
+    background: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #f2f7ff 100%);
+    border-radius: 32px;
     box-shadow: 0 50px 100px -30px rgba(2, 8, 40, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
-.login-header { margin-bottom: 30px; }
+/* the LINKA badge, half over the top edge */
+.au-badge {
+    position: absolute;
+    top: -34px;
+    left: 38px;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--gradient);
+    box-shadow: 0 0 0 7px #fff, 0 18px 32px -8px rgba(7, 92, 255, 0.65);
+}
+.au-badge img { height: 34px; width: auto; display: block; filter: brightness(0) invert(1); -webkit-user-drag: none; }
+
+.login-header { margin-bottom: 22px; }
 .login-header h2 {
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 800;
     letter-spacing: -0.03em;
     margin-bottom: 8px;
@@ -336,7 +353,7 @@ body {
    FORM
 ========================= */
 
-.input-group { margin-bottom: 20px; }
+.input-group { margin-bottom: 16px; }
 
 .input-group label {
     display: block;
@@ -371,35 +388,37 @@ body {
 .input-icon {
     position: absolute;
     z-index: 2;
-    left: 16px;
-    width: 19px;
-    height: 19px;
-    color: #98a2b3;
+    left: 10px;
+    width: 36px;
+    height: 36px;
+    padding: 9px;
+    border-radius: 11px;
+    background: #eaf2ff;
+    color: var(--blue);
     pointer-events: none;
-    transition: color 0.25s ease;
+    transition: color 0.2s ease, background 0.2s ease;
 }
 
 .input-wrapper input {
     width: 100%;
-    height: 54px;
-    padding: 0 48px;
-    border: 1.5px solid transparent;
-    border-radius: 14px;
+    height: 56px;
+    padding: 0 48px 0 58px;
+    border: 1.5px solid #dde6f4;
+    border-radius: 16px;
     outline: none;
-    background: #f1f5fc;
+    background: #fff;
     color: var(--text-dark);
     font-family: inherit;
     font-size: 14.5px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 .input-wrapper input::placeholder { color: #98a2b3; }
-.input-wrapper input:hover { background: #eaf0fb; }
+.input-wrapper input:hover { border-color: #b9c9e6; }
 .input-wrapper input:focus {
-    background: #fff;
     border-color: var(--blue);
     box-shadow: 0 0 0 4px rgba(7, 92, 255, 0.13);
 }
-.input-wrapper:focus-within .input-icon { color: var(--blue); }
+.input-wrapper:focus-within .input-icon { color: #fff; background: var(--gradient); }
 
 .password-toggle {
     position: absolute;
@@ -423,7 +442,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 4px 0 22px;
+    margin: 2px 0 18px;
 }
 
 .remember {
@@ -438,25 +457,28 @@ body {
 .remember input { position: absolute; opacity: 0; pointer-events: none; }
 
 .custom-checkbox {
-    width: 18px;
-    height: 18px;
-    border: 1.5px solid #c9d0dc;
-    border-radius: 5px;
+    flex: none;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: #cfd8e7;
     position: relative;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    transition: background 0.2s ease;
 }
-.remember input:checked + .custom-checkbox { background: var(--gradient); border-color: transparent; }
-.remember input:checked + .custom-checkbox::after {
+.custom-checkbox::before {
     content: "";
     position: absolute;
-    left: 6px;
     top: 3px;
-    width: 4px;
-    height: 8px;
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-    transform: rotate(45deg);
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.3);
+    transition: transform 0.2s ease;
 }
+.remember input:checked + .custom-checkbox { background: var(--gradient); }
+.remember input:checked + .custom-checkbox::before { transform: translateX(18px); }
 .remember input:focus-visible + .custom-checkbox { outline: 3px solid rgba(7, 92, 255, 0.35); outline-offset: 2px; }
 
 .login-button {
@@ -488,6 +510,20 @@ body {
     transition: transform 0.6s ease;
 }
 .login-button:hover::before { transform: translateX(100%); }
+.login-button::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 18px no-repeat;
+    transition: transform 0.25s ease;
+}
+.login-button:hover::after { transform: translateX(3px); }
+.login-button.loading::after { opacity: 0; }
 .login-button:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -8px rgba(7, 92, 255, 0.6); }
 .login-button:active { transform: translateY(0) scale(0.99); }
 .login-button:focus-visible { outline: 3px solid rgba(7, 92, 255, 0.4); outline-offset: 3px; }
@@ -519,7 +555,7 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 24px 0;
+    margin: 18px 0;
 }
 .divider span { height: 1px; flex: 1; background: #e6eaf1; }
 .divider p { white-space: nowrap; font-size: 12px; color: #98a2b3; }
@@ -550,8 +586,8 @@ body {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-    margin-top: 26px;
+    gap: 10px;
+    margin-top: 18px;
     font-size: 13px;
     color: var(--text-muted);
     text-align: center;
@@ -664,6 +700,7 @@ body {
         box-shadow: 0 -20px 50px -22px rgba(2, 8, 40, 0.55);
         animation-name: au-sheet;
     }
+    .au-badge { display: none; }
     .login-card {
         max-width: 440px;
         padding: 0;
@@ -671,6 +708,8 @@ body {
         border-radius: 0;
         box-shadow: none;
     }
+    .input-icon { left: 8px; width: 32px; height: 32px; padding: 8px; border-radius: 10px; }
+    .input-wrapper input { padding-left: 50px; }
 
     .login-header { margin-bottom: clamp(10px, 2.2svh, 22px); }
     .login-header h2 { font-size: clamp(22px, 3.7svh, 28px); margin-bottom: 3px; }
