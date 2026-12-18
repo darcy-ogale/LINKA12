@@ -97,9 +97,9 @@ Like Facebook / Messenger, every chat message has: **Reply**, **Forward**, **Cop
 
 ### "Active 20m ago" in chats
 
-- Under the name at the top of a chat (and in the chat info panel): **Active now** while the person has LINKA open, otherwise **Active 20m ago** / **Active 3h ago** / **Active 2d ago**, like Messenger. After a week it says **Last active Dec 8** (the date). It says **Offline** only when no time has been recorded for that person yet, or before this is set up.
-- **How it works**: while LINKA is on screen the app calls `touch_last_active()` once a minute, and again when you switch away or come back. The database stores one time per person (`last_active`), always from its own clock.
-- **Setup**: run `supabase/active-status.sql` once (safe to re-run; run it again after re-running `schema.sql`, which removes its permissions). Without it chats keep saying "Offline". The result of `supabase/admin.sql` tells you when this is missing or was wiped.
+- Under the name at the top of a chat (and in the chat info panel): **Active now** while the person has LINKA open, otherwise **Active 20m ago** / **Active 3h ago** / **Active 2d ago**, like Messenger. After a week it says **Last active Dec 8** (the date). It says **Offline** only when no time has been recorded for that person yet, or before this is set up. When you are looking at a chat and the person leaves LINKA, it changes from **Active now** to **Active 1m ago** straight away, even before the database has their time.
+- **How it works**: while LINKA is on screen the app calls `touch_last_active()` once a minute, and again when you switch away or come back. The database stores one time per person (`last_active`), always from its own clock. The app reads it through `public.last_active_of()`, which keeps working after a re-run of `schema.sql` (that file takes the permissions on the `last_active` table away, but not on functions).
+- **Setup**: run `supabase/active-status.sql` once (safe to re-run; run it again after re-running `schema.sql`, which removes the table's permissions, and after an update of this file). Without it chats keep saying "Offline". The result of `supabase/admin.sql` tells you when this is missing or was wiped.
 - **Privacy**: only you and the people you have a chat with can see your time, and not after either of you blocked the other. Nobody can write anyone else's time, or a time other than now.
 
 ## My Day reactions

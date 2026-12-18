@@ -26,7 +26,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { useCounts } from '../context/CountsContext';
-import { useOnline } from '../context/PresenceContext';
+import { useLeftAt, useOnline } from '../context/PresenceContext';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import HomeLayout from '../layouts/HomeLayout';
@@ -1027,6 +1027,7 @@ export function MessagesPage() {
   const { toast } = useToast();
   const { refresh: refreshCounts } = useCounts();
   const online = useOnline();
+  const leftAt = useLeftAt();
   const { startCall, inCall } = useCall();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -1392,7 +1393,10 @@ export function MessagesPage() {
     const again = setInterval(load, 5 * 60000);
     return () => { alive = false; clearInterval(tick); clearInterval(again); };
   }, [otherId, isOnline]);
-  const status = isOnline ? 'Active now' : (activeAgo(activeAt) || 'Offline');
+  // the newer of the database's time and the moment we saw them leave
+  const seenLeaving = other ? leftAt(other.id) : null;
+  const lastOn = seenLeaving && (!activeAt || seenLeaving > new Date(activeAt).getTime()) ? new Date(seenLeaving).toISOString() : activeAt;
+  const status = isOnline ? 'Active now' : (activeAgo(lastOn) || 'Offline');
   const items = buildItems(messages, user.id);
   const lastSeen = [...messages].reverse().find((m) => m.sender_id === user.id && m.read_at);
   const sharedImages = messages.filter((m) => m.image_url).map((m) => m.image_url);
