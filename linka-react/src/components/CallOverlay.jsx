@@ -55,7 +55,8 @@ function CallScreen() {
   if (phase === 'ringing') status = `Incoming ${kindWord} call…`;
   else if (phase === 'calling') status = ui.note || 'Calling…';
   else if (phase === 'connecting') status = ui.note || 'Connecting…';
-  else if (phase === 'active') status = ui.note || `${clock(secs)}${ui.weak ? ' · Weak connection' : ''}`;
+  // while their camera is showing the clock is left out (only a notice such as Reconnecting… or Weak connection shows)
+  else if (phase === 'active') status = ui.note || (showRemote ? (ui.weak ? 'Weak connection' : '') : `${clock(secs)}${ui.weak ? ' · Weak connection' : ''}`);
   else status = ui.note;
 
   const bg = peer.avatar_url ? { backgroundImage: `url(${JSON.stringify(peer.avatar_url)})` } : undefined;
