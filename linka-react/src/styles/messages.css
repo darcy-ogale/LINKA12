@@ -555,7 +555,19 @@ svg {
     text-overflow: ellipsis;
 }
 
-.conversation-top span {
+/* the time (and the unread count under it) sit at the right end, in the middle of the row */
+.conversation-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+
+    gap: 5px;
+
+    flex-shrink: 0;
+}
+
+.conversation-time {
     color: #9aa3b2;
     font-size: 11px;
 

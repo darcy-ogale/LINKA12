@@ -1472,12 +1472,14 @@ export function MessagesPage() {
                 <div className="conversation-info">
                   <div className="conversation-top">
                     <strong>{c.other.full_name}</strong>
-                    <span>{c.last ? formatListTime(c.last.created_at) : ''}</span>
                   </div>
                   <div className="conversation-bottom">
                     <p>{preview(c)}</p>
-                    {c.unread > 0 && <span className="unread-count">{c.unread}</span>}
                   </div>
+                </div>
+                <div className="conversation-meta">
+                  <span className="conversation-time">{c.last ? formatListTime(c.last.created_at) : ''}</span>
+                  {c.unread > 0 && <span className="unread-count">{c.unread}</span>}
                 </div>
               </div>
               {!touchUi && (
