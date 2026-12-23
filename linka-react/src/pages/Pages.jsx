@@ -139,10 +139,7 @@ export function Login() {
             <div className="login-header">
               <h2><span className="pc-only">Welcome Back</span><span className="ph-only">Hello there!</span></h2>
               <p><span className="pc-only">Log in to stay connected with your friends</span><span className="ph-only">Sign in to LINKA</span></p>
-              <span className="lg-chip pc-only">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5Z" /></svg>
-                Chat • Voice • Video
-              </span>
+              <span className="lg-chip pc-only">Stay Close. Stay Connected.</span>
             </div>
 
             {deactivated && (
