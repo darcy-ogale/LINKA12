@@ -109,7 +109,7 @@ export default function AuthStage() {
           <img className="au-mark" src={markImg} alt="" draggable="false" />
           <img className="au-word" src={wordImg} alt="LINKA" draggable="false" />
         </div>
-        <p className="lg-tag">Chat • Connect • Link</p>
+        <p className="lg-tag">Stay Close. Stay Connected.</p>
       </header>
     </>
   );
