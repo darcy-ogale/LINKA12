@@ -136,6 +136,11 @@ export function Login() {
 
         <section className="au-panel">
           <div className="login-card">
+            <div className="login-tabs">
+              <button type="button" className="on" aria-current="page">Log in</button>
+              <button type="button" onClick={() => setSignup(true)}>Create account</button>
+            </div>
+
             <div className="login-header">
               <h2>Welcome back</h2>
               <p>Log in to continue to LINKA</p>
