@@ -10,7 +10,7 @@ import girl1 from '../assets/people/girl-1.jpg';
 import girl2 from '../assets/people/girl-2.jpg';
 import girl3 from '../assets/people/girl-3.jpg';
 import girl4 from '../assets/people/girl-4.jpg';
-import { IconMic, IconPhoneDown, IconVideo } from './Icons';
+import { IconCamera, IconChat, IconMic, IconPhoneDown, IconVideo } from './Icons';
 
 /**
  * The left side of the log in / forgot password pages: the LINKA name, a headline and a small "network" of people
@@ -53,8 +53,9 @@ function Network() {
         </span>
       ))}
 
-      <div className="au-bubble" style={{ left: '33%', top: '9%' }}>
-        Are you free tonight?
+      <div className="au-bubble" style={{ left: '33%', top: '4%' }}>
+        <img className="au-bub-av" src={girl1} alt="" draggable="false" />
+        <span className="au-bub-text"><b>Mia</b>Are you free tonight?</span>
         <span className="au-react"><img src={heartImg} alt="" draggable="false" /></span>
       </div>
       <div className="au-typing" style={{ left: '70%', top: '79%' }}><i /><i /><i /></div>
@@ -95,6 +96,13 @@ export default function AuthStage({ title, text, children }) {
         <h1>{title}</h1>
         <p>{text}</p>
         {children}
+        {!children && (
+          <ul className="au-features">
+            <li><span className="ic"><IconChat /></span><span><b>Messages</b>Chat in real time</span></li>
+            <li><span className="ic"><IconVideo /></span><span><b>Calls</b>Voice and video</span></li>
+            <li><span className="ic"><IconCamera /></span><span><b>Stories</b>Share your day</span></li>
+          </ul>
+        )}
       </div>
       <Network />
     </section>
