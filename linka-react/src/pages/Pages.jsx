@@ -132,18 +132,17 @@ export function Login() {
   return (
     <>
       <main className="au-page">
-        <AuthStage title="Stay Close. Stay Connected." text="Connect with the people who matter, share your moments, and build meaningful connections." />
+        <AuthStage />
 
         <section className="au-panel">
           <div className="login-card">
-            <div className="login-tabs">
-              <button type="button" className="on" aria-current="page">Log in</button>
-              <button type="button" onClick={() => setSignup(true)}>Create account</button>
-            </div>
-
             <div className="login-header">
-              <h2>Welcome back</h2>
-              <p>Log in to continue to LINKA</p>
+              <h2><span className="pc-only">Welcome Back</span><span className="ph-only">Hello there!</span></h2>
+              <p><span className="pc-only">Log in to stay connected with your friends</span><span className="ph-only">Sign in to LINKA</span></p>
+              <span className="lg-chip pc-only">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5Z" /></svg>
+                Chat • Voice • Video
+              </span>
             </div>
 
             {deactivated && (
@@ -156,7 +155,7 @@ export function Login() {
 
             <form id="loginForm" onSubmit={submit} noValidate>
               <div className="input-group">
-                <label htmlFor="email">Email address</label>
+                <label htmlFor="email" className="sr-only">Email address</label>
                 <div className="input-wrapper">
                   {MailIcon}
                   <input type="email" id="email" placeholder="Enter email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -164,23 +163,24 @@ export function Login() {
               </div>
 
               <div className="input-group">
-                <div className="password-label">
-                  <label htmlFor="password">Password</label>
-                  <Link to="/forgot-password" className="forgot-password">Forgot password?</Link>
-                </div>
+                <label htmlFor="password" className="sr-only">Password</label>
                 <PasswordField id="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" />
               </div>
 
               <div className="form-options">
                 <label className="remember">
-                  <input type="checkbox" role="switch" id="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                  <input type="checkbox" id="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                   <span className="custom-checkbox" />
                   <span>Remember me</span>
                 </label>
+                <Link to="/forgot-password" className="forgot-password">Forgot password?</Link>
               </div>
 
               <button type="submit" className={`login-button${busy ? ' loading' : ''}`} id="loginButton" disabled={busy}>
-                <span className="button-text">Log in</span>
+                <span className="button-text">
+                  Log in
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
                 <span className="loader" />
               </button>
               <div className="message" id="message" role="alert" style={{ color: msg.ok ? '#16804a' : '#d92d20' }}>{msg.text}</div>
@@ -199,10 +199,10 @@ export function Login() {
               </button>
             </div>
 
-            <div className="signup">
-              <span>Don't have an account?</span>
-              <a href="#create" onClick={(e) => { e.preventDefault(); setSignup(true); }}>Create account</a>
-            </div>
+            <p className="signup">
+              <span className="pc-only">New to LINKA?</span><span className="ph-only">New here?</span>{' '}
+              <a href="#create" onClick={(e) => { e.preventDefault(); setSignup(true); }}>Create an account</a>
+            </p>
           </div>
         </section>
       </main>
@@ -444,13 +444,7 @@ export function ForgotPassword({ fromLink = false }) {
   return (
     <>
       <main className="au-page">
-        <AuthStage title="Account recovery" text="Regain access to your account in three quick, secure steps. We will never ask for your current password.">
-          <ul className="fp-points">
-            <li><span>✓</span> Verification sent to your email</li>
-            <li><span>✓</span> Links and codes expire for your safety</li>
-            <li><span>✓</span> Strong password required</li>
-          </ul>
-        </AuthStage>
+        <AuthStage />
 
         <section className="au-panel">
           <div className="login-card fp-card">
@@ -524,6 +518,12 @@ export function ForgotPassword({ fromLink = false }) {
               <a className="fp-btn as-link" href="/login" onClick={(e) => { e.preventDefault(); navigate('/login'); }}>Back to log in</a>
             </div>
           </div>
+
+          <ul className="fp-points">
+            <li><span>✓</span> Verification sent to your email</li>
+            <li><span>✓</span> Links and codes expire for your safety</li>
+            <li><span>✓</span> Strong password required</li>
+          </ul>
         </section>
       </main>
     </>
