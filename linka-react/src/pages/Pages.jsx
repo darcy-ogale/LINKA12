@@ -174,10 +174,7 @@ export function Login() {
               </div>
 
               <button type="submit" className={`login-button${busy ? ' loading' : ''}`} id="loginButton" disabled={busy}>
-                <span className="button-text">
-                  Log in
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </span>
+                <span className="button-text">Log in</span>
                 <span className="loader" />
               </button>
               <div className="message" id="message" role="alert" style={{ color: msg.ok ? '#16804a' : '#d92d20' }}>{msg.text}</div>
