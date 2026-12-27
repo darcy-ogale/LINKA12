@@ -74,7 +74,7 @@ begin
   end loop;
 end $$;
 alter table public.notifications add constraint notifications_type_check
-  check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system','share','comment_reaction'));
+  check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system','share','comment_reaction','relationship_request','relationship_accepted'));
 
 -- Tell the author of the original post (only if they can actually open the share).
 create or replace function private.on_share_insert() returns trigger

@@ -327,7 +327,7 @@ create table if not exists public.notifications (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references public.profiles(id) on delete cascade,
   actor_id   uuid references public.profiles(id) on delete cascade,
-  type       text not null check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system')),
+  type       text not null check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system','relationship_request','relationship_accepted')),
   post_id    uuid references public.posts(id) on delete cascade,
   story_id   uuid references public.stories(id) on delete cascade,
   snippet    text,

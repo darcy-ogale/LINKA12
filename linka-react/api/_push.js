@@ -43,6 +43,8 @@ export function notificationText(n, actor) {
     case 'connection_request': return `${who} sent you a connection request`;
     case 'connection_accepted': return `${who} accepted your connection request`;
     case 'story_reaction': return `${who} reacted to your story`;
+    case 'relationship_request': return `${who} wants to list you as their partner`;
+    case 'relationship_accepted': return `${who} confirmed your relationship`;
     case 'comment_reaction': return `${who} reacted to your comment`;
     case 'system': return quote || 'You have a new notification';
     default: return quote ? `${who}: ${quote}` : `${who} sent you a notification`;

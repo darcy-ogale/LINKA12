@@ -2285,3 +2285,23 @@ body:not(.dark) .post-card {
         font-size: 12px;
     }
 }
+
+
+/* =========================================================
+   PARTNER INVITATIONS (own profile)
+========================================================= */
+.rel-invite{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #edf0f5}
+.rel-invite:first-of-type{border-top:0;padding-top:4px}
+.rel-invite-av{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;display:block}
+.rel-invite-av img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.rel-invite-text{min-width:0;flex:1}
+.rel-invite-text p{margin:0;font-size:13px;line-height:1.4;color:#1c2330}
+.rel-invite-text small{display:block;margin-top:2px;font-size:12px;color:#667085}
+.rel-invite-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rel-invite-actions .primary-btn,.rel-soft-btn{flex:1;min-width:96px;justify-content:center;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:700}
+.rel-soft-btn{border:0;background:#e8f0fc;color:#1264e8;cursor:pointer}
+.rel-invite-actions button:disabled{opacity:.6;cursor:default}
+body.dark .rel-invite{border-top-color:#3a3b3c}
+body.dark .rel-invite-text p{color:#e4e6eb}
+body.dark .rel-invite-text small{color:#a8abb0}
+body.dark .rel-soft-btn{background:#263a5c;color:#8ab8ff}

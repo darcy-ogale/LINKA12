@@ -14,3 +14,15 @@ body.dark ::-webkit-scrollbar-thumb:hover{background:#1264e8}
 @media(max-width:640px){.ui-overlay{padding:10px;align-items:flex-end}.ui-modal{border-radius:20px 20px 12px 12px;max-height:92vh}.ui-head{padding:17px}.ui-body{padding:17px}.ui-profile-edit{grid-template-columns:1fr}.ui-profile-photo{justify-items:center}.ui-actions{flex-wrap:wrap}.ui-actions .ui-btn{flex:1;min-width:110px}}
 
 .ui-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+/* Edit profile: who I am listed with / the invitation I sent */
+.ep-with-row{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid #d8dee8;border-radius:12px;background:#f7faff}
+.ep-with-av{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;display:block}
+.ep-with-av img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.ep-with-name{flex:1;min-width:0;display:grid;font-weight:700;color:#101828;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-with-name small{font-weight:500;color:#667085;font-size:12px}
+.ep-with-row .ui-btn{flex:none;min-width:0;padding:8px 14px}
+.ep-with-hint{margin:0;font-size:12px;line-height:1.45;color:#667085}
+body.dark .ep-with-row{background:#172033;border-color:#344054}
+body.dark .ep-with-name{color:#f8fafc}
+body.dark .ep-with-name small,body.dark .ep-with-hint{color:#98a2b3}

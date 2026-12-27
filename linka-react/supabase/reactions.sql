@@ -92,7 +92,7 @@ begin
   end loop;
 end $$;
 alter table public.notifications add constraint notifications_type_check
-  check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system','share','comment_reaction'));
+  check (type in ('like','comment','mention','connection_request','connection_accepted','story_reaction','system','share','comment_reaction','relationship_request','relationship_accepted'));
 
 -- Tell the comment's author. The snippet is "<reaction>|<start of the comment>"; changing or removing
 -- your reaction replaces / removes that notification, so there is never more than one per comment and person.

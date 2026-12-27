@@ -144,6 +144,14 @@ Like Facebook, a profile can show a relationship status: **Single, In a relation
 
 **Database:** this adds one column (`profiles.relationship_status`), so run `supabase/all.sql` once in the Supabase SQL Editor (it is safe to run again). Until then the app keeps working as before: profiles load without the status, and choosing one says what to run.
 
+### Inviting someone to be your partner
+Like Facebook, the statuses that can be shared (**In a relationship, Engaged, Married, In a civil union, In a domestic partnership, In an open relationship, It's complicated**) show a **With** list in Edit profile with the people you are connected with. Pick one and save: they get an invitation (a notification, and a push if they turned alerts on) with **Confirm** and **Not now**. Only when they confirm do both profiles show "In a relationship with <name>" (the name opens their profile).
+
+- **Waiting for an answer:** your Edit profile shows "Waiting for them to confirm" with a **Cancel** button, and your profile shows the same in a **Relationship** card. One invitation at a time; inviting someone else replaces it. Their invitation also shows in that card on their own profile, so it is not lost if they dismissed the notification or have alerts off.
+- **Ending it:** **Remove** in Edit profile removes the link on both sides (you both keep your status). Changing your own status to something else (or to Single) also ends it for both of you, and withdraws an invitation you sent for the old status. Blocking your partner ends it too.
+- **Rules (checked by the database, not the app):** you can only invite someone you are connected with; not yourself; neither of you can already be listed with someone else; and nobody can write the link themselves, only the confirmation sets it.
+- **Database:** run `supabase/all.sql` once (it now includes `supabase/relationship.sql`: the `profiles.relationship_partner` column, the `relationship_requests` table, four functions and the two new notification types). Safe to run again. Until then everything else works and the "With" list says it needs the one-time update when you try to send an invitation.
+
 ## Deleting a story
 The trash button in your own story opens a "Delete this story?" box right on top of the story (dialog boxes now sit above the story viewer, the photo viewer and the story editor, and below calls). While it is open the story stays paused and ignores the arrow keys, so it can't move on or close behind the box. Cancel keeps the story; Delete removes it, closes the viewer and takes it out of the Stories row straight away.
 

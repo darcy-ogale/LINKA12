@@ -6,15 +6,23 @@ export const PROFILE_COLUMNS =
 
 export const MINI = 'id, username, full_name, avatar_url, badges';
 
-// The relationship status column only exists once the database update (supabase/all.sql) has been run. Until then profiles
-// load without it, instead of every profile failing to load because one column is missing.
+// The relationship columns only exist once the database update (supabase/all.sql) has been run. Until then profiles load
+// without them, instead of every profile failing to load because one column is missing.
 const REL = 'relationship_status';
-let relationshipReady = true;
-const columns = () => (relationshipReady ? `${PROFILE_COLUMNS}, ${REL}` : PROFILE_COLUMNS);
-const relationshipMissing = (e) => !!e && `${e.message || ''} ${e.details || ''}`.includes(REL);
+const OPTIONAL = [REL, 'relationship_partner'];
+const missing = new Set();
+const columns = () => [PROFILE_COLUMNS, ...OPTIONAL.filter((c) => !missing.has(c))].join(', ');
+const errText = (e) => `${(e && e.message) || ''} ${(e && e.details) || ''}`;
+const relationshipMissing = (e) => !!e && errText(e).includes(REL);
 async function withColumns(make) {
   let res = await make(columns());
-  if (res.error && relationshipReady && relationshipMissing(res.error)) { relationshipReady = false; res = await make(columns()); }
+  // drop whichever optional column the database says it does not have, and try again
+  for (let i = 0; i < OPTIONAL.length && res.error; i++) {
+    const c = OPTIONAL.find((x) => !missing.has(x) && errText(res.error).includes(x));
+    if (!c) break;
+    missing.add(c);
+    res = await make(columns());
+  }
   return res;
 }
 

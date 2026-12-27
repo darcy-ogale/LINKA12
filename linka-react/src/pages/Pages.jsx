@@ -46,6 +46,7 @@ import { IconAccount, IconBack, IconBell, IconBlock, IconBookmark, IconCamera, I
 import { chatItems, ForwardModal, MaIcon, messageItems, MessageMenu, MessageSheet, Quote, ReplyBar, snippet } from '../components/MessageActions';
 import PasswordField, { MailIcon } from '../components/PasswordField';
 import { relationshipLabel } from '../lib/relationship';
+import { cancelInvitation, getPartner, myInvitations, respondInvitation } from '../services/relationship';
 import PeopleModal from '../components/PeopleModal';
 import PersonCard from '../components/PersonCard';
 import PhotoViewer from '../components/PhotoViewer';
@@ -611,6 +612,9 @@ export function ProfilePage() {
   const [photoData, setPhotoData] = useState({ items: [], historyOk: true });
   const [viewer, setViewer] = useState(null); // { scope: 'all' | 'avatar' | 'cover' | 'post', start }
   const [rel, setRel] = useState({ state: 'none' });
+  const [partner, setPartner] = useState(null); // who this profile is listed with (after they confirmed)
+  const [invites, setInvites] = useState({ incoming: [], outgoing: [] }); // my own profile: partner invitations waiting for an answer
+  const [inviteBusy, setInviteBusy] = useState(false);
   const { refresh: refreshCounts } = useCounts();
   const [blk, setBlk] = useState(null); // 'by_me' | 'by_them' | null: who blocked whom between me and this person
   const [editing, setEditing] = useState(false);
@@ -639,11 +643,14 @@ export function ProfilePage() {
       setCounts({ connections: c, posts: n });
       setPhotoData(ph);
       setBlk(null);
+      setPartner(await getPartner(p.relationship_partner).catch(() => null));
       if (p.id === user.id) {
         const mine = await fetchMyConnections(user.id);
         setFriends(mine.accepted.map((r) => r.other));
+        setInvites(await myInvitations(user.id).catch(() => ({ incoming: [], outgoing: [] })));
       } else {
         setFriends([]);
+        setInvites({ incoming: [], outgoing: [] });
         setRel(await relationWith(user.id, p.id));
         setBlk(await blockState(user.id, p.id).catch(() => null));
       }
@@ -725,6 +732,28 @@ export function ProfilePage() {
   const cancel = async () => {
     try { await removeConnection(rel.id); setRel({ state: 'none' }); refreshCounts(); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
+  // partner invitations: answer one I received (Confirm / Not now) or take back the one I sent
+  const refreshRelationship = async () => {
+    const p = await getProfile(user.id);
+    setProfile(p); setMe(p);
+    setPartner(await getPartner(p.relationship_partner).catch(() => null));
+    setInvites(await myInvitations(user.id).catch(() => ({ incoming: [], outgoing: [] })));
+    refreshCounts();
+  };
+  const answerInvite = async (inv, accept) => {
+    setInviteBusy(true);
+    try {
+      await respondInvitation(inv.requester_id, accept);
+      await refreshRelationship();
+      toast(accept ? `You and ${inv.other.full_name} are now listed together` : 'Invitation declined');
+    } catch (e) { toast(friendlyError(e), 'error'); refreshRelationship().catch(() => {}); }
+    setInviteBusy(false);
+  };
+  const withdrawInvite = async () => {
+    setInviteBusy(true);
+    try { await cancelInvitation(); await refreshRelationship(); toast('Invitation cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
+    setInviteBusy(false);
+  };
   const message = async () => {
     try { await openConversation(user.id, profile.id); navigate(`/messages?with=${profile.id}`); } catch (e) { toast(friendlyError(e), 'error'); }
   };
@@ -746,7 +775,9 @@ export function ProfilePage() {
     profile.occupation && { icon: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', text: profile.occupation },
     profile.website && { icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', text: profile.website, href: /^https?:/.test(profile.website) ? profile.website : `https://${profile.website}` },
     profile.location && { icon: 'M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', text: profile.location },
-    relationshipLabel(profile.relationship_status) && { icon: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.9 4.5c1.9 0 3.5 1 5.1 3 1.6-2 3.2-3 5.1-3 3.3 0 5.3 3.1 4.1 6.6-1.7 4.8-9.2 9.4-9.2 9.4z', text: relationshipLabel(profile.relationship_status) },
+    relationshipLabel(profile.relationship_status) && { icon: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.9 4.5c1.9 0 3.5 1 5.1 3 1.6-2 3.2-3 5.1-3 3.3 0 5.3 3.1 4.1 6.6-1.7 4.8-9.2 9.4-9.2 9.4z', text: relationshipLabel(profile.relationship_status),
+      // "In a relationship with <name>": the name opens their profile (only shown once they confirmed)
+      node: partner ? <span>{relationshipLabel(profile.relationship_status)} with <Link to={`/u/${partner.username}`} className="lk-tag">{partner.full_name}</Link></span> : null },
   ].filter(Boolean);
 
   const firstName = profile.full_name.split(' ')[0];
@@ -760,13 +791,44 @@ export function ProfilePage() {
         {items.map((it) => (
           <div className="about-item" key={it.text}>
             <div className="about-icon">{ico(it.icon)}</div>
-            {it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer nofollow" className="lk-link-reset">{it.text}</a> : <span>{it.text}</span>}
+            {it.node ? it.node : it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer nofollow" className="lk-link-reset">{it.text}</a> : <span>{it.text}</span>}
           </div>
         ))}
         {!items.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{mine ? 'Add your occupation, relationship status, website and location to tell people about yourself.' : 'No details added yet.'}</p>}
       </div>
     </div>
   );
+  // my own profile: invitations to be listed as someone's partner, and the one I sent that has not been answered yet
+  const inviteCard = mine && (invites.incoming.length > 0 || invites.outgoing.length > 0) ? (
+    <div className="profile-card rel-invites">
+      <div className="card-title-row"><h2>Relationship</h2></div>
+      {invites.incoming.map((inv) => (
+        <div className="rel-invite" key={inv.id}>
+          <Link className="rel-invite-av lk-link-reset" to={`/u/${inv.other.username}`}><AvatarImg profile={inv.other} /></Link>
+          <div className="rel-invite-text">
+            <p><strong>{inv.other.full_name}</strong> wants to list you as their partner</p>
+            <small>{relationshipLabel(inv.kind)}</small>
+            <div className="rel-invite-actions">
+              <button type="button" className="primary-btn" disabled={inviteBusy} onClick={() => answerInvite(inv, true)}>Confirm</button>
+              <button type="button" className="rel-soft-btn" disabled={inviteBusy} onClick={() => answerInvite(inv, false)}>Not now</button>
+            </div>
+          </div>
+        </div>
+      ))}
+      {invites.outgoing.map((inv) => (
+        <div className="rel-invite" key={inv.id}>
+          <Link className="rel-invite-av lk-link-reset" to={`/u/${inv.other.username}`}><AvatarImg profile={inv.other} /></Link>
+          <div className="rel-invite-text">
+            <p>Waiting for <strong>{inv.other.full_name}</strong> to confirm</p>
+            <small>{relationshipLabel(inv.kind)}</small>
+            <div className="rel-invite-actions">
+              <button type="button" className="rel-soft-btn" disabled={inviteBusy} onClick={withdrawInvite}>Cancel invitation</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : null;
   const friendLink = (f) => (
     <Link className="friend lk-link-reset" key={f.id} to={`/u/${f.username}`}>
       <div className="friend-avatar"><AvatarImg profile={f} /></div>
@@ -902,6 +964,7 @@ export function ProfilePage() {
         <section className="profile-content">
           {!phone && (
             <aside className="profile-sidebar">
+              {inviteCard}
               {aboutCard('About me', aboutItems)}
               {friendsCard(() => setFriendsModal(true))}
               {photosCard}
@@ -910,6 +973,7 @@ export function ProfilePage() {
 
           <div className="profile-feed">
             {/* on a phone About and Connections are tabs, so the Posts tab shows only the posts */}
+            {phone && inviteCard}
             {phone && tab === 'about' && aboutCard('About', aboutTabItems)}
             {phone && tab === 'friends' && friendsTab}
             {mine && !['photos', 'about', 'friends'].includes(tab) && (
@@ -1962,7 +2026,7 @@ export function Connections() {
 const TYPE_TABS = {
   all: () => true,
   mentions: (n) => n.type === 'mention' || n.type === 'comment' || n.type === 'share',
-  connections: (n) => n.type === 'connection_request' || n.type === 'connection_accepted',
+  connections: (n) => n.type === 'connection_request' || n.type === 'connection_accepted' || n.type === 'relationship_request' || n.type === 'relationship_accepted',
   system: (n) => n.type === 'system',
 };
 
@@ -1976,6 +2040,9 @@ function describe(n) {
     case 'connection_request': return ['sent you a connection request', 'You have a new connection request waiting for you.'];
     case 'connection_accepted': return ['accepted your connection request', 'You are now connected.'];
     case 'story_reaction': return ['reacted to your story', ''];
+    // the snippet is the status they chose ("in_relationship", "married", ...)
+    case 'relationship_request': return ['wants to list you as their partner', relationshipLabel(n.snippet) || 'Relationship'];
+    case 'relationship_accepted': return ['confirmed your relationship', relationshipLabel(n.snippet) ? `You are now listed together: ${relationshipLabel(n.snippet)}.` : 'You are now listed together.'];
     case 'comment_reaction': {
       // the snippet is "<reaction>|<start of your comment>"
       const [key, ...rest] = (n.snippet || '').split('|');
@@ -2012,7 +2079,7 @@ export function Notifications() {
   const open = (n) => {
     read(n);
     if (n.post_id) navigate(`/post/${n.post_id}`);
-    else if (n.type.startsWith('connection') && n.actor) navigate(`/u/${n.actor.username}`);
+    else if ((n.type.startsWith('connection') || n.type.startsWith('relationship')) && n.actor) navigate(`/u/${n.actor.username}`);
     else if (n.type === 'story_reaction') navigate('/');
   };
 
@@ -2028,6 +2095,16 @@ export function Notifications() {
       setAccepted((a) => ({ ...a, [n.id]: true }));
       read(n); toast(`You and ${n.actor.full_name} are now connected`); refresh();
     } catch (e) { toast(friendlyError(e), 'error'); }
+  };
+
+  // a partner invitation: Confirm lists the two of us together, Not now declines it (the database removes the notification either way)
+  const answerRel = async (n, yes) => {
+    try {
+      await respondInvitation(n.actor_id, yes);
+      setItems((l) => l.filter((x) => x.id !== n.id));
+      toast(yes ? `You and ${n.actor.full_name} are now listed together` : 'Invitation declined');
+      refresh(); load();
+    } catch (e) { toast(friendlyError(e), 'error'); load(); }
   };
 
   const remove = async (n) => {
@@ -2056,6 +2133,7 @@ export function Notifications() {
           {shown.map((n) => {
             const [what, detail] = describe(n);
             const pending = n.type === 'connection_request' && !accepted[n.id];
+            const partnerAsk = n.type === 'relationship_request' && !!n.actor;
             return (
               <article key={n.id} className={`notification${n.read_at ? '' : ' unread'}`} data-type={n.type}
                 onClick={(e) => { if (!e.target.closest('button')) open(n); }} style={{ cursor: 'pointer' }}>
@@ -2067,6 +2145,11 @@ export function Notifications() {
                 </div>
                 {pending ? (
                   <button type="button" className="accept fb-btn pri" onClick={() => accept(n)}>Accept</button>
+                ) : partnerAsk ? (
+                  <div className="notif-rel-actions">
+                    <button type="button" className="accept fb-btn pri" onClick={() => answerRel(n, true)}>Confirm</button>
+                    <button type="button" className="fb-btn sec" onClick={() => answerRel(n, false)}>Not now</button>
+                  </div>
                 ) : (
                   <button type="button" className="more" aria-label="Dismiss notification" title="Dismiss" onClick={() => remove(n)}>•••</button>
                 )}

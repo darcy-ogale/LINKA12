@@ -16,6 +16,12 @@ export const RELATIONSHIPS = [
   { key: 'widowed', label: 'Widowed' },
 ];
 
+// the statuses that can be shared with a partner (invite someone, they confirm); same list as supabase/relationship.sql
+const WITH_PARTNER = new Set(['in_relationship', 'engaged', 'married', 'civil_union', 'domestic_partnership', 'open_relationship', 'complicated']);
+
+/** Can this status be shared with another person? (Single, Divorced and the like cannot.) */
+export const canHavePartner = (key) => WITH_PARTNER.has(key);
+
 const LABELS = Object.fromEntries(RELATIONSHIPS.map((r) => [r.key, r.label]));
 
 /** "in_relationship" -> "In a relationship" ('' for nothing, or for a value this version does not know). */
