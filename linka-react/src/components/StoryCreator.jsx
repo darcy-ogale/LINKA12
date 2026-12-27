@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { createStory } from '../services/stories';
+import { startPosting } from '../lib/posting';
 import { IMAGE_TYPES, VIDEO_TYPES } from '../services/storage';
 import { AvatarImg } from './Avatar';
 import { friendlyError } from '../lib/format';
@@ -169,7 +169,7 @@ export default function StoryCreator({ onClose, onCreated }) {
   const [range, setRange] = useState({ from: 0, to: 0 });
   const [frames, setFrames] = useState([]);
   const [play, setPlay] = useState({ at: 0, playing: true });
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false); // a video starts with its sound on, like it will for the people watching
   const [trimOpen, setTrimOpen] = useState(false); // the trim bar only opens when you choose "Trim video"
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -280,13 +280,15 @@ export default function StoryCreator({ onClose, onCreated }) {
         upload = new File([blob], 'story.jpg', { type: 'image/jpeg' });
       }
       if (mode === 'video' && (range.from > 0.05 || range.to < duration - 0.05)) trim = [range.from, range.to];
-      const { dropped } = await createStory(user.id, {
+      // Posting goes on in the background (lib/posting.js): the editor closes now, a "Sharing…" card shows in the My Day row
+      // and a toast says when the story is up.
+      const preview = mode === 'text' ? { text: text.trim(), bg: BGS[bg] } : { url: URL.createObjectURL(upload) };
+      startPosting(user.id, {
         kind: mode, file: upload, text, bg: BGS[bg], trim,
         caption: mode === 'video' ? caption : '',
         alt: mode === 'photo' ? alt : '',
         aiLabel,
-      });
-      toast(dropped ? 'Added to your story. The AI label / alternative text need the latest database update to be saved.' : 'Added to your story');
+      }, preview);
       onCreated?.();
       onClose();
     } catch (e) { setMsg(friendlyError(e)); setBusy(false); }
@@ -324,6 +326,12 @@ export default function StoryCreator({ onClose, onCreated }) {
     if (!v) return;
     v.currentTime = rangeRef.current.from;
     v.play().catch(() => {});
+  };
+  // Start with sound. If the browser refuses to play with sound, play muted and let the speaker button show it.
+  const begin = (e) => {
+    const v = e.currentTarget;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}); });
   };
   const togglePlay = () => {
     const v = videoRef.current;
@@ -500,7 +508,7 @@ export default function StoryCreator({ onClose, onCreated }) {
               {mode === 'video' && (
                 <>
                   <video ref={videoRef} className="mdf-vid" src={url} autoPlay muted={muted} playsInline
-                    onTimeUpdate={tick} onPlay={tick} onPause={() => setPlay((p) => ({ ...p, playing: false }))} onEnded={replay} />
+                    onLoadedData={begin} onTimeUpdate={tick} onPlay={tick} onPause={() => setPlay((p) => ({ ...p, playing: false }))} onEnded={replay} />
                   <div className="mdf-vtop">
                     <div className="mdf-vbar"><i style={{ width: `${progress * 100}%` }} /></div>
                     <div className="mdf-vhead">

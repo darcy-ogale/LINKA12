@@ -2309,7 +2309,8 @@ body.dark .rel-soft-btn{background:#263a5c;color:#8ab8ff}
 
 /* =========================================================
    MY DAY RING ON THE PROFILE PICTURE (like Facebook)
-   blue while there is something new to watch (always on your own), grey once it has all been seen
+   someone else's: blue while there is something new to watch, grey once you have seen it all.
+   Yours is the same as your circle on Home: grey; when somebody viewed it since you last opened it, a second blue ring that breathes
 ========================================================= */
 .profile-avatar-wrapper.has-story::before{
     content:"";
@@ -2323,3 +2324,20 @@ body.dark .rel-soft-btn{background:#263a5c;color:#8ab8ff}
 body.dark .profile-avatar-wrapper.has-story.seen::before{background:#6b6e73}
 .profile-avatar-wrapper.has-story .profile-avatar{position:relative;z-index:1}
 .profile-avatar-wrapper.has-story .avatar-edit{z-index:2}
+
+/* my own: the grey ring of my circle on Home ... */
+.profile-avatar-wrapper.has-story.own::before{background:#c4ccd8}
+body.dark .profile-avatar-wrapper.has-story.own::before{background:#6a6b6d}
+/* ... and when somebody viewed it since I last opened it: blue, with a second ring (a gap in between) that breathes */
+.profile-avatar-wrapper.has-story.own.has-views{--lk-hl:#2585ff;--lk-gap:#fff}
+body.dark .profile-avatar-wrapper.has-story.own.has-views{--lk-hl:#4599ff;--lk-gap:#242526}
+.profile-avatar-wrapper.has-story.own.has-views::before{
+    background:var(--lk-hl);
+    box-shadow:0 0 0 3px var(--lk-gap),0 0 0 6px var(--lk-hl);
+    animation:lk-profile-glow 2s ease-in-out infinite;
+}
+@keyframes lk-profile-glow{
+    0%,100%{box-shadow:0 0 0 3px var(--lk-gap),0 0 0 5px var(--lk-hl)}
+    50%{box-shadow:0 0 0 3px var(--lk-gap),0 0 0 8px var(--lk-hl)}
+}
+@media(prefers-reduced-motion:reduce){.profile-avatar-wrapper.has-story.own.has-views::before{animation:none}}

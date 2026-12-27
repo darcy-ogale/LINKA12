@@ -7,6 +7,7 @@ import { CountsProvider } from './context/CountsContext';
 import { PresenceProvider } from './context/PresenceContext';
 import { CallProvider } from './context/CallContext';
 import CallOverlay from './components/CallOverlay';
+import PostingHost from './components/PostingHost';
 import PushHost from './components/PushHost';
 import NetworkStatus, { OfflineNote } from './components/NetworkStatus';
 import AppSkeleton from './components/AppSkeleton';
@@ -133,6 +134,7 @@ export default function App() {
                 <Shell />
                 <CallOverlay />
                 <PushHost />
+                <PostingHost />
                 <NetworkStatus />
               </CallProvider>
             </PresenceProvider>

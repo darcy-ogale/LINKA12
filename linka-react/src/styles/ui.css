@@ -47,3 +47,43 @@ body.dark .lk-active-dot{border-color:#242526}
 .lk-active-meta i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
 .lk-active-meta.on{color:#16a34a;font-weight:700}
 body.dark .lk-active-meta.on{color:#4ade80}
+
+/* My Day posting in the background (lib/posting.js): the "Sharing…" card, the spinning ring, the "Posting story…" screen */
+@keyframes lk-spin{to{transform:rotate(360deg)}}
+.stories-card .story.posting{cursor:pointer}
+.stories-card .story.posting .story-veil{position:absolute;inset:0;background:rgba(15,20,30,.5);z-index:1;border-radius:inherit}
+.stories-card .story.posting .story-ring{z-index:3;border-color:#c4ccd8}
+.stories-card .story.posting .story-spin{position:absolute;left:8px;top:8px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:4;animation:lk-spin .9s linear infinite;pointer-events:none}
+.stories-card .story.posting.failed .story-ring{border-color:#e5484d}
+.stories-card .story.posting.failed .story-spin{display:none}
+.story-posting-label{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+body.dark .stories-card .story.posting .story-ring{border-color:#6a6b6d}
+
+.profile-avatar-wrapper.sending::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:0;background:#c4ccd8!important;box-shadow:none!important;animation:none!important}
+body.dark .profile-avatar-wrapper.sending::before{background:#6a6b6d!important}
+.profile-avatar-wrapper.sending::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-sizing:border-box;border:5px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:0;animation:lk-spin .9s linear infinite;pointer-events:none}
+.profile-avatar-wrapper.sending .profile-avatar{position:relative;z-index:1}
+
+.pst{position:fixed;inset:0;z-index:10160;background:#000;color:#fff;display:flex;flex-direction:column}
+.pst-head{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.pst-av{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;display:block}
+.pst-av img{width:100%;height:100%;object-fit:cover}
+.pst-head b{font-size:16px}
+.pst-head small{color:#c7cbd1;font-size:14px}
+.pst-x{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border:0;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+.pst-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;position:relative;padding:0 16px}
+.pst-media{position:relative;flex:0 1 auto;height:min(50vh,520px);aspect-ratio:9/16;max-width:100%;border-radius:12px;overflow:hidden;background:#111}
+.pst-media img,.pst-media video{width:100%;height:100%;object-fit:cover;display:block}
+.pst-text{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:24px;font-size:22px;font-weight:700;word-break:break-word}
+.pst-veil{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+/* the message sits under the preview so it never covers the picture or the words of a text story */
+.pst-msg{position:static;display:grid;justify-items:center;gap:6px;text-align:center;padding:0 24px}
+.pst-msg strong{font-size:20px}
+.pst-msg span{font-size:16px;color:#d7dbe0;max-width:280px;line-height:1.35}
+.pst-spin{width:42px;height:42px;border-radius:50%;border:3px solid transparent;border-bottom-color:#fff;animation:lk-spin .9s linear infinite;margin-bottom:8px}
+.pst-actions{display:flex;gap:10px;margin-top:12px}
+.pst-btn{border:0;border-radius:10px;padding:10px 18px;font-weight:700;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.pst-btn.pri{background:#1264e8}
+.pst-add{position:absolute;right:22px;bottom:24px;display:grid;justify-items:center;gap:6px;background:none;border:0;color:#fff;font-size:15px;cursor:pointer}
+.pst-add span{width:34px;height:34px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:22px;line-height:1}
+@media(prefers-reduced-motion:reduce){.pst-spin,.story-spin,.profile-avatar-wrapper.sending::after{animation-duration:3s}}

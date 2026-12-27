@@ -118,7 +118,7 @@ Like Facebook, a small **green dot** sits on a person's picture while they are o
 - **Database:** run `supabase/all.sql` once (it includes the updated `supabase/active-status.sql`: the `profiles.show_active` column, one shared "who may see this" rule, and `active_of()`, which answers for a whole page of people in one call). Until then chats work as before and there are simply no dots elsewhere.
 
 ### My Day on the profile picture
-When someone has a My Day you can see (yours, or a connection's), their **profile picture gets a blue ring**, like Facebook. The ring turns **grey** once you have watched all of it (on your own profile it stays blue). Tapping the picture then **plays the My Day**; without a My Day it opens the picture as before (profile pictures are always in the **Photos** tab). No database change.
+When someone has a My Day you can see (yours, or a connection's), their **profile picture gets a blue ring**, like Facebook. The ring turns **grey** once you have watched all of it. **Your own** profile picture looks like your circle on Home: a plain **grey** ring while nobody has viewed your My Day since you last opened it, and **blue with a second ring that breathes** when somebody has (opening your My Day from your profile clears it, on all your devices). Tapping the picture then **plays the My Day**; without a My Day it opens the picture as before (profile pictures are always in the **Photos** tab). No database change.
 
 ## My Day reactions
 A story takes the same seven reactions, and like Facebook you can tap them again and again.
@@ -164,10 +164,16 @@ Like Facebook, the statuses that can be shared (**In a relationship, Engaged, Ma
 The trash button in your own story opens a "Delete this story?" box right on top of the story (dialog boxes now sit above the story viewer, the photo viewer and the story editor, and below calls). While it is open the story stays paused and ignores the arrow keys, so it can't move on or close behind the box. Cancel keeps the story; Delete removes it, closes the viewer and takes it out of the Stories row straight away.
 
 ## My Day: someone viewed your story
-When somebody has viewed your My Day since you last opened it, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day (where you see who viewed and reacted) clears it, and it lights up again only when somebody views your My Day after that. Views are not pushed live, so the app looks again every minute and whenever you come back to the app.
+When somebody has viewed your My Day since you last opened it, **or you have just posted a new one**, **your own circle on the "You" card lights up**, like Facebook: a second blue ring (with a small gap) that breathes gently. Otherwise your circle keeps its normal grey ring (a plain blue ring is how someone else's unseen story looks, so the double ring stands apart). Opening your My Day (where you see who viewed and reacted) clears it, and it lights up again only when somebody views your My Day or you post another one after that. Views are not pushed live, so the app looks again every minute and whenever you come back to the app.
 
 - **Setup**: run `supabase/myday-seen.sql` once (safe to re-run; run it again after re-running `schema.sql`). It remembers "last opened" on the server, so all your devices agree: open your My Day on your phone and the ring is gone on your computer too (within a minute, or as soon as you switch back to it). Nobody can read that time, not even through the API: only the two functions in the file use it.
+- A freshly posted story also lights the circle until you open it yourself (this part needs the updated `myday-seen.sql` too).
 - **Without it** each device remembers on its own (`linka.myDayViewsSeen.<your id>` in local storage), so another phone or browser keeps the ring until you open your My Day there too.
+
+## My Day: sharing happens in the background
+**Share to Story** does not make you wait. The editor closes at once and a **Sharing…** card appears in the My Day strip with a spinning ring (the same spinning ring runs around your profile picture while it uploads). Tap the card to see the **Posting story…** screen ("Keep LINKA open while your upload finishes.") with an **Add new** button. When the upload is done the card turns into your real story, the ring becomes a full blue circle and you get an "Added to your story" message. If the upload fails the card says **Not shared**; open it to choose **Try again** or **Discard**. Nothing about this needs the database. Closing the tab while it uploads asks you to confirm first.
+
+A video you pick for My Day now **starts with its sound on** (the speaker button in the preview turns it off). If a browser refuses to play with sound it plays muted instead and the button shows that, so one tap turns the sound on.
 
 On phones (up to 700px wide) the Stories header has no **View all** button; tapping a card opens that My Day, and each one plays on into the next. On a computer it is still there.
 

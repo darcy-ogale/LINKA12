@@ -29,7 +29,9 @@ import { useCounts } from '../context/CountsContext';
 import { useActiveStatus, useLeftAt, useOnline } from '../context/PresenceContext';
 import ActiveAvatar from '../components/ActiveAvatar';
 import StoryViewer from '../components/StoryViewer';
-import { fetchStoryGroups, markMyDaySeen } from '../services/stories';
+import { fetchStoryGroups, markMyDaySeen, myDayHasNewViews, newestStoryAt } from '../services/stories';
+import { onStoryPosted } from '../lib/posting';
+import { usePosting } from '../hooks/usePosting';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import HomeLayout from '../layouts/HomeLayout';
@@ -618,6 +620,11 @@ export function ProfilePage() {
   const [partner, setPartner] = useState(null); // who this profile is listed with (after they confirmed)
   const [storyGroup, setStoryGroup] = useState(null); // this person's My Day (when I may see it): the ring on the profile picture
   const [storyOpen, setStoryOpen] = useState(false);
+  const [newViews, setNewViews] = useState(false); // my own profile: somebody viewed my My Day since I last opened it (the ring lights up)
+  const marking = useRef(Promise.resolve()); // "I opened my My Day" being saved: ask about new views only after it
+  const reloadRef = useRef(null);
+  useEffect(() => onStoryPosted(() => reloadRef.current?.()), []); // my story I was posting is up: show the ring
+  const sending = usePosting().some((x) => x.status === 'sending'); // my own My Day is being posted: the ring on my picture spins
   const act = useActiveStatus(profile?.id); // the green dot / "Active now" (only for people whose status I may see)
   const [invites, setInvites] = useState({ incoming: [], outgoing: [] }); // my own profile: partner invitations waiting for an answer
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -650,7 +657,9 @@ export function ProfilePage() {
       setPhotoData(ph);
       setBlk(null);
       setPartner(await getPartner(p.relationship_partner).catch(() => null));
-      setStoryGroup((await fetchStoryGroups(user.id, p.id).catch(() => []))[0] || null);
+      const sg = (await fetchStoryGroups(user.id, p.id).catch(() => []))[0] || null;
+      setStoryGroup(sg);
+      setNewViews(p.id === user.id && sg ? await myDayHasNewViews(user.id, sg.stories.map((s) => s.id), newestStoryAt(sg.stories)).catch(() => false) : false);
       if (p.id === user.id) {
         const mine = await fetchMyConnections(user.id);
         setFriends(mine.accepted.map((r) => r.other));
@@ -740,8 +749,14 @@ export function ProfilePage() {
     try { await removeConnection(rel.id); setRel({ state: 'none' }); refreshCounts(); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
   // My Day on the profile picture: the ring is blue while there is something new to watch, grey once everything was seen
-  const reloadStory = async () => setStoryGroup((await fetchStoryGroups(user.id, profile.id).catch(() => []))[0] || null);
-  const ownDayShown = () => { markMyDaySeen(user.id, (storyGroup?.stories || []).map((s) => s.id)).catch(() => {}); };
+  const reloadStory = async () => {
+    const sg = (await fetchStoryGroups(user.id, profile.id).catch(() => []))[0] || null;
+    setStoryGroup(sg);
+    if (mine && sg) { await marking.current; setNewViews(await myDayHasNewViews(user.id, sg.stories.map((s) => s.id), newestStoryAt(sg.stories)).catch(() => false)); } else setNewViews(false);
+  };
+  reloadRef.current = mine ? reloadStory : null;
+  // I opened my own My Day (so I can see who viewed it): everything viewed so far counts as seen, on all my devices
+  const ownDayShown = () => { setNewViews(false); marking.current = markMyDaySeen(user.id, (storyGroup?.stories || []).map((s) => s.id), newestStoryAt(storyGroup?.stories)).catch(() => {}); };
   // partner invitations: answer one I received (Confirm / Not now) or take back the one I sent
   const refreshRelationship = async () => {
     const p = await getProfile(user.id);
@@ -904,7 +919,7 @@ export function ProfilePage() {
           </div>
 
           <div className="profile-main">
-            <div className={`profile-avatar-wrapper${storyGroup ? ` has-story ${mine || !storyGroup.allSeen ? 'unseen' : 'seen'}` : ''}`}>
+            <div className={`profile-avatar-wrapper${mine && sending ? ' sending' : ''}${storyGroup ? ` has-story ${mine ? `own${newViews ? ' has-views' : ''}` : storyGroup.allSeen ? 'seen' : 'unseen'}` : ''}`}>
               {(() => {
                 // with a My Day the picture opens it (like Facebook); otherwise it opens the picture
                 const open = storyGroup ? () => setStoryOpen(true) : profile.avatar_url ? () => openCurrent('avatar') : null;

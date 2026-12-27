@@ -227,7 +227,7 @@ export async function fetchLatestStoryView(meId, storyIds) {
 }
 
 /*
- * The ring around your own My Day on Home: lit when somebody viewed it after you last opened it.
+ * The ring around your own My Day on Home: lit when you posted a story or somebody viewed it after you last opened it.
  * "Last opened" is kept on the server (supabase/myday-seen.sql), so all your devices agree: open your My Day on
  * your phone and the ring is gone on your computer too. Until that file has been run, each device remembers on
  * its own (localStorage); the first "function not found" switches to that for the rest of the session.
@@ -238,8 +238,15 @@ const seenKey = (uid) => `linka.myDayViewsSeen.${uid}`;
 const readSeen = (uid) => { try { return localStorage.getItem(seenKey(uid)) || ''; } catch { return ''; } };
 const saveSeen = (uid, at) => { try { localStorage.setItem(seenKey(uid), at); } catch { /* private mode: the ring just lights up again next time */ } };
 
-/** Did somebody view my (active) My Day since I last opened it? `storyIds` are my active stories. */
-export async function myDayHasNewViews(meId, storyIds) {
+/** The time of the newest of these stories (ISO), or null: a story I posted after I last opened my My Day lights the ring too. */
+export const newestStoryAt = (stories) => (stories || []).reduce((a, s) => (!a || new Date(s.created_at) > new Date(a) ? s.created_at : a), null);
+const later = (a, b) => (!a ? b : !b ? a : new Date(a) > new Date(b) ? a : b);
+
+/**
+ * Is there something new in my (active) My Day since I last opened it: a story I posted, or somebody who viewed it?
+ * `storyIds` are my active stories, `newestAt` the time of the newest one (only used while the database update is missing).
+ */
+export async function myDayHasNewViews(meId, storyIds, newestAt = null) {
   if (!storyIds.length) return false;
   if (seenOnServer) {
     const { data, error } = await supabase.rpc('my_day_has_new_views');
@@ -247,20 +254,20 @@ export async function myDayHasNewViews(meId, storyIds) {
     if (!noFunction(error)) throw error;
     seenOnServer = false;
   }
-  const latest = await fetchLatestStoryView(meId, storyIds);
+  const latest = later(await fetchLatestStoryView(meId, storyIds), newestAt);
   const seen = readSeen(meId);
   return Boolean(latest) && (!seen || new Date(latest) > new Date(seen));
 }
 
-/** I opened my own My Day: every view so far counts as seen. */
-export async function markMyDaySeen(meId, storyIds) {
+/** I opened my own My Day: my stories and every view so far count as seen. */
+export async function markMyDaySeen(meId, storyIds, newestAt = null) {
   if (seenOnServer) {
     const { error } = await supabase.rpc('mark_my_day_seen');
     if (!error) return;
     if (!noFunction(error)) throw error;
     seenOnServer = false;
   }
-  const at = await fetchLatestStoryView(meId, storyIds);
+  const at = later(await fetchLatestStoryView(meId, storyIds), newestAt);
   if (at) saveSeen(meId, at);
 }
 
