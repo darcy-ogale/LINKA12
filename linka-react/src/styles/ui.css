@@ -50,6 +50,8 @@ body.dark .lk-active-meta.on{color:#4ade80}
 
 /* My Day posting in the background (lib/posting.js): the "Sharing…" card, the spinning ring, the "Posting story…" screen */
 @keyframes lk-spin{to{transform:rotate(360deg)}}
+/* no blue outline around a My Day card after you open or close it (the page-wide focus ring showed up as blue lines down both sides of the card) */
+.stories-card .story:focus,.stories-card .story:focus-visible{outline:none}
 .stories-card .story.posting{cursor:pointer}
 .stories-card .story.posting .story-veil{position:absolute;inset:0;background:rgba(15,20,30,.5);z-index:1;border-radius:inherit}
 .stories-card .story.posting .story-ring{z-index:3;border-color:#c4ccd8}
@@ -61,10 +63,10 @@ body.dark .lk-active-meta.on{color:#4ade80}
 .story-posting-label{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 body.dark .stories-card .story.posting .story-ring{border-color:#6a6b6d}
 
-.profile-avatar-wrapper.sending::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:0;background:#c4ccd8!important;box-shadow:none!important;animation:none!important}
-body.dark .profile-avatar-wrapper.sending::before{background:#6a6b6d!important}
-.profile-avatar-wrapper.sending::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-sizing:border-box;border:5px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:0;animation:lk-spin .9s linear infinite;pointer-events:none}
-.profile-avatar-wrapper.sending .profile-avatar{position:relative;z-index:1}
+/* sending: the same thin grey ring that touches the photo, with a blue arc running around it */
+.profile-avatar-wrapper.sending .profile-avatar{position:relative;z-index:1;border-width:4px;border-color:#c4ccd8}
+body.dark .profile-avatar-wrapper.sending .profile-avatar{border-color:#6a6b6d}
+.profile-avatar-wrapper.sending::after{content:"";position:absolute;inset:0;border-radius:50%;box-sizing:border-box;border:4px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:2;animation:lk-spin .9s linear infinite;pointer-events:none}
 
 .pst{position:fixed;inset:0;z-index:10160;background:#000;color:#fff;display:flex;flex-direction:column}
 .pst-head{display:flex;align-items:center;gap:10px;padding:14px 16px}

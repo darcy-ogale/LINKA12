@@ -20,7 +20,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
   // The strip reloads (and re-sorts: seen authors move back) as soon as a story is marked seen. The viewer keeps the
   // list it was opened with, otherwise it would jump to another person's story under your finger.
   const [groups] = useState(openedWith);
-  // The small picture in the header has a blue ring only when the circle outside had a highlight at the moment it was opened:
+  // The small picture in the header has a thin blue ring when the circle outside had a highlight at the moment it was opened (otherwise a thin grey one):
   // somebody else's story I had not watched yet, or my own My Day when it was lit. Opening it clears the outside highlight, so this is kept as it was.
   const [ownWasLit] = useState(Boolean(ownLit));
   const [unseenAtOpen] = useState(() => new Set(openedWith.filter((g) => !g.allSeen).map((g) => g.author.id)));
@@ -255,7 +255,7 @@ export default function StoryViewer({ groups: openedWith, start = 0, onClose, on
           {group.stories.map((s, i) => <div key={s.id} className={`sv-bar${i < si ? ' done' : ''}`}><i /></div>)}
         </div>
         <div className="sv-head">
-          <div className="sv-avatar-wrap" style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', flex: '0 0 38px', border: (isMine ? ownWasLit : unseenAtOpen.has(group.author.id)) ? '2px solid #2585ff' : '0' }}>
+          <div className="sv-avatar-wrap" style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', flex: '0 0 38px', border: (isMine ? ownWasLit : unseenAtOpen.has(group.author.id)) ? '2px solid #2585ff' : '2px solid #a8abb0' }}>
             <AvatarImg profile={group.author} />
           </div>
           <div className="sv-who"><b>{isMine ? 'Your story' : group.author.full_name}</b><small>{timeAgo(story.created_at)}{story.ai_label && <em className="sv-ai" title="This story has AI-generated or AI-edited content">AI info</em>}</small></div>
