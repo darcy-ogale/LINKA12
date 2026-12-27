@@ -77,9 +77,8 @@ body{-webkit-font-smoothing:antialiased}
 .story:not(.create-story) .story-ring{animation:none!important;transform:none;left:8px;top:8px;width:34px;height:34px;border:3px solid #2585ff;background:#fff!important;z-index:3}
 .story:not(.create-story) .story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .story.viewed:not(.create-story) .story-ring{border-color:#c4ccd8}
-/* somebody viewed my My Day since I last opened it, or I just posted one: my own circle gets a thick, solid blue ring that touches the photo (no gap).
-   An unseen story of someone else is a thinner blue ring, so this one reads as different. */
-.story.my-own.has-views:not(.create-story) .story-ring{--lk-hl:#0a7cff;border-color:var(--lk-hl);box-shadow:0 0 0 2px var(--lk-hl);animation:none!important}
+/* somebody viewed my My Day since I last opened it, or I just posted one: my own circle gets a thin, solid blue ring that touches the photo (no gap), the same thin ring as someone else's unseen story. */
+.story.my-own.has-views:not(.create-story) .story-ring{--lk-hl:#0a7cff;border-color:var(--lk-hl);box-shadow:none;animation:none!important}
 
 /* story viewer */
 #lk-sv{position:fixed;inset:0;z-index:10050;background:rgba(5,12,28,.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center}

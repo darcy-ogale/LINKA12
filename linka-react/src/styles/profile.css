@@ -2328,10 +2328,10 @@ body.dark .profile-avatar-wrapper.has-story.seen::before{background:#6b6e73}
 /* my own: the grey ring of my circle on Home ... */
 .profile-avatar-wrapper.has-story.own::before{background:#c4ccd8}
 body.dark .profile-avatar-wrapper.has-story.own::before{background:#6a6b6d}
-/* ... and when somebody viewed it since I last opened it (or I just posted one): a thick, solid blue ring that touches the photo, no gap */
+/* ... and when somebody viewed it since I last opened it (or I just posted one): a thin, solid blue ring that touches the photo, no gap (the picture's own edge turns blue and a little thinner) */
 .profile-avatar-wrapper.has-story.own.has-views{--lk-hl:#0a7cff}
 body.dark .profile-avatar-wrapper.has-story.own.has-views{--lk-hl:#3b94ff}
-body.dark .profile-avatar-wrapper.has-story.own.has-views:not(.sending)::before{background:var(--lk-hl)}
-.profile-avatar-wrapper.has-story.own.has-views::before{background:var(--lk-hl)}
+body.dark .profile-avatar-wrapper.has-story.own.has-views:not(.sending)::before{background:transparent}
+.profile-avatar-wrapper.has-story.own.has-views::before{background:transparent}
 .profile-avatar-wrapper.has-story.own.has-views:not(.sending) .profile-avatar,
-body.dark .profile-avatar-wrapper.has-story.own.has-views:not(.sending) .profile-avatar{border-color:var(--lk-hl)}
+body.dark .profile-avatar-wrapper.has-story.own.has-views:not(.sending) .profile-avatar{border-color:var(--lk-hl);border-width:4px}
