@@ -12,7 +12,7 @@ const IconMoon = () => (
 );
 
 /**
- * The profile button in the top bar, like Facebook's: tapping ANY part of it (the picture, the name or the arrow) opens the
+ * The profile button in the top bar, like Facebook's. On a phone it opens the Menu page (/menu). On a computer, tapping ANY part of it (the picture, the name or the arrow) opens the
  * account menu (see your profile, settings, help, dark mode, log out). `children` is the avatar + name link; it still points
  * at the profile page, so Ctrl/⌘-click or a middle click opens the profile in a new tab.
  */
@@ -42,6 +42,8 @@ export default function ProfileMenu({ children }) {
   const items = () => [...(menu.current?.querySelectorAll('[role^="menuitem"]') || [])];
 
   const toggle = (e) => {
+    // on a phone the picture opens the full Menu page (like Facebook) instead of this dropdown
+    if (window.matchMedia('(max-width: 800px)').matches) { navigate('/menu'); return; }
     const next = !open;
     setOpen(next);
     // opened from the keyboard: put focus on the first item

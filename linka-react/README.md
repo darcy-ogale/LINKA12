@@ -85,6 +85,9 @@ Comments and chat messages take the same seven reactions as My Day stories: Like
 - **Privacy**: reactions on a comment are visible to everyone who can see the comment; people you blocked (or who blocked you) are left out. Reactions in a chat are visible only to the two people in it, and nobody can react in a conversation where one has blocked the other.
 - **Not included**: reactions on posts themselves (posts still have the plain thumbs-up "Like"), replies to comments.
 
+## The Menu on a phone
+On a phone, tap your picture in the top bar and LINKA opens a **Menu** page, like Facebook's (on a computer the picture still opens the small account dropdown). It has your name with **View your profile**, **Invite friends** (the phone's share sheet with the link to LINKA, or the link is copied if the phone has no share sheet), coloured shortcuts to Explore, Messages, Connections, Notifications, Saved, Create, Creative Hub, Gaming and Music Lovers (with the red counts), then **Settings & privacy** (Settings, Account, Privacy, Security, Blocked people and a Dark mode switch), **Help & support** and **Log out**. The arrow at the top goes back. The page is `/menu`; no database change.
+
 ## Edit and delete a comment
 - Hover a comment with the mouse and a round **…** button appears beside it (on a phone it is always there, because a phone has no hover). Tap it for a small menu: **Edit** and **Delete**. The old "Delete" word in the name line is gone.
 - Comments have no grey bubble (like Facebook): the name, the words and the **Like** line sit straight on the post.

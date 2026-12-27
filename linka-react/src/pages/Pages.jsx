@@ -20,6 +20,7 @@
  *   Blocked        /blocked
  *   Privacy        /privacy
  *   Help           /help
+ *   MenuPage       /menu (the phone "Menu": tap your picture in the top bar on a phone)
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -39,7 +40,7 @@ import SectionLayout, { PageHead } from '../layouts/SectionLayout';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePeopleSearch } from '../hooks/usePeopleSearch';
 import { usePush } from '../hooks/usePush';
-import { useStyles } from '../hooks/useStyles';
+import { useBodyClass, useStyles } from '../hooks/useStyles';
 import Avatar, { AvatarImg, initialOf } from '../components/Avatar';
 import CallCard from '../components/CallCard';
 import EditProfileModal from '../components/EditProfileModal';
@@ -47,7 +48,7 @@ import { EmptyState, ErrorBox, Loading } from '../components/EmptyState';
 import Feed from '../components/Feed';
 import { Lightbox } from '../components/Gallery';
 import HomeSidebarRight from '../components/HomeSidebarRight';
-import { IconAccount, IconBack, IconBell, IconBlock, IconBookmark, IconCamera, IconChat, IconCompose, IconGamepad, IconHelp, IconLock, IconLogout, IconMail, IconMessengerSmile, IconMusic, IconPalette, IconPencil, IconPeople, IconPhone, IconPhoto, IconPin, IconSearch, IconSend, IconSettings, IconShield, IconSmile, IconStar, IconUser, IconVideo } from '../components/Icons';
+import { IconAccount, IconBack, IconBell, IconBlock, IconBookmark, IconCamera, IconChat, IconChevronDown, IconCompose, IconExplore, IconGamepad, IconHelp, IconLock, IconLogout, IconMail, IconMessengerSmile, IconMusic, IconPalette, IconPencil, IconPeople, IconPhone, IconPhoto, IconPin, IconPlusCircle, IconSearch, IconSend, IconSettings, IconShield, IconSmile, IconStar, IconUser, IconVideo } from '../components/Icons';
 import { chatItems, ForwardModal, MaIcon, messageItems, MessageMenu, MessageSheet, Quote, ReplyBar, snippet } from '../components/MessageActions';
 import PasswordField, { MailIcon } from '../components/PasswordField';
 import { relationshipLabel } from '../lib/relationship';
@@ -2994,6 +2995,111 @@ const GUIDES = {
   safety: { icon: <IconShield />, title: 'Safety', text: 'Privacy, reporting, and account safety information.', button: 'Safety center',
     body: ['Control who sees your posts under Settings › Privacy settings.', 'Block anyone from their profile. Blocked people cannot see your posts or message you.', 'Use a strong, unique password and sign out of other devices from Settings › Security.', 'Never share your password with anyone.'] },
 };
+
+// The shortcuts on the phone Menu page, each with its own colour (--c) like Facebook's coloured tiles.
+const MENU_TILES = [
+  { to: '/explore', label: 'Explore', icon: IconExplore, c: '#1877f2' },
+  { to: '/messages', label: 'Messages', icon: IconChat, c: '#8b5cf6', badge: 'messages' },
+  { to: '/connections', label: 'Connections', icon: IconUser, c: '#10b981', badge: 'connections' },
+  { to: '/notifications', label: 'Notifications', icon: IconBell, c: '#f59e0b', badge: 'notifications' },
+  { to: '/saved', label: 'Saved', icon: IconStar, c: '#a855f7' },
+  { to: '/create', label: 'Create', icon: IconPlusCircle, c: '#1264e8' },
+  { to: '/communities/creative-hub', label: 'Creative Hub', icon: IconPalette, c: '#ef4444' },
+  { to: '/communities/gaming', label: 'Gaming', icon: IconGamepad, c: '#14b8a6' },
+  { to: '/communities/music', label: 'Music Lovers', icon: IconMusic, c: '#ec4899' },
+];
+
+/**
+ * The phone "Menu" page, like Facebook's: tap your picture in the top bar on a phone and you land here (your profile card,
+ * your shortcuts, Settings & privacy, Help & support, Log out). On a computer the same page opens inside the normal layout.
+ */
+export function MenuPage() {
+  const { user, profile, setProfile, signOut } = useAuth();
+  const counts = useCounts();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(null); // which folded row is open: 'settings' | 'help'
+  useBodyClass('lk-menu-page'); // on a phone this page has its own "Menu" header instead of the top bar
+
+  const back = () => { if (window.history.length > 1) navigate(-1); else navigate('/'); };
+  const toggleFold = (k) => setOpen((cur) => (cur === k ? null : k));
+  const logout = async () => { await signOut('local'); navigate('/login'); };
+  const toggleDark = async () => {
+    const prev = profile;
+    const dark_mode = !profile.dark_mode;
+    setProfile({ ...profile, dark_mode });
+    try { setProfile(await updateProfile(user.id, { dark_mode })); }
+    catch (e) { setProfile(prev); toast(friendlyError(e), 'error'); }
+  };
+  // "Invite friends": the phone's share sheet with the link to LINKA; where there is none, the link is copied instead
+  const invite = async () => {
+    const data = { title: 'LINKA', text: 'Come and join me on LINKA', url: window.location.origin };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(data.url); toast('Link copied. Send it to your friends.'); }
+    } catch (e) { if (e?.name !== 'AbortError') toast('Could not share the link', 'error'); }
+  };
+
+  // a row that folds open (a plain function, not a component, so the button keeps keyboard focus when it opens)
+  const fold = (id, Ic, title, children) => (
+    <div className="lk-menu-fold" key={id}>
+      <button type="button" className="lk-menu-row" aria-expanded={open === id} onClick={() => toggleFold(id)}>
+        <span className="lk-menu-ic"><Ic /></span><span className="lk-menu-label">{title}</span><IconChevronDown className="lk-menu-caret" />
+      </button>
+      {open === id && <div className="lk-menu-sub">{children}</div>}
+    </div>
+  );
+
+  return (
+    <SectionLayout>
+      <div className="lk-menu">
+        <header className="lk-menu-head">
+          <button type="button" className="lk-menu-iconbtn" onClick={back} aria-label="Back"><IconBack /></button>
+          <h1>Menu</h1>
+          <Link className="lk-menu-iconbtn" to="/search" aria-label="Search"><IconSearch /></Link>
+        </header>
+
+        <Link className="lk-menu-card lk-menu-me" to="/profile">
+          <span className="lk-menu-av"><AvatarImg profile={profile} /></span>
+          <span className="lk-menu-who"><b>{profile.full_name}</b><small>View your profile</small></span>
+          <span className="lk-menu-go" aria-hidden="true"><IconBack /></span>
+        </Link>
+
+        <button type="button" className="lk-menu-card lk-menu-invite" onClick={invite}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 5 6.1 5c2 0 3.4 1.1 4.1 2.2L12 9.6l1.8-2.4C14.5 6.1 15.9 5 17.9 5c3.4 0 5.2 3.4 3.7 6.8C19.5 16.4 12 21 12 21z" /></svg>
+          <span>Invite friends</span>
+        </button>
+
+        <nav className="lk-menu-grid" aria-label="Shortcuts">
+          {MENU_TILES.map(({ to, label, icon: Ic, c, badge }) => (
+            <Link key={to} className="lk-menu-card lk-menu-tile" to={to} style={{ '--c': c }}>
+              <Ic />
+              <span>{label}</span>
+              {badge && counts[badge] > 0 && <i className="lk-menu-badge">{counts[badge] > 99 ? '99+' : counts[badge]}</i>}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="lk-menu-list">
+          {fold('settings', IconSettings, 'Settings & privacy', <>
+            <Link className="lk-menu-sublink" to="/settings">Settings</Link>
+            <Link className="lk-menu-sublink" to="/account">Account</Link>
+            <Link className="lk-menu-sublink" to="/privacy">Privacy</Link>
+            <Link className="lk-menu-sublink" to="/security">Security</Link>
+            <Link className="lk-menu-sublink" to="/blocked">Blocked people</Link>
+            <button type="button" className="lk-menu-sublink" role="switch" aria-checked={Boolean(profile.dark_mode)} onClick={toggleDark}>
+              <span>Dark mode</span><i className="lk-menu-switch" aria-hidden="true" />
+            </button>
+          </>)}
+          {fold('help', IconHelp, 'Help & support', <Link className="lk-menu-sublink" to="/help">Help Center</Link>)}
+          <button type="button" className="lk-menu-row" onClick={logout}>
+            <span className="lk-menu-ic"><IconLogout /></span><span className="lk-menu-label">Log out</span>
+          </button>
+        </div>
+      </div>
+    </SectionLayout>
+  );
+}
 
 export function Help() {
   const [open, setOpen] = useState(null);

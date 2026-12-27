@@ -14,7 +14,7 @@ import AppSkeleton from './components/AppSkeleton';
 import {
   Login, ForgotPassword, Home, ProfilePage as Profile, MessagesPage as Messages, Connections,
   Notifications, Explore, SearchPage as Search, SearchResults, Saved, Settings, Create, Community, Account, Privacy,
-  Security, Blocked, Help, PostPage
+  Security, Blocked, Help, PostPage, MenuPage
 } from './pages/Pages';
 import appCss from './styles/app.css?inline';
 import darkCss from './styles/dark.css?inline';
@@ -110,6 +110,7 @@ function Shell() {
       <Route path="/security" element={P(<Security />)} />
       <Route path="/blocked" element={P(<Blocked />)} />
       <Route path="/help" element={P(<Help />)} />
+      <Route path="/menu" element={P(<MenuPage />)} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -123,3 +123,46 @@ body.dark .lk-cedit-cancel{color:#6aa9ff}
 body .lk-comments .lk-comment .lk-bub,body.dark .lk-comments .lk-comment .lk-bub{background:none;border-radius:0;padding:0}
 .lk-comments .lk-comment .lk-cacts{padding-left:0;margin-top:2px}
 .lk-comments .lk-comment .lk-bub .lk-rxb{right:0;bottom:-24px}
+
+/* ---------- the phone Menu page (/menu), like Facebook's ---------- */
+.lk-menu{display:flex;flex-direction:column;gap:12px;width:100%}
+.lk-menu-head{display:flex;align-items:center;gap:6px;padding:2px 0 2px}
+.lk-menu-head h1{flex:1;margin:0;font-size:28px;font-weight:700;letter-spacing:0;color:var(--fbtext)}
+.lk-menu-iconbtn{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--fbtext);cursor:pointer;padding:0}
+.lk-menu-iconbtn:active{background:var(--fbbtn)}
+.lk-menu-iconbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lk-menu-card{display:flex;align-items:center;gap:12px;background:var(--fbcard);color:var(--fbtext);border:0;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.14);text-decoration:none;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lk-menu-card:active{filter:brightness(.96)}
+.lk-menu-me{padding:14px}
+.lk-menu-av{width:48px;height:48px;flex:none;border-radius:50%;overflow:hidden;display:block}
+.lk-menu-av img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+.lk-menu-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lk-menu-who b{font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-menu-who small{font-size:15px;color:var(--fbsoft)}
+.lk-menu-go{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--fbbtn);color:var(--fbtext)}
+.lk-menu-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
+.lk-menu-invite{padding:15px 14px;font-size:17px;font-weight:600}
+.lk-menu-invite svg{width:30px;height:30px;flex:none;fill:#f3425f;stroke:none}
+.lk-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lk-menu-tile{position:relative;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:84px;padding:14px;font-size:17px;font-weight:500}
+.lk-menu-tile svg{width:30px;height:30px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lk-menu-badge{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#e41e3f;color:#fff;font:700 12px/22px inherit;font-style:normal;text-align:center}
+.lk-menu-list{display:flex;flex-direction:column;margin-top:4px;border-top:1px solid var(--fbline)}
+.lk-menu-fold{border-bottom:1px solid var(--fbline)}
+.lk-menu-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;background:transparent;color:var(--fbtext);font:inherit;font-size:17px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lk-menu-ic{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--fbbtn);color:var(--fbtext)}
+.lk-menu-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lk-menu-label{flex:1}
+.lk-menu-caret{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+.lk-menu-row[aria-expanded="true"] .lk-menu-caret{transform:rotate(180deg)}
+.lk-menu-sub{display:flex;flex-direction:column;padding:0 4px 8px 54px}
+.lk-menu-sublink{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 4px;border:0;background:transparent;color:var(--fbtext);font:inherit;font-size:16px;text-align:left;text-decoration:none;cursor:pointer}
+.lk-menu-switch{position:relative;width:42px;height:24px;flex:none;border-radius:12px;background:#b0b3b8;transition:background .15s}
+.lk-menu-switch:after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.lk-menu-sublink[aria-checked="true"] .lk-menu-switch{background:#1264e8}
+.lk-menu-sublink[aria-checked="true"] .lk-menu-switch:after{transform:translateX(18px)}
+.lk-menu-row:focus-visible,.lk-menu-sublink:focus-visible,.lk-menu-iconbtn:focus-visible,.lk-menu-card:focus-visible{outline:2px solid #1264e8;outline-offset:2px}
+body.dark .lk-menu-card{background:#2b2c2d;box-shadow:none}
+/* on a phone this page has its own "Menu" header, so the top bar steps aside */
+@media(max-width:800px){body.lk-menu-page header.topbar{display:none!important}body.lk-menu-page .fb-shell{padding-top:6px}}
+@media(min-width:801px){.lk-menu-head{display:none}.lk-menu-grid{grid-template-columns:repeat(3,1fr)}}
