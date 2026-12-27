@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import UiModal from './UiModal';
+import PhotoAdjust from './PhotoAdjust';
 import { AvatarImg } from './Avatar';
 import { updateProfile, uploadAvatar } from '../services/profiles';
 import { removeByUrls } from '../services/storage';
@@ -28,6 +29,7 @@ export default function EditProfileModal({ onClose, onSaved }) {
   });
   const [photo, setPhoto] = useState(null);
   const [preview, setPreview] = useState(profile.avatar_url);
+  const [adjust, setAdjust] = useState(null); // the picture just chosen, in the "Choose profile picture" dialog
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
@@ -75,9 +77,13 @@ export default function EditProfileModal({ onClose, onSaved }) {
   const choose = (file) => {
     if (!file) return;
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) { setErrors((x) => ({ ...x, photo: 'Please choose a JPG, PNG, WebP or GIF image.' })); return; }
+    setErrors((x) => ({ ...x, photo: '' }));
+    setAdjust(file); // move and zoom it first; it is kept when the person presses Save in that dialog
+  };
+  const adjusted = async (file) => {
     setPhoto(file);
     setPreview(URL.createObjectURL(file));
-    setErrors((x) => ({ ...x, photo: '' }));
+    setAdjust(null);
   };
 
   const save = async (e) => {
@@ -125,6 +131,7 @@ export default function EditProfileModal({ onClose, onSaved }) {
 
   return (
     <UiModal title="Edit profile" onClose={onClose}>
+      {adjust && <PhotoAdjust file={adjust} onCancel={() => setAdjust(null)} onSave={adjusted} />}
       <form onSubmit={save} noValidate>
         <div className="ui-profile-edit">
           <div className="ui-profile-photo">

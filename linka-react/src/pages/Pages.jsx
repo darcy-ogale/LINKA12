@@ -55,6 +55,7 @@ import { relationshipLabel } from '../lib/relationship';
 import { cancelInvitation, getPartner, myInvitations, respondInvitation } from '../services/relationship';
 import PeopleModal from '../components/PeopleModal';
 import PersonCard from '../components/PersonCard';
+import PhotoAdjust from '../components/PhotoAdjust';
 import PhotoViewer from '../components/PhotoViewer';
 import PostCard from '../components/PostCard';
 import PostComposer from '../components/PostComposer';
@@ -77,7 +78,7 @@ import { fetchReactions, REACTION_LABELS, reactionsAvailable, setReaction, subsc
 import { validateImage } from '../services/storage';
 import { reloadLatest } from '../lib/appUpdate';
 import { parseCallLine } from '../lib/callLine';
-import { activeAgo, firstName, formatClock, formatDayLabel, formatListTime, friendlyError, plural, timeAgo, timeAgoLong } from '../lib/format';
+import { activeAgo, activeMins, firstName, formatClock, formatDayLabel, formatListTime, friendlyError, plural, timeAgo, timeAgoLong } from '../lib/format';
 import { mark } from '../lib/mark';
 import { isNetworkError, reportNetworkProblem } from '../lib/network';
 import { loadRecent, personEntry, saveRecent, withoutRecent, withRecent } from '../lib/recentSearches';
@@ -639,6 +640,7 @@ export function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const coverRef = useRef(null);
   const avatarRef = useRef(null);
+  const [adjust, setAdjust] = useState(null); // the profile picture just chosen, in the "Choose profile picture" dialog
   const phone = useMediaQuery('(max-width: 600px)'); // phones get Facebook's layout: About / Connections / Photos are tabs
 
   const isMe = !username || (me && username.toLowerCase() === me.username);
@@ -699,18 +701,30 @@ export function ProfilePage() {
 
   /** Upload a new profile picture / cover. The previous one stays in your Photos. */
   const changePhoto = async (kind, file) => {
-    if (!file) return;
+    if (!file) return false;
     setBusy(true);
+    let ok = false;
     try {
       const p = await changeProfilePhoto(profile, kind, file);
       setProfile(p); setMe(p);
       toast(kind === 'cover' ? 'Cover updated' : 'Profile photo updated');
+      ok = true;
       await reloadPhotos(p);
-    } catch (e) { toast(friendlyError(e), 'error'); }
+    } catch (e) { if (!ok) toast(friendlyError(e), 'error'); }
     setBusy(false);
+    return ok;
   };
   const changeCover = (file) => changePhoto('cover', file);
-  const changeAvatar = (file) => changePhoto('avatar', file);
+  // a new profile picture is adjusted first (move it, zoom it) and only then saved
+  const pickAvatar = (file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) { toast('Please choose a JPG, PNG, WebP or GIF image.', 'error'); return; }
+    setAdjust(file);
+  };
+  const saveAvatar = async (file) => {
+    if (await changePhoto('avatar', file)) setAdjust(null);
+    else throw new Error('The picture could not be saved. Try again.');
+  };
 
   /** Open the viewer on the current profile picture / cover. */
   const openCurrent = (kind) => {
@@ -935,11 +949,15 @@ export function ProfilePage() {
                   <div className="profile-avatar" id="heroAvatar"><AvatarImg profile={profile} /></div>
                 );
               })()}
+              {/* like Facebook: a green dot at the bottom of the picture while they are here, a green "40m" badge for the first hour after */}
               {!mine && act.active && <i className="lk-active-dot big" role="img" aria-label="Active now" title="Active now" />}
+              {!mine && act.visible && !act.active && activeMins(act.at) > 0 && (
+                <i className="lk-active-pill" role="img" aria-label={`Active ${activeMins(act.at)} minutes ago`} title={activeAgo(act.at)}>{activeMins(act.at)}m</i>
+              )}
               {mine && (
                 <>
                   <button type="button" className="avatar-edit" id="avatarEditBtn" aria-label="Change profile photo" disabled={busy} onClick={() => avatarRef.current?.click()}><IconCamera /></button>
-                  <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { changeAvatar(e.target.files[0]); e.target.value = ''; }} />
+                  <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { pickAvatar(e.target.files[0]); e.target.value = ''; }} />
                 </>
               )}
             </div>
@@ -963,9 +981,6 @@ export function ProfilePage() {
               </div>
               {profile.bio && <p className="bio" dir="auto">{profile.bio}</p>}
               <div className="profile-meta">
-                {!mine && act.visible && (act.active || act.at) && (
-                  <span className={`lk-active-meta${act.active ? ' on' : ''}`}>{act.active ? <><i />Active now</> : activeAgo(act.at)}</span>
-                )}
                 {profile.location && <span>{ico('M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z')}{profile.location}</span>}
                 <span>{ico('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}Joined {joined}</span>
                 <span>{ico('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}{plural(counts.posts, 'post')}</span>
@@ -1055,6 +1070,7 @@ export function ProfilePage() {
 
       {editing && <EditProfileModal onClose={() => setEditing(false)} onSaved={(p) => { const newPicture = p.avatar_url !== profile.avatar_url; setProfile(p); if (newPicture) reloadPhotos(p); }} />}
       {composer && <PostComposer autoPhoto={composer.autoPhoto} initialPanel={composer.panel} onClose={() => setComposer(null)} onPosted={(p) => { setNewPost(p); setCounts((c) => ({ ...c, posts: c.posts + 1 })); if (p?.images?.length) reloadPhotos(); }} />}
+      {adjust && <PhotoAdjust file={adjust} busy={busy} onCancel={() => setAdjust(null)} onSave={saveAvatar} />}
       {viewer && (
         <PhotoViewer
           items={photosOf(viewer.scope)}

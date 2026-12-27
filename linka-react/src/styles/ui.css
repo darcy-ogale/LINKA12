@@ -43,10 +43,6 @@ body.dark .lk-active-dot{border-color:#242526}
 /* profile page: the dot on the big picture, and "Active now" in the details */
 .profile-avatar-wrapper .lk-active-dot.big{width:26px;height:26px;right:12px;bottom:12px;border-width:4px;z-index:2}
 @media(max-width:700px){.profile-avatar-wrapper .lk-active-dot.big{width:22px;height:22px;right:6px;bottom:6px;border-width:3.5px}}
-.lk-active-meta{display:inline-flex;align-items:center;gap:6px}
-.lk-active-meta i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
-.lk-active-meta.on{color:#16a34a;font-weight:700}
-body.dark .lk-active-meta.on{color:#4ade80}
 
 /* My Day posting in the background (lib/posting.js): the "Sharing…" card, the spinning ring, the "Posting story…" screen */
 @keyframes lk-spin{to{transform:rotate(360deg)}}
@@ -135,7 +131,7 @@ body .lk-comments .lk-comment .lk-bub,body.dark .lk-comments .lk-comment .lk-bub
 .lk-menu-card:active{filter:brightness(.96)}
 .lk-menu-me{padding:14px}
 .lk-menu-av{width:48px;height:48px;flex:none;border-radius:50%;overflow:hidden;display:block}
-.lk-menu-av img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
+.lk-menu-av img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
 .lk-menu-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .lk-menu-who b{font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-menu-who small{font-size:15px;color:var(--fbsoft)}
@@ -167,6 +163,30 @@ body.dark .lk-menu-card{background:#2b2c2d;box-shadow:none}
 @media(max-width:800px){body.lk-menu-page header.topbar{display:none!important}body.lk-menu-page .fb-shell{padding-top:6px}}
 @media(min-width:801px){.lk-menu-head{display:none}.lk-menu-grid{grid-template-columns:repeat(3,1fr)}}
 
-/* the picture at the top right is the same on every page: Home's centred crop with nothing grey behind it (Messages and Profile were cropping it higher up) */
-header.lk-top .profile-mini .avatar.topbar-avatar{background:transparent}
-header.lk-top .profile-mini .avatar.topbar-avatar img{object-position:50% 50%;border-radius:50%}
+/* the picture at the top right is the same on every page: the Profile page's crop (more of the top of the photo, your face a little lower), round, with nothing grey behind it */
+header.lk-top .profile-button .profile-avatar img,header.lk-top .profile-mini .avatar.topbar-avatar img{object-position:center 25%;border-radius:50%}
+header.lk-top .profile-mini .avatar.topbar-avatar:not(.avatar-blue){background:transparent}
+
+/* ---------- Choose profile picture (move and zoom a new picture before saving it) ---------- */
+.pa-modal{width:min(520px,calc(100vw - 24px))}
+.pa{display:flex;flex-direction:column;gap:14px}
+.pa-load{padding:60px 0;text-align:center;color:#65676b}
+.pa-stage{position:relative;width:100%;max-width:420px;aspect-ratio:8/7;margin:0 auto;overflow:hidden;background:#0f1115;border-radius:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.pa-stage:active{cursor:grabbing}
+.pa-stage:focus-visible{outline:2px solid #1264e8;outline-offset:2px}
+.pa-stage img{position:absolute;left:0;top:0;max-width:none;max-height:none;pointer-events:none;-webkit-user-drag:none;border-radius:0;will-change:transform}
+.pa-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 999px rgba(15,17,21,.62);border:2px solid rgba(255,255,255,.9);box-sizing:border-box;pointer-events:none}
+.pa-zoom{display:flex;align-items:center;gap:10px;max-width:420px;width:100%;margin:0 auto}
+.pa-zoom input[type=range]{flex:1;min-width:0;accent-color:#1264e8;height:24px;margin:0}
+.pa-step{width:30px;height:30px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:0}
+.pa-step:hover:not(:disabled){background:rgba(120,125,135,.2)}
+.pa-step:disabled{opacity:.35;cursor:default}
+.pa-note{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:#65676b}
+.pa-note svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.pa-actions{margin-top:2px}
+body.dark .pa-load,body.dark .pa-note{color:#b0b3b8}
+
+/* "40m": someone was last active within the hour (Facebook's green badge at the bottom of the picture) */
+.profile-avatar-wrapper .lk-active-pill{position:absolute;z-index:2;right:14px;bottom:3px;min-width:46px;height:30px;padding:0 9px;box-sizing:border-box;display:grid;place-items:center;border-radius:15px;background:#d8f7e2;color:#127a3b;border:3px solid #fff;font-size:15px;font-weight:700;font-style:normal;line-height:1;pointer-events:none}
+body.dark .profile-avatar-wrapper .lk-active-pill{background:#18482a;color:#5ee38a;border-color:#242526}
+@media(max-width:700px){.profile-avatar-wrapper .lk-active-pill{right:9px;bottom:1px;min-width:40px;height:26px;padding:0 7px;border-width:2.5px;font-size:13px}}

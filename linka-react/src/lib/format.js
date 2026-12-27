@@ -25,6 +25,13 @@ export function activeAgo(ts) {
   return `Last active ${new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: d > 330 ? 'numeric' : undefined })}`;
 }
 
+/** Minutes since someone was last active while that is under an hour (1 to 59), otherwise 0: the green "40m" badge on a profile picture. */
+export function activeMins(ts) {
+  if (!ts) return 0;
+  const m = Math.max(1, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
+  return m < 60 ? m : 0;
+}
+
 /** Notification-style: "8 min ago", "1 hr ago", "Yesterday" */
 export function timeAgoLong(ts) {
   const t = new Date(ts).getTime();
