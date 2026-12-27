@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { MINI } from './profiles';
-import { uploadImage, removeByUrls } from './storage';
+import { prepareImage, uploadFile, removeByUrls } from './storage';
 
 const BASE_COLS = 'id, author_id, body, images, audience, community, feeling, place, edited_at, created_at';
 const RELATED = `author:profiles!posts_author_id_fkey(${MINI}), likes:post_likes(count), comments:comments(count)`;
@@ -110,7 +110,17 @@ async function fetchByIds(meId, ids) {
 }
 
 export async function createPost(meId, { body, files = [], audience = 'public', community = null, feeling = null, place = null }) {
-  const images = await Promise.all(files.map((f) => uploadImage('post-images', meId, f)));
+  // Shrink the photos one after the other (a phone cannot hold several big pictures in memory at once),
+  // then send them together. If one cannot be read, say which one, and clean up the ones already sent.
+  const ready = [];
+  for (let i = 0; i < files.length; i++) {
+    try { ready.push(await prepareImage(files[i])); }
+    catch (e) { throw files.length > 1 ? new Error(`Photo ${i + 1}: ${e.message} Remove it and try again.`) : e; }
+  }
+  const sent = await Promise.allSettled(ready.map((f) => uploadFile('post-images', meId, f)));
+  const images = sent.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const failed = sent.find((r) => r.status === 'rejected');
+  if (failed) { removeByUrls(images); throw failed.reason; }
   const { data, error } = await supabase
     .from('posts')
     .insert({ author_id: meId, body: body?.trim() || null, images, audience: community ? 'public' : audience, community, feeling, place })

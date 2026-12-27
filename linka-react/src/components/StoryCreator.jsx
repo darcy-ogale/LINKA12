@@ -668,10 +668,9 @@ export default function StoryCreator({ onClose, onCreated }) {
             />
           ))}
         </div>
-        <div className="mp-bar">{gearBtn}{shareBtn}</div>
+        <div className="mp-bar">{shareBtn}</div>
         {msg && <p className="mp-msg err" role="alert">{msg}</p>}
         {pickInputs}
-        {sheetEl}
       </div>
     );
   } else {
@@ -711,7 +710,7 @@ export default function StoryCreator({ onClose, onCreated }) {
           <div className="mp-panel"><input id="mdCap" maxLength={100} placeholder="Write a caption for your video" aria-label="Caption" value={caption} autoFocus onChange={(e) => setCaption(e.target.value)} /></div>
         )}
         {msg && <p className="mp-msg err" role="alert">{msg}</p>}
-        <div className="mp-bar">{gearBtn}{shareBtn}</div>
+        <div className="mp-bar">{shareBtn}</div>
         {pickInputs}
         {sheetEl}
       </div>

@@ -248,8 +248,7 @@ body.dark #md-phone{--mp-bg:#18191a;--mp-fg:#e4e6eb;--mp-soft:#b0b3b8;--mp-chip:
 .mp-swatches::-webkit-scrollbar{display:none}
 .mp-sw{width:38px;height:38px;flex:none;border:0;border-radius:50%;padding:0;cursor:pointer}
 .mp-sw.on{outline:3px solid #fff;outline-offset:3px}
-.mp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 14px calc(14px + env(safe-area-inset-bottom,0px));flex:none}
-.mp-bar .mp-gear{color:inherit}
+.mp-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:4px 14px calc(14px + env(safe-area-inset-bottom,0px));flex:none}
 .mp-share{height:48px;padding:0 20px;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;background:#fff;color:#1c1e21}
 .mp-share svg{width:20px;height:20px;display:block}
 .mp-share:disabled{background:rgba(255,255,255,.25);color:rgba(255,255,255,.65);cursor:default}

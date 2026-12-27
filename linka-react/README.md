@@ -187,7 +187,7 @@ On a phone (screens up to 800 px wide) creating a My Day looks like Facebook's p
 - **New story**: a ✕, the title, a gear, and three tiles: **Text**, **Music** (greyed out, "coming soon") and **Camera** (opens the phone's camera straight away). Under them **Gallery** opens the phone's own photo and video picker.
 - **Text story**: the whole screen is the story. Tap to type; **Done** hides the keyboard; the colour circles are along the bottom; **Share now** stays visible above the keyboard.
 - **Photo or video**: the picture fills the screen (drag to move a photo, zoom and Rotate under it), a row of tools (Text, Time, Alt text, AI label for a photo; Trim, Caption, AI label for a video) and **Share now**. The ✕ throws it away and goes back to New story.
-- **Gear**: a **Privacy** sheet that says who sees the story (your connections) and that it lasts 24 hours. There is nothing to change in it, because that is how My Day works in LINKA.
+- **Gear** (top right of New story and of a photo or video): a **Privacy** sheet that says who sees the story (your connections) and that it lasts 24 hours. There is nothing to change in it, because that is how My Day works in LINKA. There is no gear next to **Share now** at the bottom.
 - Not on the phone screens: "Select multiple" and the photo grid (a website cannot read the phone's gallery).
 The computer layout is unchanged. No database change.
 
@@ -205,6 +205,7 @@ The **Photos** tab on a profile works like Facebook's: *All photos* (newest firs
 - **On your own profile** you can open an older profile picture or cover and choose **Make profile picture** / **Make cover photo**, or **Delete photo** (the one currently in use cannot be deleted).
 - **Setup**: run `supabase/photos.sql` once (it is safe to re-run). It adds a `profile_photos` table so the picture or cover you replace is kept instead of deleted. Without it the tab still works, showing your post photos and your current profile picture and cover, and tells you that older ones are not being kept. Pictures you replaced *before* running it are already gone.
 - **Privacy**: other people see the same photos they can already see — post photos follow each post's audience, and a profile's picture and cover are visible to every member, as before. People you have blocked (or who blocked you) cannot see your photo history.
+- **Posting several photos at once** (up to 10): the photos are shrunk one after the other, not all at the same time, because a phone cannot hold several big pictures in memory at once (that is what used to end in "That file could not be read as an image."). If the browser still cannot shrink a photo it can show, a real image under 10 MB is sent as it is. If a photo really cannot be read, the message says which one ("Photo 3: ...") so you can remove it. No database change.
 - **Not included**: photo comments/likes/tags and custom albums.
 
 ## Voice and video calls
