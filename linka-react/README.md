@@ -170,6 +170,8 @@ When somebody has viewed your My Day since you last opened it, **or you have jus
 - A freshly posted story also lights the circle until you open it yourself (this part needs the updated `myday-seen.sql` too).
 - **Without it** each device remembers on its own (`linka.myDayViewsSeen.<your id>` in local storage), so another phone or browser keeps the ring until you open your My Day there too.
 
+The small picture in the top-left of the My Day viewer follows the circle outside: it has a **blue ring only when that circle had a highlight** when you opened it (someone else's story you have not watched yet, or your own My Day when it was lit). When the circle outside was plain, grey or already seen, the picture has no ring. Opening your own My Day from your **profile picture** now shows the same viewer as on Home (its styles were missing on the profile page before).
+
 ## My Day: sharing happens in the background
 **Share to Story** does not make you wait. The editor closes at once and a **Sharing…** card appears in the My Day strip with a spinning ring (the same spinning ring runs around your profile picture while it uploads). Tap the card to see the **Posting story…** screen ("Keep LINKA open while your upload finishes.") with an **Add new** button. When the upload is done the card turns into your real story, the ring becomes a full blue circle and you get an "Added to your story" message. If the upload fails the card says **Not shared**; open it to choose **Try again** or **Discard**. Nothing about this needs the database. Closing the tab while it uploads asks you to confirm first.
 

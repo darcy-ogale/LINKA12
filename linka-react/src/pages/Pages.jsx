@@ -989,7 +989,7 @@ export function ProfilePage() {
           </div>
 
           {storyOpen && storyGroup && (
-            <StoryViewer groups={[storyGroup]} start={0} onClose={() => { setStoryOpen(false); reloadStory(); }} onChanged={reloadStory} onOwnShown={mine ? ownDayShown : undefined} />
+            <StoryViewer groups={[storyGroup]} start={0} onClose={() => { setStoryOpen(false); reloadStory(); }} onChanged={reloadStory} onOwnShown={mine ? ownDayShown : undefined} ownLit={mine && newViews} />
           )}
 
           <nav className="profile-tabs">

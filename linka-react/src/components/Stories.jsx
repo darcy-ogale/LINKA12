@@ -139,7 +139,7 @@ export default function Stories() {
         <button type="button" className="myday-arrow myday-next" aria-label="Next My Day" hidden={!arrows.next} onClick={(e) => { e.stopPropagation(); scrollBy(1); }}>{chev('M9 5l7 7-7 7')}</button>
       </div>
 
-      {viewer !== null && <StoryViewer groups={groups} start={viewer} onClose={() => { setViewer(null); load(); }} onChanged={load} onOwnShown={ownShown} />}
+      {viewer !== null && <StoryViewer groups={groups} start={viewer} onClose={() => { setViewer(null); load(); }} onChanged={load} onOwnShown={ownShown} ownLit={newViews} />}
       {creating && <StoryCreator onClose={() => setCreating(false)} onCreated={load} />}
       {postingOpen && <PostingScreen id={postingOpen} onClose={() => setPostingOpen(null)} onAdd={() => { setPostingOpen(null); setCreating(true); }} />}
     </section>
