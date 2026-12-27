@@ -9,7 +9,7 @@ import fs from 'node:fs';
 // the order matters: add-ons come after schema.sql, push.sql after calls.sql, and admin.sql last
 const FILES = [
   'schema.sql', 'calls.sql', 'photos.sql', 'shares.sql', 'reactions.sql', 'story-reactions.sql',
-  'message-actions.sql', 'push.sql', 'active-status.sql', 'myday-seen.sql', 'relationship.sql', 'admin.sql',
+  'message-actions.sql', 'push.sql', 'active-status.sql', 'myday-seen.sql', 'relationship.sql', 'comment-edit.sql', 'admin.sql',
 ];
 const dir = new URL('../supabase/', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, dir), 'utf8').replace(/\r\n/g, '\n').replace(/\n*$/, '\n');

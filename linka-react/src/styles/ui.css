@@ -60,7 +60,7 @@ body.dark .lk-active-meta.on{color:#4ade80}
 .stories-card .story.posting.failed .story-ring{border-color:#e5484d}
 .stories-card .story.posting.failed .story-spin{display:none}
 @media(max-width:700px){.stories-card .story.posting .story-spin{width:34px;height:34px}}
-.story-posting-label{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.story-posting-label{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 body.dark .stories-card .story.posting .story-ring{border-color:#6a6b6d}
 
 /* sending: the same thin grey ring that touches the photo, with a blue arc running around it */
@@ -91,3 +91,30 @@ body.dark .profile-avatar-wrapper.sending .profile-avatar{border-color:#6a6b6d}
 .pst-add{position:absolute;right:22px;bottom:24px;display:grid;justify-items:center;gap:6px;background:none;border:0;color:#fff;font-size:15px;cursor:pointer}
 .pst-add span{width:34px;height:34px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:22px;line-height:1}
 @media(prefers-reduced-motion:reduce){.pst-spin,.story-spin,.profile-avatar-wrapper.sending::after{animation-duration:3s}}
+
+/* ===== comments: the "..." beside a comment (Edit / Delete), like Facebook ===== */
+.lk-crow{display:flex;align-items:center;gap:2px;min-width:0}
+.lk-crow .lk-bub{min-width:0}
+.lk-cmore{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#65676b;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .12s ease,background .12s ease;padding:0}
+.lk-comment:hover .lk-cmore,.lk-cmore:focus-visible,.lk-cmore[aria-expanded="true"]{opacity:1}
+.lk-cmore:hover,.lk-cmore[aria-expanded="true"]{background:#e4e6eb}
+.lk-cmore:focus-visible{outline:2px solid #1264e8;outline-offset:0}
+@media(hover:none){.lk-cmore{opacity:1}}
+.lk-cmenu{position:fixed;z-index:10100;min-width:176px;padding:6px;border-radius:10px;background:#fff;color:#050505;box-shadow:0 2px 14px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.06)}
+.lk-cmi{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:7px;font:inherit;font-size:15px;font-weight:600;color:inherit;cursor:pointer}
+.lk-cmi:hover,.lk-cmi:focus-visible{background:#f0f2f5;outline:0}
+.lk-comment.editing > .lk-cmain{flex:1 1 auto}
+.lk-cedit input{display:block;width:100%;box-sizing:border-box;border:0;outline:0;background:#f0f2f5;color:inherit;border-radius:18px;padding:9px 14px;font:inherit;font-size:14px}
+.lk-cedit input:focus{box-shadow:0 0 0 2px rgba(18,100,232,.35)}
+.lk-cedit-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 6px 0;font-size:12px;color:#65676b}
+.lk-cedit-cancel{border:0;background:transparent;padding:0;font:inherit;color:#1264e8;cursor:pointer}
+.lk-cedit-cancel:hover{text-decoration:underline}
+.lk-cedit-save{border:0;border-radius:14px;padding:5px 14px;background:#1264e8;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.lk-cedit-save:disabled{opacity:.45;cursor:default}
+body.dark .lk-cmore{color:#b0b3b8}
+body.dark .lk-cmore:hover,body.dark .lk-cmore[aria-expanded="true"]{background:#3a3b3c}
+body.dark .lk-cmenu{background:#242526;color:#e4e6eb;box-shadow:0 2px 16px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+body.dark .lk-cmi:hover,body.dark .lk-cmi:focus-visible{background:#3a3b3c}
+body.dark .lk-cedit input{background:#3a3b3c;color:#e4e6eb}
+body.dark .lk-cedit-foot{color:#b0b3b8}
+body.dark .lk-cedit-cancel{color:#6aa9ff}

@@ -174,13 +174,20 @@ export async function setSaved(meId, postId, on) {
   if (error && error.code !== '23505') throw error;
 }
 
+// comments.edited_at comes from supabase/comment-edit.sql. Until that is run the comments still load, just without "Edited".
+let commentsHaveEditedAt = true;
 export async function fetchComments(postId) {
-  const { data, error } = await supabase
+  const run = (withEdited) => supabase
     .from('comments')
-    .select(`id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey(${MINI})`)
+    .select(`id, post_id, author_id, body, ${withEdited ? 'edited_at, ' : ''}created_at, author:profiles!comments_author_id_fkey(${MINI})`)
     .eq('post_id', postId)
     .order('created_at', { ascending: true })
     .limit(200);
+  let { data, error } = await run(commentsHaveEditedAt);
+  if (error && commentsHaveEditedAt && (error.code === '42703' || /edited_at/i.test(error.message || ''))) {
+    commentsHaveEditedAt = false;
+    ({ data, error } = await run(false));
+  }
   if (error) throw error;
   return data;
 }
@@ -192,6 +199,20 @@ export async function addComment(meId, postId, body) {
     .select(`id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey(${MINI})`)
     .single();
   if (error) throw error;
+  return data;
+}
+
+/** Change the words of my own comment. Returns { body, edited_at } as the database saved them. */
+export async function updateComment(id, body) {
+  const { data, error } = await supabase.from('comments').update({ body: body.trim() }).eq('id', id).select('id, body, edited_at').single();
+  if (error) {
+    if (error.code === 'PGRST116') throw new Error('That comment can no longer be edited.');
+    // supabase/comment-edit.sql has not been run: there is no edited_at column yet (or no permission to change comments)
+    if (error.code === '42703' || /edited_at|permission denied for (table|relation) comments/i.test(error.message || '')) {
+      throw new Error('Editing comments needs a one-time database update. Run supabase/all.sql in the Supabase SQL Editor, then reload.');
+    }
+    throw error;
+  }
   return data;
 }
 

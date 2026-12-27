@@ -74,7 +74,7 @@ import { fetchLikedPosts, fetchPost, fetchPosts, fetchSavedPosts, setSaved, tren
 import { connectionCount, getProfile, getProfileByUsername, postCount, searchPeople, updateProfile, usernameAvailable } from '../services/profiles';
 import { fetchReactions, REACTION_LABELS, reactionsAvailable, setReaction, subscribeReactions, withMine } from '../services/reactions';
 import { validateImage } from '../services/storage';
-import { appVersion, reloadLatest } from '../lib/appUpdate';
+import { reloadLatest } from '../lib/appUpdate';
 import { parseCallLine } from '../lib/callLine';
 import { activeAgo, firstName, formatClock, formatDayLabel, formatListTime, friendlyError, plural, timeAgo, timeAgoLong } from '../lib/format';
 import { mark } from '../lib/mark';
@@ -2739,14 +2739,12 @@ function PushRow() {
   );
 }
 
-/** Which version of LINKA this is, and a way to get the newest one at once (an installed app has no refresh button). */
+/** A way to get the newest version of LINKA at once (an installed app has no refresh button). */
 function VersionRow() {
   const [busy, setBusy] = useState(false);
-  const v = appVersion();
-  if (!v) return null;
   const go = () => { setBusy(true); reloadLatest(); };
   return (
-    <div className="setting-row"><span className="fb-ic blue"><IconSettings /></span><div className="setting-copy"><strong>App version</strong><span>{v}. If something looks out of date, get the newest version.</span></div>
+    <div className="setting-row"><span className="fb-ic blue"><IconSettings /></span><div className="setting-copy"><strong>App version</strong><span>Click Get latest to get the newest version.</span></div>
       <button type="button" className="fb-btn sec" onClick={go} disabled={busy}>{busy ? 'Updating…' : 'Get latest'}</button></div>
   );
 }
