@@ -135,7 +135,7 @@ body .lk-comments .lk-comment .lk-bub,body.dark .lk-comments .lk-comment .lk-bub
 .lk-menu-card:active{filter:brightness(.96)}
 .lk-menu-me{padding:14px}
 .lk-menu-av{width:48px;height:48px;flex:none;border-radius:50%;overflow:hidden;display:block}
-.lk-menu-av img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+.lk-menu-av img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
 .lk-menu-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .lk-menu-who b{font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-menu-who small{font-size:15px;color:var(--fbsoft)}
@@ -166,3 +166,7 @@ body.dark .lk-menu-card{background:#2b2c2d;box-shadow:none}
 /* on a phone this page has its own "Menu" header, so the top bar steps aside */
 @media(max-width:800px){body.lk-menu-page header.topbar{display:none!important}body.lk-menu-page .fb-shell{padding-top:6px}}
 @media(min-width:801px){.lk-menu-head{display:none}.lk-menu-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* the picture at the top right is the same on every page: Home's centred crop with nothing grey behind it (Messages and Profile were cropping it higher up) */
+header.lk-top .profile-mini .avatar.topbar-avatar{background:transparent}
+header.lk-top .profile-mini .avatar.topbar-avatar img{object-position:50% 50%;border-radius:50%}
