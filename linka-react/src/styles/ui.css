@@ -53,9 +53,11 @@ body.dark .lk-active-meta.on{color:#4ade80}
 .stories-card .story.posting{cursor:pointer}
 .stories-card .story.posting .story-veil{position:absolute;inset:0;background:rgba(15,20,30,.5);z-index:1;border-radius:inherit}
 .stories-card .story.posting .story-ring{z-index:3;border-color:#c4ccd8}
-.stories-card .story.posting .story-spin{position:absolute;left:8px;top:8px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:4;animation:lk-spin .9s linear infinite;pointer-events:none}
+/* the arc sits exactly on the grey ring of the card's picture: same spot and size as .story-ring (40px on a computer, 34px on a phone) */
+.stories-card .story.posting .story-spin{position:absolute;left:10px;top:10px;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;border-top-color:#2585ff;border-right-color:#2585ff;z-index:4;animation:lk-spin .9s linear infinite;pointer-events:none}
 .stories-card .story.posting.failed .story-ring{border-color:#e5484d}
 .stories-card .story.posting.failed .story-spin{display:none}
+@media(max-width:700px){.stories-card .story.posting .story-spin{width:34px;height:34px}}
 .story-posting-label{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 body.dark .stories-card .story.posting .story-ring{border-color:#6a6b6d}
 
