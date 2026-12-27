@@ -1737,7 +1737,7 @@ create trigger push_notifications after insert on public.notifications
 -- =====================================================================
 
 -- =====================================================================
--- LINKA — "Active 20m ago" in chats, like Messenger
+-- LINKA — "Active now" / "Active 20m ago", like Messenger and Facebook
 -- Run this ONCE in the Supabase SQL editor, after schema.sql. Safe to run again.
 --
 -- What it adds
@@ -1747,11 +1747,16 @@ create trigger push_notifications after insert on public.notifications
 --   * public.last_active_of(person)    how the app reads someone's time. It follows the rule below, and keeps
 --                                      working after a re-run of schema.sql (which takes away the permissions on
 --                                      the last_active table, but not on functions)
+--   * public.active_of(people)         the same for a whole list at once (the green dot on posts, comments and
+--                                      connections is one call, not one per person)
+--   * profiles.show_active             Settings > Privacy > "Show when I'm active". Off = nobody sees your green dot or
+--                                      your time, and the app stops telling others you are online.
 --
--- Who can see it: you, and the people you have a chat with (unless one of you blocked the other).
--- Nobody else can read when you were last active.
+-- Who can see it: you, the people you are connected with, and the people you have a chat with (unless one of you
+-- blocked the other, or the person turned "Show when I'm active" off). Nobody else can read when you were last active.
 --
--- Until this has been run the app keeps working: a chat simply says "Offline" instead of "Active 20m ago".
+-- Until this has been run the app keeps working: a chat simply says "Offline" instead of "Active 20m ago", and there is
+-- no green dot outside chats.
 --
 -- NOTE: schema.sql ends by revoking and re-granting table privileges, so run this
 -- file again after re-running schema.sql (the app reads times through last_active_of() so it keeps working
@@ -1765,20 +1770,33 @@ create table if not exists public.last_active (
 
 alter table public.last_active enable row level security;
 
--- You see your own time, and the time of anyone you have a conversation with, unless either of you blocked the other.
+-- "Show when I'm active" (Settings > Privacy). On by default, like Facebook's active status.
+alter table public.profiles add column if not exists show_active boolean not null default true;
+grant update (show_active) on public.profiles to authenticated;
+
+-- The one rule for who may see when someone is active: yourself, or a person who has not turned it off, who you are
+-- connected with or have a chat with, and who you have not blocked (either way).
 -- conversations stores each pair once with user_a < user_b, so least/greatest finds it with one index lookup.
-drop policy if exists last_active_select on public.last_active;
-create policy last_active_select on public.last_active for select to authenticated using (
-  user_id = (select auth.uid())
-  or (
-    exists (
-      select 1 from public.conversations c
-      where c.user_a = least((select auth.uid()), last_active.user_id)
-        and c.user_b = greatest((select auth.uid()), last_active.user_id)
+create or replace function private.can_see_active(_viewer uuid, _target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select _viewer is not null and _target is not null and (
+    _viewer = _target
+    or (
+      coalesce((select p.show_active from public.profiles p where p.id = _target), true)
+      and not private.is_blocked_either(_viewer, _target)
+      and (
+        private.is_connected(_viewer, _target)
+        or exists (select 1 from public.conversations c where c.user_a = least(_viewer, _target) and c.user_b = greatest(_viewer, _target))
+      )
     )
-    and not private.is_blocked_either((select auth.uid()), last_active.user_id)
-  )
-);
+  );
+$$;
+revoke all on function private.can_see_active(uuid, uuid) from public, anon;
+grant execute on function private.can_see_active(uuid, uuid) to authenticated;
+
+drop policy if exists last_active_select on public.last_active;
+create policy last_active_select on public.last_active for select to authenticated
+  using (private.can_see_active((select auth.uid()), user_id));
 
 -- No insert / update / delete for users: the time is only ever written by touch_last_active() below.
 revoke all on public.last_active from anon, authenticated;
@@ -1798,9 +1816,8 @@ grant execute on function public.touch_last_active() to authenticated;
 
 -- Reading someone's time goes through this function, not straight through the table: a re-run of schema.sql
 -- takes the table's permissions away (a table read then says "permission denied" and every chat says "Offline"),
--- but it leaves the permissions on functions alone. The rule is the same as the policy above: your own time, or
--- the time of a person you have a chat with, unless either of you blocked the other. An account an admin has
--- deactivated (admin.sql) reads nothing, like everywhere else.
+-- but it leaves the permissions on functions alone. The rule is the same as the policy above (private.can_see_active).
+-- An account an admin has deactivated (admin.sql) reads nothing, like everywhere else.
 create or replace function public.last_active_of(_user uuid) returns timestamptz
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -1814,15 +1831,31 @@ begin
   end if;
   if gone then return null; end if;
   select la.at into t from public.last_active la
-   where la.user_id = _user
-     and (_user = me
-          or (exists (select 1 from public.conversations c
-                       where c.user_a = least(me, _user) and c.user_b = greatest(me, _user))
-              and not private.is_blocked_either(me, _user)));
+   where la.user_id = _user and private.can_see_active(me, _user);
   return t;
 end $$;
 revoke all on function public.last_active_of(uuid) from public, anon;
 grant execute on function public.last_active_of(uuid) to authenticated;
+
+-- The same for a list of people (at most 200 at a time): one row per person you may see who has been active at all.
+-- A person missing from the answer is simply not shown (not connected / not chatting / hidden / blocked / never here).
+create or replace function public.active_of(_users uuid[]) returns table (user_id uuid, at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  gone boolean := false;
+begin
+  if me is null or _users is null then return; end if;
+  if to_regprocedure('private.me_deactivated()') is not null then
+    execute 'select private.me_deactivated()' into gone;
+  end if;
+  if gone then return; end if;
+  return query
+    select la.user_id, la.at from public.last_active la
+     where la.user_id = any (_users[1:200]) and la.user_id <> me and private.can_see_active(me, la.user_id);
+end $$;
+revoke all on function public.active_of(uuid[]) from public, anon;
+grant execute on function public.active_of(uuid[]) to authenticated;
 
 
 -- =====================================================================

@@ -110,7 +110,15 @@ Like Facebook / Messenger, every chat message has: **Reply**, **Forward**, **Cop
 - Under the name at the top of a chat (and in the chat info panel): **Active** while the person has LINKA open, otherwise **Active 20m ago** / **Active 3h ago** / **Active 2d ago**, like Messenger. After a week it says **Last active Dec 8** (the date). It says **Offline** only when no time has been recorded for that person yet, or before this is set up. When you are looking at a chat and the person leaves LINKA, it changes from **Active** to **Active 1m ago** straight away, even before the database has their time.
 - **How it works**: while LINKA is on screen the app calls `touch_last_active()` once a minute, and again when you switch away or come back. The database stores one time per person (`last_active`), always from its own clock. The app reads it through `public.last_active_of()`, which keeps working after a re-run of `schema.sql` (that file takes the permissions on the `last_active` table away, but not on functions).
 - **Setup**: run `supabase/active-status.sql` once (safe to re-run; run it again after re-running `schema.sql`, which removes the table's permissions, and after an update of this file). Without it chats keep saying "Offline". The result of `supabase/admin.sql` tells you when this is missing or was wiped.
-- **Privacy**: only you and the people you have a chat with can see your time, and not after either of you blocked the other. Nobody can write anyone else's time, or a time other than now.
+- **Privacy**: only you, the people you are connected with and the people you have a chat with can see your time, and not after either of you blocked the other, or if you turned **Show when I'm active** off (Settings → Privacy settings). Nobody can write anyone else's time, or a time other than now.
+
+### The green dot (Active now) outside chats
+Like Facebook, a small **green dot** sits on a person's picture while they are on LINKA: on their **posts**, in **comments**, in **Your connections**, and on their **profile** (the big picture, plus "Active now" or "Active 12m ago" under their name). It only shows for people whose status you may see (your connections and your chat partners), never for strangers, and not for people who turned **Show when I'm active** off. Turning it off hides your dot and your time from everyone, and the app stops announcing that you are online; you keep seeing other people's. Your own picture never shows a dot.
+
+- **Database:** run `supabase/all.sql` once (it includes the updated `supabase/active-status.sql`: the `profiles.show_active` column, one shared "who may see this" rule, and `active_of()`, which answers for a whole page of people in one call). Until then chats work as before and there are simply no dots elsewhere.
+
+### My Day on the profile picture
+When someone has a My Day you can see (yours, or a connection's), their **profile picture gets a blue ring**, like Facebook. The ring turns **grey** once you have watched all of it (on your own profile it stays blue). Tapping the picture then **plays the My Day**; without a My Day it opens the picture as before (profile pictures are always in the **Photos** tab). No database change.
 
 ## My Day reactions
 A story takes the same seven reactions, and like Facebook you can tap them again and again.

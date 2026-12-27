@@ -6,6 +6,7 @@ import { fetchComments, addComment, deleteComment } from '../services/posts';
 import { fetchReactions, setReaction, withMine, reactionsAvailable } from '../services/reactions';
 import { ReactButton, ReactionBadge, ReactionsModal } from './Reactions';
 import { AvatarImg } from './Avatar';
+import ActiveAvatar from './ActiveAvatar';
 import RichText from './RichText';
 import { Loading } from './EmptyState';
 import { timeAgo, friendlyError } from '../lib/format';
@@ -71,7 +72,7 @@ export default function Comments({ post, onCount, showList }) {
           {items && !items.length && <div className="lk-empty" style={{ padding: 12 }}><p>No comments yet. Be the first to comment.</p></div>}
           {items?.map((c) => (
             <div className="lk-comment" key={c.id}>
-              <Link to={`/u/${c.author.username}`} className="lk-cav"><AvatarImg profile={c.author} /></Link>
+              <ActiveAvatar id={c.author_id || c.author.id}><Link to={`/u/${c.author.username}`} className="lk-cav"><AvatarImg profile={c.author} /></Link></ActiveAvatar>
               <div className="lk-cmain">
                 <div className="lk-bub">
                   <b>

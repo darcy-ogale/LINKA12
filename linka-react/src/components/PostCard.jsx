@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { setLike, setSaved, deletePost } from '../services/posts';
 import { AvatarImg } from './Avatar';
 import Avatar from './Avatar';
+import ActiveAvatar from './ActiveAvatar';
 import Gallery from './Gallery';
 import RichText from './RichText';
 import Comments from './Comments';
@@ -155,7 +156,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
     return (
       <article className="fb-post" data-pid={post.id}>
         <div className="fb-phead">
-          <Link to={`/u/${a.username}`}><AvatarImg profile={a} /></Link>
+          <ActiveAvatar id={a.id}><Link to={`/u/${a.username}`}><AvatarImg profile={a} /></Link></ActiveAvatar>
           <div style={{ flex: 1 }}>
             <b><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</b>
             <small>{when}{metaTail}{extras && ` · ${extras}`}</small>
@@ -178,7 +179,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
       <article className="post-card" data-pid={post.id}>
         <div className="post-header">
           <div className="post-user">
-            <Avatar profile={a} className="post-author-avatar" />
+            <ActiveAvatar id={a.id}><Avatar profile={a} className="post-author-avatar" /></ActiveAvatar>
             <div>
               <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</strong>
               <div className="post-time">{when}{metaTail} · <AudienceIcon kind={post.audience} size={12} />{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>
@@ -201,7 +202,7 @@ export default function PostCard({ post: initial, variant = 'home', onDeleted, o
     <article className="post card" data-pid={post.id}>
       <div className="post-header">
         <div className="post-user">
-          <Link to={`/u/${a.username}`} className="avatar" style={{ display: "block" }}><AvatarImg profile={a} /></Link>
+          <ActiveAvatar id={a.id}><Link to={`/u/${a.username}`} className="avatar" style={{ display: "block" }}><AvatarImg profile={a} /></Link></ActiveAvatar>
           <div>
             <strong><Link to={`/u/${a.username}`} className="lk-link-reset">{a.full_name}</Link>{sharedBy}</strong>
             <div className="post-meta">@{a.username} · {when}{metaTail} · <AudienceIcon kind={post.audience} size={12} />{extras && <span className="lk-post-feeling"> · {extras}</span>}</div>

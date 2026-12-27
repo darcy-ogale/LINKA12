@@ -73,13 +73,16 @@ export function tapStoryReaction(counts, order, key) {
 /**
  * Active (non-expired) stories from you and your connections, grouped by author.
  * Returns [{ author, stories:[...], allSeen }] with your own group first.
+ * With `authorId` only that person's group (the ring on their profile picture); [] when they have none you can see.
  */
-export async function fetchStoryGroups(meId) {
-  const { data, error } = await supabase
+export async function fetchStoryGroups(meId, authorId) {
+  let query = supabase
     .from('stories')
     .select(`*, author:profiles!stories_author_id_fkey(${MINI})`)
     .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: true });
+  if (authorId) query = query.eq('author_id', authorId);
+  const { data, error } = await query;
   if (error) throw error;
   if (!data.length) return [];
 

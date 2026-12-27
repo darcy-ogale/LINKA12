@@ -26,3 +26,24 @@ body.dark ::-webkit-scrollbar-thumb:hover{background:#1264e8}
 body.dark .ep-with-row{background:#172033;border-color:#344054}
 body.dark .ep-with-name{color:#f8fafc}
 body.dark .ep-with-name small,body.dark .ep-with-hint{color:#98a2b3}
+
+/* Green "active" dot on avatars (people you are connected with or chat with) */
+.lk-av{position:relative;display:block;flex:none;line-height:0}
+.lk-active-dot{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#22c55e;border:2.5px solid #fff;pointer-events:none}
+body.dark .lk-active-dot{border-color:#242526}
+.lk-comment .lk-active-dot{width:11px;height:11px;border-width:2px}
+.fb-phead .lk-active-dot{width:12px;height:12px;border-width:2px}
+.fb-phead>.lk-av{flex:0 0 40px}
+.fb-phead>.lk-av>a{display:block;width:40px;height:40px}
+.fb-req>.lk-av{flex:0 0 auto}
+.fb-req>.lk-av>a>.lk-initial{width:80px;height:80px;flex:0 0 80px;font-size:32px}
+.fb-req>.lk-av>a>img{width:80px;height:80px;border-radius:50%;object-fit:cover;object-position:center 25%;display:block}
+.fb-req .lk-active-dot{width:18px;height:18px;right:3px;bottom:3px;border-width:3px}
+@media(max-width:500px){.fb-req>.lk-av>a>.lk-initial,.fb-req>.lk-av>a>img{width:64px;height:64px}.fb-req .lk-active-dot{width:15px;height:15px;right:1px;bottom:1px;border-width:2.5px}}
+/* profile page: the dot on the big picture, and "Active now" in the details */
+.profile-avatar-wrapper .lk-active-dot.big{width:26px;height:26px;right:12px;bottom:12px;border-width:4px;z-index:2}
+@media(max-width:700px){.profile-avatar-wrapper .lk-active-dot.big{width:22px;height:22px;right:6px;bottom:6px;border-width:3.5px}}
+.lk-active-meta{display:inline-flex;align-items:center;gap:6px}
+.lk-active-meta i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
+.lk-active-meta.on{color:#16a34a;font-weight:700}
+body.dark .lk-active-meta.on{color:#4ade80}

@@ -26,7 +26,10 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { useCounts } from '../context/CountsContext';
-import { useLeftAt, useOnline } from '../context/PresenceContext';
+import { useActiveStatus, useLeftAt, useOnline } from '../context/PresenceContext';
+import ActiveAvatar from '../components/ActiveAvatar';
+import StoryViewer from '../components/StoryViewer';
+import { fetchStoryGroups, markMyDaySeen } from '../services/stories';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import HomeLayout from '../layouts/HomeLayout';
@@ -613,6 +616,9 @@ export function ProfilePage() {
   const [viewer, setViewer] = useState(null); // { scope: 'all' | 'avatar' | 'cover' | 'post', start }
   const [rel, setRel] = useState({ state: 'none' });
   const [partner, setPartner] = useState(null); // who this profile is listed with (after they confirmed)
+  const [storyGroup, setStoryGroup] = useState(null); // this person's My Day (when I may see it): the ring on the profile picture
+  const [storyOpen, setStoryOpen] = useState(false);
+  const act = useActiveStatus(profile?.id); // the green dot / "Active now" (only for people whose status I may see)
   const [invites, setInvites] = useState({ incoming: [], outgoing: [] }); // my own profile: partner invitations waiting for an answer
   const [inviteBusy, setInviteBusy] = useState(false);
   const { refresh: refreshCounts } = useCounts();
@@ -644,6 +650,7 @@ export function ProfilePage() {
       setPhotoData(ph);
       setBlk(null);
       setPartner(await getPartner(p.relationship_partner).catch(() => null));
+      setStoryGroup((await fetchStoryGroups(user.id, p.id).catch(() => []))[0] || null);
       if (p.id === user.id) {
         const mine = await fetchMyConnections(user.id);
         setFriends(mine.accepted.map((r) => r.other));
@@ -732,6 +739,9 @@ export function ProfilePage() {
   const cancel = async () => {
     try { await removeConnection(rel.id); setRel({ state: 'none' }); refreshCounts(); toast(rel.state === 'connected' ? `Disconnected from ${profile.full_name}` : 'Request cancelled'); } catch (e) { toast(friendlyError(e), 'error'); }
   };
+  // My Day on the profile picture: the ring is blue while there is something new to watch, grey once everything was seen
+  const reloadStory = async () => setStoryGroup((await fetchStoryGroups(user.id, profile.id).catch(() => []))[0] || null);
+  const ownDayShown = () => { markMyDaySeen(user.id, (storyGroup?.stories || []).map((s) => s.id)).catch(() => {}); };
   // partner invitations: answer one I received (Confirm / Not now) or take back the one I sent
   const refreshRelationship = async () => {
     const p = await getProfile(user.id);
@@ -894,16 +904,22 @@ export function ProfilePage() {
           </div>
 
           <div className="profile-main">
-            <div className="profile-avatar-wrapper">
-              {profile.avatar_url ? (
-                <div
-                  className="profile-avatar viewable" id="heroAvatar" role="button" tabIndex={0} aria-label="View profile picture"
-                  onClick={() => openCurrent('avatar')}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCurrent('avatar'); } }}
-                ><AvatarImg profile={profile} /></div>
-              ) : (
-                <div className="profile-avatar" id="heroAvatar"><AvatarImg profile={profile} /></div>
-              )}
+            <div className={`profile-avatar-wrapper${storyGroup ? ` has-story ${mine || !storyGroup.allSeen ? 'unseen' : 'seen'}` : ''}`}>
+              {(() => {
+                // with a My Day the picture opens it (like Facebook); otherwise it opens the picture
+                const open = storyGroup ? () => setStoryOpen(true) : profile.avatar_url ? () => openCurrent('avatar') : null;
+                const label = storyGroup ? `View ${firstName}'s My Day` : 'View profile picture';
+                return open ? (
+                  <div
+                    className="profile-avatar viewable" id="heroAvatar" role="button" tabIndex={0} aria-label={label}
+                    onClick={open}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
+                  ><AvatarImg profile={profile} /></div>
+                ) : (
+                  <div className="profile-avatar" id="heroAvatar"><AvatarImg profile={profile} /></div>
+                );
+              })()}
+              {!mine && act.active && <i className="lk-active-dot big" role="img" aria-label="Active now" title="Active now" />}
               {mine && (
                 <>
                   <button type="button" className="avatar-edit" id="avatarEditBtn" aria-label="Change profile photo" disabled={busy} onClick={() => avatarRef.current?.click()}><IconCamera /></button>
@@ -931,6 +947,9 @@ export function ProfilePage() {
               </div>
               {profile.bio && <p className="bio" dir="auto">{profile.bio}</p>}
               <div className="profile-meta">
+                {!mine && act.visible && (act.active || act.at) && (
+                  <span className={`lk-active-meta${act.active ? ' on' : ''}`}>{act.active ? <><i />Active now</> : activeAgo(act.at)}</span>
+                )}
                 {profile.location && <span>{ico('M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z')}{profile.location}</span>}
                 <span>{ico('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}Joined {joined}</span>
                 <span>{ico('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}{plural(counts.posts, 'post')}</span>
@@ -953,6 +972,10 @@ export function ProfilePage() {
               <button type="button" className="more-btn" id="moreBtn" aria-label="More options" onClick={() => setMenu(true)}>•••</button>
             </div>
           </div>
+
+          {storyOpen && storyGroup && (
+            <StoryViewer groups={[storyGroup]} start={0} onClose={() => { setStoryOpen(false); reloadStory(); }} onChanged={reloadStory} onOwnShown={mine ? ownDayShown : undefined} />
+          )}
 
           <nav className="profile-tabs">
             {tabs.map((t) => (
@@ -1989,7 +2012,7 @@ export function Connections() {
             {!data.accepted.length && <EmptyState icon={<IconUser />} title="No connections yet">Send a request to someone below to start building your network.</EmptyState>}
             {data.accepted.map((r) => (
               <div className="fb-req" key={r.id}>
-                <Link to={`/u/${r.other.username}`} style={{ display: 'contents' }}><AvatarImg profile={r.other} /></Link>
+                <ActiveAvatar id={r.other.id}><Link to={`/u/${r.other.username}`} style={{ display: 'contents' }}><AvatarImg profile={r.other} /></Link></ActiveAvatar>
                 <div className="g">
                   <b>{r.other.full_name}</b><small>@{r.other.username}</small>
                   <div className="fb-acts">
@@ -2937,6 +2960,8 @@ export function Privacy() {
           <select aria-label="Post visibility" value={profile.default_audience} onChange={(e) => set({ default_audience: e.target.value })}>
             <option value="public">Everyone</option><option value="connections">Connections</option><option value="me">Only me</option>
           </select></div>
+        <div className="section-row"><div className="grow"><strong>Show when I'm active</strong><small>People you are connected with or chat with see a green dot, and when you were last on LINKA. Turn it off to hide that from everyone.</small></div>
+          <button type="button" className="secondary" onClick={() => set({ show_active: profile.show_active === false })}>{profile.show_active === false ? 'Disabled' : 'Enabled'}</button></div>
         <div className="section-row"><div className="grow"><strong>Search visibility</strong><small>Allow people to find you in search and suggestions.</small></div>
           <button type="button" className="secondary" onClick={() => set({ searchable: !profile.searchable })}>{profile.searchable ? 'Enabled' : 'Disabled'}</button></div>
       </div>

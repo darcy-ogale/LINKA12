@@ -9,7 +9,8 @@ export const MINI = 'id, username, full_name, avatar_url, badges';
 // The relationship columns only exist once the database update (supabase/all.sql) has been run. Until then profiles load
 // without them, instead of every profile failing to load because one column is missing.
 const REL = 'relationship_status';
-const OPTIONAL = [REL, 'relationship_partner'];
+const OPTIONAL = [REL, 'relationship_partner', 'show_active'];
+const NEEDS_UPDATE = { [REL]: 'Relationship status', show_active: 'Active status' };
 const missing = new Set();
 const columns = () => [PROFILE_COLUMNS, ...OPTIONAL.filter((c) => !missing.has(c))].join(', ');
 const errText = (e) => `${(e && e.message) || ''} ${(e && e.details) || ''}`;
@@ -41,7 +42,8 @@ export async function getProfileByUsername(username) {
 export async function updateProfile(id, patch) {
   const { data, error } = await withColumns((c) => supabase.from('profiles').update(patch).eq('id', id).select(c).single());
   if (error) {
-    if (REL in patch && relationshipMissing(error)) throw new Error('Relationship status needs a one-time database update. Run supabase/all.sql in the Supabase SQL Editor, then try again.');
+    const needs = Object.keys(NEEDS_UPDATE).find((k) => k in patch && errText(error).includes(k));
+    if (needs) throw new Error(`${NEEDS_UPDATE[needs]} needs a one-time database update. Run supabase/all.sql in the Supabase SQL Editor, then try again.`);
     if (error.code === '23505') throw new Error('That username is already taken.');
     if (error.code === '23514') throw new Error('One of the values is not valid (check username and lengths).');
     throw error;

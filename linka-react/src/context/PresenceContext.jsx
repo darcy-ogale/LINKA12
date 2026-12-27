@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
-import { touchLastActive } from '../services/activity';
+import { activeInfo, activeVersion, resetActive, subscribeActive, touchLastActive, watchActive } from '../services/activity';
 
 const PresenceContext = createContext(new Set());
 export const useOnline = () => useContext(PresenceContext);
@@ -13,14 +13,15 @@ export const useLeftAt = () => useContext(LeftContext);
 
 /** Who is online right now (Supabase Realtime presence — nothing is stored in the database). */
 export function PresenceProvider({ children }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const hidden = profile?.show_active === false; // "Show when I'm active" is off: others do not see me as online
   const [online, setOnline] = useState(new Set());
   const was = useRef(new Set()); // who was online at the previous update
   const left = useRef(new Map()); // person id -> when you saw them leave
   const id = user?.id;
 
   useEffect(() => {
-    if (!id) { setOnline(new Set()); was.current = new Set(); left.current = new Map(); return undefined; }
+    if (!id) { setOnline(new Set()); was.current = new Set(); left.current = new Map(); resetActive(); return undefined; }
     const ch = supabase.channel('linka-presence', { config: { presence: { key: id } } });
     ch.on('presence', { event: 'sync' }, () => {
       const now = new Set(Object.keys(ch.presenceState()));
@@ -28,21 +29,22 @@ export function PresenceProvider({ children }) {
       was.current = now;
       setOnline(now);
     })
-      .subscribe(async (status) => { if (status === 'SUBSCRIBED') await ch.track({ at: Date.now() }); });
+      // hidden: I still see who is online, but I do not announce myself
+      .subscribe(async (status) => { if (status === 'SUBSCRIBED' && !hidden) await ch.track({ at: Date.now() }); });
     return () => { supabase.removeChannel(ch); };
-  }, [id]);
+  }, [id, hidden]);
 
   // "Active 20m ago": while LINKA is on screen, tell the database you are here once a minute; also the moment you come
   // back and the moment you leave (switch app / tab), so the time people see is the last moment you really were here
   useEffect(() => {
-    if (!id) return undefined;
+    if (!id || hidden) return undefined;
     const touch = () => { touchLastActive().catch(() => {}); };
     const beat = () => { if (document.visibilityState === 'visible') touch(); };
     beat();
     const timer = setInterval(beat, 60000);
     document.addEventListener('visibilitychange', touch);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', touch); };
-  }, [id]);
+  }, [id, hidden]);
 
   const leftAt = (who) => left.current.get(who) || null;
   return (
@@ -50,4 +52,24 @@ export function PresenceProvider({ children }) {
       <LeftContext.Provider value={leftAt}>{children}</LeftContext.Provider>
     </PresenceContext.Provider>
   );
+}
+
+/**
+ * The green dot, for posts, comments, connections and profiles. `visible` is false for people whose status I may not see
+ * (not connected / not chatting, hidden by them, blocked, or the database update has not been run): then nothing is shown.
+ * `active` = on LINKA right now; `at` = when they were last here (ms), for "Active 12m ago".
+ */
+export function useActiveStatus(id) {
+  const { user } = useAuth();
+  const online = useOnline();
+  const leftAt = useLeftAt();
+  useSyncExternalStore(subscribeActive, activeVersion);
+  const mine = !id || id === user?.id;
+  useEffect(() => (mine ? undefined : watchActive(id)), [id, mine]);
+  const rec = mine ? null : activeInfo(id);
+  if (!rec) return { visible: false, active: false, at: null };
+  const left = leftAt(id);
+  const gone = left && left >= rec.at; // I saw them leave after the database's last time
+  const active = online.has(id) || (Date.now() - rec.at < 100000 && !gone);
+  return { visible: true, active, at: gone ? left : rec.at };
 }
