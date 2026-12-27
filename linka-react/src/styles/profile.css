@@ -1769,24 +1769,24 @@ body:not(.dark) .post-card {
     .profile-avatar-wrapper {
         width: max-content;
 
-        margin-top: -58px;
+        margin-top: -70px;
     }
 
     .profile-avatar {
-        width: 112px;
-        height: 112px;
+        width: 132px;
+        height: 132px;
 
         border-width: 5px;
 
-        font-size: 40px;
+        font-size: 46px;
     }
 
     .avatar-edit {
-        width: 31px;
-        height: 31px;
+        width: 34px;
+        height: 34px;
 
         right: 3px;
-        bottom: 5px;
+        bottom: 4px;
     }
 
     .avatar-edit svg {
@@ -2212,14 +2212,14 @@ body:not(.dark) .post-card {
     }
 
     .profile-avatar {
-        width: 100px;
-        height: 100px;
+        width: 116px;
+        height: 116px;
 
-        font-size: 36px;
+        font-size: 42px;
     }
 
     .profile-avatar-wrapper {
-        margin-top: -52px;
+        margin-top: -60px;
     }
 
     .profile-name-row h1 {
