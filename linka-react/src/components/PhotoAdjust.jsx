@@ -137,7 +137,7 @@ export default function PhotoAdjust({ file, onSave, onCancel, busy = false }) {
   const pct = Math.round(((zoom - 1) / (MAX_ZOOM - 1)) * 100);
 
   return (
-    <UiModal title="Choose profile picture" onClose={onCancel} className="pa-modal">
+    <UiModal title="Choose profile picture" onClose={onCancel} className="pa-modal" overlayClass="pa-overlay">
       <div className="pa">
         {!pic && !error && <div className="pa-load">Opening your photo…</div>}
         {pic && (

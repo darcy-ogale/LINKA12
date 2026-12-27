@@ -190,3 +190,5 @@ body.dark .pa-load,body.dark .pa-note{color:#b0b3b8}
 .profile-avatar-wrapper .lk-active-pill{position:absolute;z-index:2;right:14px;bottom:3px;min-width:46px;height:30px;padding:0 9px;box-sizing:border-box;display:grid;place-items:center;border-radius:15px;background:#d8f7e2;color:#127a3b;border:3px solid #fff;font-size:15px;font-weight:700;font-style:normal;line-height:1;pointer-events:none}
 body.dark .profile-avatar-wrapper .lk-active-pill{background:#18482a;color:#5ee38a;border-color:#242526}
 @media(max-width:700px){.profile-avatar-wrapper .lk-active-pill{right:9px;bottom:1px;min-width:40px;height:26px;padding:0 7px;border-width:2.5px;font-size:13px}}
+/* on a phone this dialog sits in the middle of the screen (the other dialogs slide up from the bottom) */
+@media(max-width:640px){.ui-overlay.pa-overlay{align-items:center}.pa-overlay .ui-modal{border-radius:20px;max-height:92vh;max-height:calc(100dvh - 20px)}}

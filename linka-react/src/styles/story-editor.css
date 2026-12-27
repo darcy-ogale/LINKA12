@@ -206,3 +206,78 @@ body.dark .md-tabs button{background:#172033;border-color:#344054;color:#98a2b3}
 
 /* AI label in the story viewer */
 .sv-head small .sv-ai{margin-left:8px;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.22);padding:2px 7px;border-radius:9px;opacity:1}
+
+/* ===== My Day on a phone, like Facebook's: "New story", a text story with colours, photo/video, and the Privacy sheet ===== */
+#md-phone{--mp-bg:#fff;--mp-fg:#050505;--mp-soft:#65676b;--mp-chip:#e4e6eb;--mp-line:#050505;
+  position:fixed;left:0;right:0;top:0;bottom:0;z-index:10040;display:flex;flex-direction:column;background:var(--mp-bg);color:var(--mp-fg);
+  font-family:Inter,system-ui,sans-serif;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);-webkit-tap-highlight-color:transparent}
+body.dark #md-phone{--mp-bg:#18191a;--mp-fg:#e4e6eb;--mp-soft:#b0b3b8;--mp-chip:#3a3b3c;--mp-line:#e4e6eb}
+#md-phone *{box-sizing:border-box}
+#md-phone.mp-text{color:#fff;--mp-fg:#050505}
+.mp-head{display:flex;align-items:center;gap:8px;height:60px;padding:0 10px;flex:none}
+.mp-head h1{flex:1;margin:0;text-align:center;font-size:22px;font-weight:700;letter-spacing:0}
+.mp-iconbtn,.mp-gear{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.mp-iconbtn svg,.mp-gear svg{width:26px;height:26px;display:block}
+.mp-iconbtn:active,.mp-gear:active{background:rgba(128,128,128,.25)}
+#md-phone button:focus-visible,#md-phone textarea:focus-visible{outline:2px solid #1264e8;outline-offset:2px}
+#md-phone.mp-text button:focus-visible{outline-color:#fff}
+
+/* 1. New story */
+.mp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 14px 16px;flex:none}
+.mp-tile{height:104px;border:1.5px solid var(--mp-line);border-radius:14px;background:transparent;color:inherit;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px 14px;font:inherit;font-size:18px;font-weight:600;cursor:pointer;text-align:left}
+.mp-tile b{font-size:24px;font-weight:600;line-height:1}
+.mp-tile svg{width:28px;height:28px;display:block}
+.mp-tile.off{opacity:.5}
+.mp-lib{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px));overflow:auto}
+.mp-lib h2{margin:2px 2px 0;font-size:26px;font-weight:700;letter-spacing:0}
+.mp-pick{flex:1;min-height:200px;max-height:420px;border:2px dashed var(--mp-soft);border-radius:16px;background:transparent;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;font:inherit;cursor:pointer;text-align:center}
+.mp-pick b{font-size:18px;font-weight:700}
+.mp-pick small{font-size:14px;color:var(--mp-soft)}
+.mp-pick svg{color:var(--mp-soft)}
+.mp-msg{margin:0;text-align:center;font-size:14px;font-weight:600;color:#1264e8}
+.mp-msg.err{color:#d92d20;padding:4px 14px}
+#md-phone.mp-text .mp-msg.err{color:#fff;background:rgba(0,0,0,.35);margin:0 14px;border-radius:8px;padding:6px 10px}
+
+/* 2. text story */
+.mp-text .mp-x{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2}
+.mp-done{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2;border:0;background:transparent;color:#fff;font:inherit;font-size:22px;font-weight:700;padding:8px 10px;cursor:pointer}
+.mp-center{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:70px 22px 10px;overflow:auto}
+.mp-input{width:100%;max-height:100%;background:transparent;border:0;outline:0;resize:none;color:#fff;text-align:center;font:inherit;font-weight:800;line-height:1.2;caret-color:#fff;overflow:hidden;padding:0;margin:auto;word-break:break-word}
+.mp-input::placeholder{color:rgba(255,255,255,.6)}
+.mp-swatches{display:flex;gap:14px;overflow-x:auto;padding:14px 20px;flex:none;scrollbar-width:none}
+.mp-swatches::-webkit-scrollbar{display:none}
+.mp-sw{width:38px;height:38px;flex:none;border:0;border-radius:50%;padding:0;cursor:pointer}
+.mp-sw.on{outline:3px solid #fff;outline-offset:3px}
+.mp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 14px calc(14px + env(safe-area-inset-bottom,0px));flex:none}
+.mp-bar .mp-gear{color:inherit}
+.mp-share{height:48px;padding:0 20px;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;background:#fff;color:#1c1e21}
+.mp-share svg{width:20px;height:20px;display:block}
+.mp-share:disabled{background:rgba(255,255,255,.25);color:rgba(255,255,255,.65);cursor:default}
+.mp-share:disabled svg{opacity:.7}
+
+/* 3. photo / video */
+.mp-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b0b0c;padding:6px 0;overflow:hidden}
+#md-phone .mdf-canvas{position:relative;left:auto;top:auto;transform:none;height:100%;width:auto;max-height:100%;max-width:100%;aspect-ratio:9/16;border-radius:10px}
+#md-phone .mdf-adj{position:static;transform:none;left:auto;bottom:auto;width:100%;padding:8px 14px;background:#0b0b0c;flex:none}
+#md-phone .mdf-trimbar{position:static;transform:none;left:auto;right:auto;bottom:auto;width:100%;padding:8px 12px;background:#0b0b0c;flex:none}
+.mp-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;flex:none;scrollbar-width:none}
+.mp-chips::-webkit-scrollbar{display:none}
+.mp-chip{flex:none;height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:20px;background:var(--mp-chip);color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.mp-chip>i{display:grid;place-items:center;font-style:normal}
+.mp-chip>i b{font-size:15px;font-weight:800}
+.mp-chip>i svg{width:18px;height:18px}
+.mp-chip.on{background:#1264e8;color:#fff}
+.mp-panel{padding:0 14px 8px;flex:none}
+.mp-panel textarea,.mp-panel input{width:100%;border:0;border-radius:12px;background:var(--mp-chip);color:inherit;padding:12px;font:inherit;font-size:16px;outline:none;resize:none}
+.mp-media .mp-share{background:#1264e8;color:#fff}
+.mp-media .mp-share:disabled{background:var(--mp-chip);color:var(--mp-soft)}
+
+/* the Privacy sheet behind the gear */
+.mp-sheetwrap{position:fixed;left:0;right:0;top:0;bottom:0;z-index:10060;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+.mp-sheet{width:100%;background:var(--mp-bg);color:var(--mp-fg);border-radius:18px 18px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:lk-sheet .22s ease}
+.mp-grab{display:block;width:46px;height:5px;border-radius:3px;background:var(--mp-soft);opacity:.55;margin:0 auto 14px}
+.mp-prow{display:flex;align-items:center;gap:14px;padding:14px;border:1.5px solid var(--mp-chip);border-radius:14px;margin-top:10px}
+.mp-prow b{display:block;font-size:18px;font-weight:600}
+.mp-prow small{display:block;font-size:14px;color:var(--mp-soft);margin-top:2px}
+.mp-pic{width:44px;height:44px;flex:none;border-radius:50%;background:var(--mp-chip);display:grid;place-items:center}
+.mp-pic svg{width:24px;height:24px}

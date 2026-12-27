@@ -182,6 +182,15 @@ When somebody has viewed your My Day since you last opened it, **or you have jus
 
 The small picture in the top-left of the My Day viewer follows the circle outside: it has a **thin blue ring when that circle had a highlight** when you opened it (someone else's story you have not watched yet, or your own My Day when it was lit). When the circle outside was plain, grey or already seen, the picture has a **thin grey ring** instead. Opening your own My Day from your **profile picture** now shows the same viewer as on Home (its styles were missing on the profile page before).
 
+## My Day on a phone
+On a phone (screens up to 800 px wide) creating a My Day looks like Facebook's phone app, not the computer editor:
+- **New story**: a ✕, the title, a gear, and three tiles: **Text**, **Music** (greyed out, "coming soon") and **Camera** (opens the phone's camera straight away). Under them **Gallery** opens the phone's own photo and video picker.
+- **Text story**: the whole screen is the story. Tap to type; **Done** hides the keyboard; the colour circles are along the bottom; **Share now** stays visible above the keyboard.
+- **Photo or video**: the picture fills the screen (drag to move a photo, zoom and Rotate under it), a row of tools (Text, Time, Alt text, AI label for a photo; Trim, Caption, AI label for a video) and **Share now**. The ✕ throws it away and goes back to New story.
+- **Gear**: a **Privacy** sheet that says who sees the story (your connections) and that it lasts 24 hours. There is nothing to change in it, because that is how My Day works in LINKA.
+- Not on the phone screens: "Select multiple" and the photo grid (a website cannot read the phone's gallery).
+The computer layout is unchanged. No database change.
+
 ## My Day: sharing happens in the background
 **Share to Story** does not make you wait. The editor closes at once and a **Sharing…** card appears in the My Day strip with a spinning ring (the same spinning ring runs around your profile picture while it uploads). Tap the card to see the **Posting story…** screen ("Keep LINKA open while your upload finishes.") with an **Add new** button. When the upload is done the card turns into your real story, the ring becomes a full blue circle and you get an "Added to your story" message. If the upload fails the card says **Not shared**; open it to choose **Try again** or **Discard**. Nothing about this needs the database. Closing the tab while it uploads asks you to confirm first.
 

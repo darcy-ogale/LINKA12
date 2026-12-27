@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /** Dialog built from the original ui.css classes (.ui-overlay / .ui-modal / .ui-head / .ui-body). */
-export default function UiModal({ title, onClose, children, width, className = '', headless = false }) {
+export default function UiModal({ title, onClose, children, width, className = '', overlayClass = '', headless = false }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function UiModal({ title, onClose, children, width, className = '
   }, [onClose]);
 
   return createPortal(
-    <div className={`ui-overlay${open ? ' open' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+    <div className={`ui-overlay${open ? ' open' : ''}${overlayClass ? ` ${overlayClass}` : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className={`ui-modal ${className}`} role="dialog" aria-modal="true" aria-label={title} style={width ? { width: Math.min(width, 9999) } : undefined}>
         {!headless && (
           <div className="ui-head">
