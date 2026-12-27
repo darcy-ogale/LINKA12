@@ -139,6 +139,11 @@ Log in, forgot password and reset password share one soft, light look: the LINKA
 
 The look is in `src/styles/style.css` and `src/components/AuthStage.jsx`; the forms themselves work as before.
 
+## Relationship status
+Like Facebook, a profile can show a relationship status: **Single, In a relationship, Engaged, Married, In a civil union, In a domestic partnership, In an open relationship, It's complicated, Separated, Divorced or Widowed**. You set it in **Edit profile → Relationship status** ("Prefer not to say" shows nothing). It appears with a small heart in the **About** card on your profile (the About tab on a phone), and on the admin panel's user page. It is visible to everyone signed in, like the location and occupation next to it. Only you can change yours. The list is in `src/lib/relationship.js`.
+
+**Database:** this adds one column (`profiles.relationship_status`), so run `supabase/all.sql` once in the Supabase SQL Editor (it is safe to run again). Until then the app keeps working as before: profiles load without the status, and choosing one says what to run.
+
 ## Deleting a story
 The trash button in your own story opens a "Delete this story?" box right on top of the story (dialog boxes now sit above the story viewer, the photo viewer and the story editor, and below calls). While it is open the story stays paused and ignores the arrow keys, so it can't move on or close behind the box. Cancel keeps the story; Delete removes it, closes the viewer and takes it out of the Stories row straight away.
 

@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { formatClock, formatDayLabel, plural } from '../lib/format';
+import { relationshipLabel } from '../lib/relationship';
 import { BADGES, CATEGORIES, SEVERITY, adminError, api } from './db';
 import {
   Avatar, BadgeIcons, ConfirmDialog, Empty, ErrorNote, Icon, Loading, Modal, Person, Photo, Pill, ReasonDialog, StatusPill, When,
@@ -253,6 +254,7 @@ function Overview({ u }) {
     ['Last action', u.last_action_at ? fullDate(u.last_action_at) : 'Nothing yet'],
     ['Lives in', p.location || '—'],
     ['Works as', p.occupation || '—'],
+    ['Relationship', relationshipLabel(p.relationship_status) || '—'],
     ['Website', p.website || '—'],
     ['Bio', p.bio || '—'],
     ['In search', p.searchable ? 'Yes' : 'Hidden from search'],

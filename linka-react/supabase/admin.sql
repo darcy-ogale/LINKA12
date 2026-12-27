@@ -370,7 +370,7 @@ begin
       case when new.bio        is distinct from old.bio        then 'bio' end,
       case when new.avatar_url is distinct from old.avatar_url then 'profile photo' end,
       case when new.cover_url  is distinct from old.cover_url  then 'cover photo' end,
-      case when (new.location, new.occupation, new.website) is distinct from (old.location, old.occupation, old.website) then 'details' end
+      case when (new.location, new.occupation, new.website, new.relationship_status) is distinct from (old.location, old.occupation, old.website, old.relationship_status) then 'details' end
     ], null);
     if cardinality(ch) > 0 then
       perform private.log_act(new.id, 'profile_updated', null, null, array_to_string(ch, ', '));

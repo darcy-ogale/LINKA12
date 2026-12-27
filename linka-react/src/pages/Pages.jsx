@@ -45,6 +45,7 @@ import HomeSidebarRight from '../components/HomeSidebarRight';
 import { IconAccount, IconBack, IconBell, IconBlock, IconBookmark, IconCamera, IconChat, IconCompose, IconGamepad, IconHelp, IconLock, IconLogout, IconMail, IconMessengerSmile, IconMusic, IconPalette, IconPencil, IconPeople, IconPhone, IconPhoto, IconPin, IconSearch, IconSend, IconSettings, IconShield, IconSmile, IconStar, IconUser, IconVideo } from '../components/Icons';
 import { chatItems, ForwardModal, MaIcon, messageItems, MessageMenu, MessageSheet, Quote, ReplyBar, snippet } from '../components/MessageActions';
 import PasswordField, { MailIcon } from '../components/PasswordField';
+import { relationshipLabel } from '../lib/relationship';
 import PeopleModal from '../components/PeopleModal';
 import PersonCard from '../components/PersonCard';
 import PhotoViewer from '../components/PhotoViewer';
@@ -745,6 +746,7 @@ export function ProfilePage() {
     profile.occupation && { icon: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', text: profile.occupation },
     profile.website && { icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', text: profile.website, href: /^https?:/.test(profile.website) ? profile.website : `https://${profile.website}` },
     profile.location && { icon: 'M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', text: profile.location },
+    relationshipLabel(profile.relationship_status) && { icon: 'M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.6 4.5 6.9 4.5c1.9 0 3.5 1 5.1 3 1.6-2 3.2-3 5.1-3 3.3 0 5.3 3.1 4.1 6.6-1.7 4.8-9.2 9.4-9.2 9.4z', text: relationshipLabel(profile.relationship_status) },
   ].filter(Boolean);
 
   const firstName = profile.full_name.split(' ')[0];
@@ -761,7 +763,7 @@ export function ProfilePage() {
             {it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer nofollow" className="lk-link-reset">{it.text}</a> : <span>{it.text}</span>}
           </div>
         ))}
-        {!items.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{mine ? 'Add your occupation, website and location to tell people about yourself.' : 'No details added yet.'}</p>}
+        {!items.length && <p className="lk-muted" style={{ margin: 0, fontSize: 14 }}>{mine ? 'Add your occupation, relationship status, website and location to tell people about yourself.' : 'No details added yet.'}</p>}
       </div>
     </div>
   );

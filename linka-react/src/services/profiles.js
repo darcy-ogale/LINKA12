@@ -6,21 +6,34 @@ export const PROFILE_COLUMNS =
 
 export const MINI = 'id, username, full_name, avatar_url, badges';
 
+// The relationship status column only exists once the database update (supabase/all.sql) has been run. Until then profiles
+// load without it, instead of every profile failing to load because one column is missing.
+const REL = 'relationship_status';
+let relationshipReady = true;
+const columns = () => (relationshipReady ? `${PROFILE_COLUMNS}, ${REL}` : PROFILE_COLUMNS);
+const relationshipMissing = (e) => !!e && `${e.message || ''} ${e.details || ''}`.includes(REL);
+async function withColumns(make) {
+  let res = await make(columns());
+  if (res.error && relationshipReady && relationshipMissing(res.error)) { relationshipReady = false; res = await make(columns()); }
+  return res;
+}
+
 export async function getProfile(id) {
-  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
+  const { data, error } = await withColumns((c) => supabase.from('profiles').select(c).eq('id', id).maybeSingle());
   if (error) throw error;
   return data;
 }
 
 export async function getProfileByUsername(username) {
-  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('username', username.toLowerCase()).maybeSingle();
+  const { data, error } = await withColumns((c) => supabase.from('profiles').select(c).eq('username', username.toLowerCase()).maybeSingle());
   if (error) throw error;
   return data;
 }
 
 export async function updateProfile(id, patch) {
-  const { data, error } = await supabase.from('profiles').update(patch).eq('id', id).select(PROFILE_COLUMNS).single();
+  const { data, error } = await withColumns((c) => supabase.from('profiles').update(patch).eq('id', id).select(c).single());
   if (error) {
+    if (REL in patch && relationshipMissing(error)) throw new Error('Relationship status needs a one-time database update. Run supabase/all.sql in the Supabase SQL Editor, then try again.');
     if (error.code === '23505') throw new Error('That username is already taken.');
     if (error.code === '23514') throw new Error('One of the values is not valid (check username and lengths).');
     throw error;

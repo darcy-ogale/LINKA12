@@ -62,6 +62,12 @@ drop trigger if exists profiles_touch on public.profiles;
 create trigger profiles_touch before update on public.profiles
   for each row execute function private.touch_updated_at();
 
+-- Relationship status (like Facebook's): optional, shown in the About card on a profile.
+-- "add column if not exists": running this file again on a database that already has it changes nothing.
+alter table public.profiles add column if not exists relationship_status text
+  check (relationship_status in ('single', 'in_relationship', 'engaged', 'married', 'civil_union', 'domestic_partnership',
+                                 'open_relationship', 'complicated', 'separated', 'divorced', 'widowed'));
+
 -- Create the profile when someone registers (Supabase Auth → auth.users).
 create or replace function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -678,7 +684,7 @@ grant select on public.profiles, public.communities, public.community_members, p
   to authenticated;
 
 -- not username: it is chosen when the account is created and can't be changed afterwards (admin.sql: only an admin can)
-grant update (full_name, bio, location, occupation, website, avatar_url, cover_url,
+grant update (full_name, bio, location, occupation, website, relationship_status, avatar_url, cover_url,
               searchable, default_audience, dark_mode, notify_activity, notify_messages)
   on public.profiles to authenticated;
 grant insert (author_id, body, images, audience, community, feeling, place) on public.posts to authenticated;
