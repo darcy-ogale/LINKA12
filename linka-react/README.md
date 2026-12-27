@@ -79,7 +79,7 @@ Registration (validation, duplicate prevention), login, remember-me, logout (thi
 ## Reactions
 Comments and chat messages take the same seven reactions as My Day stories: Like, Love, Care, Haha, Wow, Sad and Angry.
 
-- **Comments**: a **Like** under each comment. Tap it to like (tap again to take it back); hover it with a mouse, press and hold on a touch screen, or press the up arrow to pick another reaction. The most used reactions and their number sit on the corner of the bubble; tap them to see who reacted. The comment's author gets "*Name* reacted to your comment", which goes away if the reaction is taken back.
+- **Comments**: a **Like** under each comment. Tap it to like (tap again to take it back); hover it with a mouse, press and hold on a touch screen, or press the up arrow to pick another reaction. The most used reactions and their number sit on the same line as **Like**; tap them to see who reacted. The comment's author gets "*Name* reacted to your comment", which goes away if the reaction is taken back.
 - **Chat**: a smiley appears beside a message on hover, or press and hold a message on a phone (the hold sheet, see *Message actions*). The reaction hangs under the bubble and both people see it change live. Chat reactions never create notifications.
 - **Setup**: run `supabase/reactions.sql` once (safe to re-run). Until you do, comments and chats simply have no react button.
 - **Privacy**: reactions on a comment are visible to everyone who can see the comment; people you blocked (or who blocked you) are left out. Reactions in a chat are visible only to the two people in it, and nobody can react in a conversation where one has blocked the other.
@@ -87,7 +87,8 @@ Comments and chat messages take the same seven reactions as My Day stories: Like
 
 ## Edit and delete a comment
 - Hover a comment with the mouse and a round **…** button appears beside it (on a phone it is always there, because a phone has no hover). Tap it for a small menu: **Edit** and **Delete**. The old "Delete" word in the name line is gone.
-- **Edit** turns the bubble into a text box with the words already in it. **Save** keeps the change, **Esc** (or "cancel") throws it away. A saved comment shows **· Edited** next to its time. Saving the same words again changes nothing.
+- Comments have no grey bubble (like Facebook): the name, the words and the **Like** line sit straight on the post.
+- **Edit** turns the comment into a text box with the words already in it. **Save** keeps the change, **Esc** (or "cancel") throws it away. A saved comment shows **· Edited** next to its time. Saving the same words again changes nothing.
 - Who sees what: only the author gets **Edit**. The author and the owner of the post get **Delete**. Nobody can edit someone else's words.
 - **Setup**: run `supabase/comment-edit.sql` once (safe to re-run; it is inside `supabase/all.sql`). It adds the `comments.edited_at` column, lets an author update only the `body` of their own comment, and stamps `edited_at` when the words really change. Until you run it comments still load and delete as before, and pressing **Save** says "Editing comments needs a one-time database update. Run supabase/all.sql in the Supabase SQL Editor, then reload."
 

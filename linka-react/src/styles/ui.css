@@ -118,3 +118,8 @@ body.dark .lk-cmi:hover,body.dark .lk-cmi:focus-visible{background:#3a3b3c}
 body.dark .lk-cedit input{background:#3a3b3c;color:#e4e6eb}
 body.dark .lk-cedit-foot{color:#b0b3b8}
 body.dark .lk-cedit-cancel{color:#6aa9ff}
+
+/* comments have no grey bubble (like Facebook): the name, the words and the Like row sit straight on the post */
+body .lk-comments .lk-comment .lk-bub,body.dark .lk-comments .lk-comment .lk-bub{background:none;border-radius:0;padding:0}
+.lk-comments .lk-comment .lk-cacts{padding-left:0;margin-top:2px}
+.lk-comments .lk-comment .lk-bub .lk-rxb{right:0;bottom:-24px}
